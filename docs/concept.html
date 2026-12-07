@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>지구까지 12광년 구상도</title>
+<meta name="claude:search" content="팬게임 기획 구상도. 혼자 남은 우주군함 함장이 실시간으로 함내를 뛰어다니며 포탑, 조종, 수리, 백병전을 처리하는 액션 로그라이트의 화면 구성과 한 판의 흐름, 강화 예시, 지구 교신 이벤트, 첫 버전 범위를 정리한 페이지. 함선 단면도 일러스트와 성계 항로도가 들어 있다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion: 게임 기획 포스터, 긴박하지만 읽기 쉬운 설계도
+   IDEA 함선 정비 매뉴얼의 단면도 도판 + 함장 일지
+   PICTURE 함선 단면도: 방마다 사건이 터지고 함장이 그 사이를 뛰어다니는 한 장면
+   COLOUR 우주 흑연 #0d1113, 강철 #c7d0d3, 경보 주황 #ff5233, 지구 교신 파랑 #5aa9ff
+   TYPE Black Han Sans 제목 + Noto Sans KR 본문
+   LAYOUT 제목 한 줄 → 단면도 전폭 + 번호 범례 → 항로 띠 → 조작/강화/교신 → 첫 버전 범위 */
+:root{color-scheme:dark;--bg:#0d1113;--panel:#151b1e;--line:#2a3439;--ink:#e8eef0;--dim:#9aa8ad;--steel:#c7d0d3;--alarm:#ff5233;--earth:#5aa9ff;--ok:#7fe0a8}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-family:"Black Han Sans","Noto Sans KR",sans-serif;font-weight:400;line-height:1.1;letter-spacing:-.01em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+p{margin:0 0 10px;max-width:68ch}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:12px 32px;margin-bottom:20px}
+.top .sub{color:var(--dim);margin:6px 0 0}
+.tag{display:inline-block;border:1px solid var(--line);border-radius:6px;padding:2px 10px;color:var(--dim);font-size:14px}
+.hero{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);gap:24px;align-items:stretch}
+.ship{display:flex;align-items:center;background:radial-gradient(120% 90% at 70% 40%,#18242a,#0a0e10);border:1px solid var(--line);border-radius:14px;overflow-x:auto}
+.ship svg{display:block;width:100%;min-width:720px;height:auto}
+.ship text{font-family:"Noto Sans KR",sans-serif;paint-order:stroke;stroke:#0c1215;stroke-width:4px}
+.legend{list-style:none;margin:0;padding:0;display:grid;gap:10px;align-content:start}
+.legend li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:8px 12px;line-height:1.45}
+.legend b{display:block}
+.legend span{color:var(--dim);font-size:15px}
+.n{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:14px;background:var(--alarm);color:#160704}
+.n.e{background:var(--earth);color:#04121f}
+.n.g{background:var(--ok);color:#06180e}
+.pitch{margin-top:22px;display:grid;grid-template-columns:repeat(auto-fit,minmax(15em,1fr));gap:14px}
+.pitch div{border-top:2px solid var(--steel);padding-top:10px}
+.pitch b{font-size:18px;display:block}
+.pitch span{color:var(--dim)}
+.route{background:#0a0e10;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.stops{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;position:relative;margin:26px 0 8px}
+.stops::before{content:"";position:absolute;left:7%;right:7%;top:23px;height:3px;background:linear-gradient(90deg,var(--alarm),var(--steel) 40%,var(--earth))}
+.stop{text-align:center;position:relative;padding:0 4px}
+.dot{width:48px;height:48px;margin:0 auto 8px;border-radius:50%;background:var(--panel);border:2px solid var(--steel);display:grid;place-items:center;font-weight:700;font-size:13px}
+.stop.home .dot{border-color:var(--alarm);color:var(--alarm)}
+.stop.boss .dot{border-color:var(--alarm);background:#2a1210}
+.stop.earth .dot{border-color:var(--earth);background:#0f2236;color:var(--earth)}
+.stop b{display:block;font-size:15px}
+.stop span{display:block;color:var(--dim);font-size:13px;line-height:1.4}
+.loop{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:10px;margin-top:22px;counter-reset:l}
+.loop div{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:12px 14px;font-size:15px}
+.loop div b{display:block;font-size:16px}
+.loop div::before{counter-increment:l;content:counter(l);float:right;color:var(--dim);font-weight:700}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(20px,3vw,40px)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--dim);font-weight:500}
+td:first-child{white-space:nowrap;font-weight:700}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(13em,1fr));gap:12px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px}
+.card b{display:block;font-size:17px}
+.card .r{font-size:13px;color:var(--dim)}
+.card p{font-size:15px;margin:6px 0 0;color:#cfd8db}
+.card.rare{border-color:#6b5a2a}
+.card.rare .r{color:#e7c35a}
+.card.joke{border-style:dashed}
+.log{background:#0b1622;border:1px solid #1f3a55;border-radius:12px;padding:18px}
+.log .who{color:var(--earth);font-weight:700;font-size:14px}
+.log p{color:#d6e6f5}
+.choice{display:block;width:100%;text-align:left;margin-top:8px;background:#0f2236;border:1px solid #2b4f73;color:var(--ink);border-radius:8px;padding:10px 12px;font:inherit;font-size:15px;cursor:pointer;min-height:44px}
+.choice:hover,.choice:focus-visible{border-color:var(--earth);outline:none}
+.choice small{color:var(--dim)}
+.res{min-height:3em;margin-top:12px;font-size:15px;color:var(--ok)}
+.scope{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:14px}
+.scope div{border:1px solid var(--line);border-radius:12px;padding:16px}
+.scope h3{margin:0 0 8px;font-size:18px}
+.scope ul{margin:0;padding-left:1.1em;color:#cfd8db;font-size:15px}
+.scope li{margin:3px 0}
+.scope .now{border-color:var(--ok)}
+.scope .now h3{color:var(--ok)}
+.note{color:var(--dim);font-size:14px;margin-top:14px}
+@keyframes flick{0%,100%{opacity:1}50%{opacity:.55}}
+@keyframes run{0%{transform:translateX(0)}100%{transform:translateX(120px)}}
+.flame{animation:flick .6s infinite}
+.cap{animation:run 2.4s ease-in-out infinite alternate}
+@media(prefers-reduced-motion:reduce){.flame,.cap{animation:none}}
+@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.legend{grid-template-columns:repeat(auto-fit,minmax(14em,1fr))}.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.stops{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:18px}.stops::before{display:none}td:first-child{white-space:normal}}
+</style>
+</head>
+<body>
+
+<header class="band" style="padding-bottom:0">
+  <div class="wrap top">
+    <div>
+      <h1>지구까지 12광년</h1>
+      <p class="sub">가제 · 양도끼 우주함장 RP 팬게임 · C안 「혼자 운영하는 군함」 구상도</p>
+    </div>
+    <span class="tag">실시간 액션 로그라이트 · 웹 브라우저</span>
+  </div>
+</header>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap">
+    <div class="hero">
+      <div class="ship" aria-label="함선 단면도: 전투 중 한 장면">
+        <svg viewBox="0 10 1000 450" role="img">
+          <defs>
+            <linearGradient id="hull" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3b4a50"/><stop offset="1" stop-color="#1c2529"/></linearGradient>
+            <linearGradient id="room" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#22303a"/><stop offset="1" stop-color="#18222a"/></linearGradient>
+            <linearGradient id="beam" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#ff5233" stop-opacity="0"/><stop offset="1" stop-color="#ff5233"/></linearGradient>
+            <pattern id="grate" width="10" height="10" patternUnits="userSpaceOnUse"><path d="M0 10L10 0" stroke="#2b3940" stroke-width="2"/></pattern>
+          </defs>
+          <g id="stars"></g>
+          <!-- 적 함선 -->
+          <g transform="translate(90 40)">
+            <path d="M0 22 L60 0 L120 14 L120 30 L60 44 Z" fill="#3a1a17" stroke="#ff5233" stroke-width="2"/>
+            <circle cx="96" cy="22" r="5" fill="#ff5233"/>
+            <text x="0" y="66" fill="#ff8a70" font-size="15" font-weight="700">해적 함선</text>
+          </g>
+          <!-- 미사일 -->
+          <g transform="translate(300 70) rotate(28)">
+            <rect x="0" y="-4" width="34" height="8" rx="4" fill="#ffd0c4"/>
+            <path d="M-26 0 L0 -5 L0 5 Z" fill="#ff5233" class="flame"/>
+          </g>
+          <path d="M378 108 L640 158" stroke="#ff5233" stroke-width="2" stroke-dasharray="6 6" opacity=".7"/>
+          <!-- 선체 -->
+          <path d="M70 160 Q70 130 110 128 L760 128 Q880 132 950 230 Q880 330 760 334 L110 334 Q70 332 70 302 Z" fill="url(#hull)" stroke="#8a989e" stroke-width="3"/>
+          <rect x="40" y="186" width="34" height="34" rx="4" fill="#2a3439" stroke="#8a989e" stroke-width="2"/>
+          <rect x="40" y="242" width="34" height="34" rx="4" fill="#2a3439" stroke="#8a989e" stroke-width="2"/>
+          <path d="M40 203 L4 196 L4 210 Z M40 259 L4 252 L4 266 Z" fill="#5aa9ff" opacity=".8"/>
+          <!-- 포탑 -->
+          <g transform="translate(400 128)">
+            <rect x="-30" y="-26" width="60" height="26" rx="6" fill="#4a5a61" stroke="#8a989e" stroke-width="2"/>
+            <rect x="-6" y="-60" width="12" height="40" fill="#8a989e" transform="rotate(-40 0 -20)"/>
+          </g>
+          <path d="M360 68 L190 58" stroke="url(#beam)" stroke-width="5"/>
+          <!-- 방 -->
+          <g id="rooms"></g>
+          <!-- 사다리, 복도 -->
+          <rect x="110" y="232" width="770" height="8" fill="url(#grate)"/>
+          <!-- 화재 -->
+          <g transform="translate(150 212)" class="flame">
+            <path d="M0 0 C-14 -16 -4 -30 4 -40 C6 -28 18 -24 14 -8 C20 -14 22 -20 22 -26 C34 -8 26 6 12 6 Z" fill="#ff5233"/>
+            <path d="M6 2 C0 -8 4 -16 8 -22 C10 -12 18 -10 14 0 Z" fill="#ffd34d"/>
+          </g>
+          <!-- 선체 구멍 -->
+          <g transform="translate(560 334)">
+            <path d="M-20 0 L-10 -14 L0 -4 L8 -18 L20 0 Z" fill="#0a0e10" stroke="#ff5233" stroke-width="2"/>
+            <path d="M-6 6 Q-20 30 -40 40 M6 6 Q10 34 4 48" stroke="#5f7680" stroke-width="2" fill="none" stroke-dasharray="3 5"/>
+          </g>
+          <!-- 침입자 -->
+          <g transform="translate(222 300)">
+            <circle cx="0" cy="-26" r="10" fill="#b04a3a"/>
+            <rect x="-9" y="-16" width="18" height="22" rx="5" fill="#7a2f25"/>
+            <rect x="9" y="-12" width="16" height="5" fill="#ffd0c4"/>
+          </g>
+          <!-- 함장 -->
+          <g class="cap"><g transform="translate(470 228)">
+            <ellipse cx="0" cy="4" rx="16" ry="4" fill="#000" opacity=".35"/>
+            <rect x="-10" y="-26" width="20" height="26" rx="6" fill="#e8eef0"/>
+            <rect x="-10" y="-14" width="20" height="5" fill="#5aa9ff"/>
+            <circle cx="0" cy="-38" r="12" fill="#f1d6c4"/>
+            <path d="M-13 -42 Q0 -60 13 -42 L13 -46 Q0 -56 -13 -46 Z" fill="#2b3940"/>
+            <rect x="-14" y="-50" width="28" height="7" rx="3" fill="#2b3940"/>
+            <circle cx="0" cy="-47" r="2.5" fill="#ffd34d"/>
+            <path d="M12 -20 L30 -26" stroke="#e8eef0" stroke-width="5" stroke-linecap="round"/>
+          </g></g>
+          <path d="M440 214 L300 214" stroke="#7fe0a8" stroke-width="2" stroke-dasharray="4 6" marker-end=""/>
+          <path d="M300 208 L290 214 L300 220" fill="none" stroke="#7fe0a8" stroke-width="2"/>
+          <path d="M500 214 L640 214" stroke="#7fe0a8" stroke-width="2" stroke-dasharray="4 6"/>
+          <path d="M640 208 L650 214 L640 220" fill="none" stroke="#7fe0a8" stroke-width="2"/>
+          <!-- 번호 -->
+          <g id="pins"></g>
+          <!-- 지구 신호 -->
+          <g transform="translate(880 410)">
+            <circle r="22" fill="#1b4f86"/><path d="M-12 -8 Q-2 -16 6 -6 Q14 2 4 10 Q-8 14 -14 4 Z" fill="#7fe0a8" opacity=".8"/>
+            <path d="M-34 -18 Q-48 0 -34 18 M-44 -26 Q-64 0 -44 26" stroke="#5aa9ff" stroke-width="2" fill="none"/>
+            <text x="-150" y="6" fill="#5aa9ff" font-size="15" font-weight="700">지구 교신 중…</text>
+          </g>
+          <!-- 상단 HUD -->
+          <g transform="translate(560 24)">
+            <text x="0" y="0" fill="#9aa8ad" font-size="13">선체</text>
+            <rect x="40" y="-11" width="150" height="12" rx="3" fill="#2a3439"/><rect x="40" y="-11" width="96" height="12" rx="3" fill="#ff5233"/>
+            <text x="210" y="0" fill="#9aa8ad" font-size="13">연료</text>
+            <rect x="250" y="-11" width="150" height="12" rx="3" fill="#2a3439"/><rect x="250" y="-11" width="34" height="12" rx="3" fill="#ffd34d"/>
+            <text x="0" y="26" fill="#9aa8ad" font-size="13">회피 준비</text>
+            <rect x="70" y="15" width="120" height="12" rx="3" fill="#2a3439"/><rect x="70" y="15" width="80" height="12" rx="3" fill="#5aa9ff"/>
+          </g>
+        </svg>
+      </div>
+      <ol class="legend">
+        <li><i class="n">1</i><div><b>함교</b><span>미사일이 날아오면 달려가서 타이밍 맞춰 회피 조종</span></div></li>
+        <li><i class="n">2</i><div><b>포탑</b><span>직접 마우스로 조준해서 적 함선의 약점을 사격</span></div></li>
+        <li><i class="n">3</i><div><b>엔진실 화재</b><span>오래 두면 번져서 점프 불가. 소화기 들고 진압</span></div></li>
+        <li><i class="n">4</i><div><b>에어록 침입자</b><span>올라탄 적과 근접 전투. 회피와 반격이 핵심</span></div></li>
+        <li><i class="n">5</i><div><b>선체 구멍</b><span>산소가 새는 중. 빨리 가서 수리 미니 조작</span></div></li>
+        <li><i class="n g">!</i><div><b>함장 (나)</b><span>한 번에 한 곳만 처리 가능. 우선순위와 이동이 곧 실력</span></div></li>
+      </ol>
+    </div>
+
+    <div class="pitch">
+      <div><b>핵심 재미: 손이 모자란 함장</b><span>원래 수십 명이 타는 군함을 혼자 몬다. 방마다 사건이 동시에 터진다.</span></div>
+      <div><b>머리보다 손</b><span>이동, 조준, 회피 타이밍, 근접전 모두 실시간. 판단은 "어디로 먼저 뛰지?" 하나.</span></div>
+      <div><b>판마다 다른 배</b><span>강화를 모아 "혼자서도 굴러가는 배"를 만든다. 자동 포탑, 수리 드론 등.</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band route">
+  <div class="wrap">
+    <h2>한 판의 흐름: 지구까지 가는 항로</h2>
+    <p>성계 지도에서 다음 점프 지점을 고른다. 점프할 때마다 연료가 들고, 전투와 탐색으로 연료와 강화를 얻는다. 한 판은 20~30분 정도로 잡는다.</p>
+    <div class="stops">
+      <div class="stop home"><div class="dot">고향</div><b>출발</b><span>파괴된 고향 행성</span></div>
+      <div class="stop"><div class="dot">⚔</div><b>전투</b><span>해적 조우</span></div>
+      <div class="stop"><div class="dot">?</div><b>신호</b><span>이벤트, 구조 요청</span></div>
+      <div class="stop"><div class="dot">$</div><b>정거장</b><span>상점, 수리</span></div>
+      <div class="stop"><div class="dot">☠</div><b>엘리트</b><span>강한 적, 좋은 보상</span></div>
+      <div class="stop boss"><div class="dot">보스</div><b>섹터 보스</b><span>고향을 공격한 함대</span></div>
+      <div class="stop earth"><div class="dot">지구</div><b>도착</b><span>엔딩</span></div>
+    </div>
+    <div class="loop">
+      <div><b>점프</b>갈림길에서 다음 지점 선택. 연료 소모</div>
+      <div><b>지구 교신</b>도착하면 지구에서 연락. 정보나 선택지 이벤트</div>
+      <div><b>전투 / 탐색</b>함내를 뛰어다니며 실시간 대응</div>
+      <div><b>보상</b>강화 3개 중 1개, 연료, 고철(돈)</div>
+      <div><b>추격</b>뒤에서 적 함대가 다가와서 너무 오래 머물 수 없음</div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <div class="wrap grid2">
+    <div>
+      <h2>방마다 손이 하는 일</h2>
+      <div class="scroll">
+        <table>
+          <thead><tr><th>방</th><th>조작</th><th>피지컬 포인트</th></tr></thead>
+          <tbody>
+            <tr><td>함교</td><td>경고음이 울리면 회피 버튼</td><td>저스트 타이밍이면 완전 회피 + 슬로우</td></tr>
+            <tr><td>포탑</td><td>마우스로 조준, 클릭 사격</td><td>움직이는 약점 맞히기, 연속 명중 보너스</td></tr>
+            <tr><td>엔진실</td><td>점프 충전, 화재 진압</td><td>번지는 불길을 빠르게 끄기</td></tr>
+            <tr><td>에어록</td><td>침입자와 근접 전투</td><td>대시 회피, 패링, 콤보</td></tr>
+            <tr><td>선체</td><td>구멍 수리</td><td>짧은 타이밍 게이지 맞추기</td></tr>
+            <tr><td>복도</td><td>이동 (WASD + 대시)</td><td>사다리, 격벽 사이 최단 동선</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="note">조작 예시: WASD 이동 · Space 대시 · E 방 장비 사용 · 마우스 조준 · 클릭 공격/사격</p>
+    </div>
+    <div>
+      <h2>강화 예시</h2>
+      <div class="cards">
+        <div class="card"><b>자동 포탑</b><span class="r">함선 강화</span><p>내가 자리를 비워도 약하게 알아서 사격</p></div>
+        <div class="card"><b>수리 드론</b><span class="r">함선 강화</span><p>선체 구멍 하나를 천천히 자동 수리</p></div>
+        <div class="card"><b>마그네틱 부츠</b><span class="r">함장 강화</span><p>대시 거리 증가, 대시 중 피격 무시</p></div>
+        <div class="card rare"><b>비상 격벽</b><span class="r">희귀</span><p>화재가 난 방을 닫아서 번지는 걸 막음</p></div>
+        <div class="card rare"><b>지구의 응원</b><span class="r">희귀</span><p>교신 이벤트마다 랜덤 버프 하나</p></div>
+        <div class="card joke"><b>수상한 도끼</b><span class="r">??? 유물</span><p>출처 불명. 근접 공격이 묘하게 강해진다</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="band" style="padding-top:0">
+  <div class="wrap grid2">
+    <div>
+      <h2>지구 교신 이벤트</h2>
+      <p>RP 설정의 "유일하게 연결된 지구"를 이벤트 창구로 쓴다. 점프할 때마다 함장 일지와 지구의 메시지가 오고 선택지가 붙는다. 나중에 방송 채팅 투표와 연결할 수 있다.</p>
+      <p class="note">아래는 예시 이벤트다. 선택지를 눌러보면 결과가 나온다.</p>
+    </div>
+    <div class="log">
+      <div class="who">함장 일지 · 항성일 0204</div>
+      <p>연료 경고등이 또 켜졌다. 근처에서 버려진 화물선을 발견했다. 생체 반응은 없지만, 뭔가 움직이는 소리가 들린다.</p>
+      <div class="who">지구 → 함장</div>
+      <p>"함장님, 그 배 들어가지 마세요. 아니 들어가세요. 저희도 의견이 갈립니다."</p>
+      <button class="choice" id="c1" data-r="화물선 진입: 근접 전투 방 3개. 클리어하면 연료 +40, 강화 1개.">진입한다 <small>· 전투, 보상 큼</small></button>
+      <button class="choice" id="c2" data-r="포탑으로 견인줄 절단: 연료 +15. 안전하지만 아쉽다.">밖에서 연료만 뜯어낸다 <small>· 조준 미니 이벤트</small></button>
+      <button class="choice" id="c3" data-r="지구 투표 결과: 「들어가라」 62%. 진입 + 지구의 응원 버프.">지구에 맡긴다 <small>· 채팅 투표 자리</small></button>
+      <div class="res" id="res" aria-live="polite"></div>
+    </div>
+  </div>
+</section>
+
+<section class="band route">
+  <div class="wrap">
+    <h2>만드는 순서</h2>
+    <div class="scope">
+      <div class="now"><h3>첫 버전 (바로 해볼 수 있게)</h3><ul><li>함선 1척, 방 5개 (함교, 포탑, 엔진, 에어록, 복도)</li><li>함장 이동, 대시, 근접 공격</li><li>사건 4종: 미사일, 화재, 구멍, 침입자</li><li>전투 3번 + 보스 1번짜리 짧은 항로</li><li>강화 10개 정도</li></ul></div>
+      <div><h3>다음 단계</h3><ul><li>섹터 2~3개, 보스별 패턴</li><li>상점과 이벤트 늘리기</li><li>함선 강화 시너지</li><li>난이도 단계 (클리어할수록 해금)</li><li>노히트, 클리어 타임 기록</li></ul></div>
+      <div><h3>팬게임 디테일</h3><ul><li>양도끼 함장 도트 캐릭터</li><li>RP 대사, 방송 밈 이벤트</li><li>방송 지인을 지구 교신 상대로 등장</li><li>채팅 투표 연동 (선택)</li><li>엔딩: 지구 도착</li></ul></div>
+    </div>
+    <p class="note">함선 이름, 캐릭터 디자인, 밈은 아직 임시예요. 설정을 알려주면 바꿔 넣을게요.</p>
+  </div>
+</section>
+
+<script>
+{
+  const svg = document.querySelector('.ship svg');
+  const ns = 'http://www.w3.org/2000/svg';
+  let s = 204;
+  const rnd = () => (s = s * 16807 % 2147483647) / 2147483647;
+  const st = svg.querySelector('#stars');
+  st.innerHTML = Array.from({length: 70}, () => {
+    const x = rnd() * 1000, y = rnd() * 470, r = rnd() * 1.4 + .3;
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#c7d0d3" opacity="${(.2 + rnd() * .5).toFixed(2)}"/>`;
+  }).join('');
+
+  const rooms = [
+    {x: 110, y: 140, w: 150, h: 88, t: '엔진실', alarm: true},
+    {x: 270, y: 140, w: 120, h: 88, t: '산소'},
+    {x: 400, y: 140, w: 140, h: 88, t: '포탑 제어'},
+    {x: 550, y: 140, w: 150, h: 88, t: '의무실'},
+    {x: 710, y: 150, w: 150, h: 78, t: '함교'},
+    {x: 110, y: 244, w: 170, h: 80, t: '에어록', alarm: true},
+    {x: 290, y: 244, w: 180, h: 80, t: '연료 탱크'},
+    {x: 480, y: 244, w: 170, h: 80, t: '화물칸', alarm: true},
+    {x: 660, y: 244, w: 160, h: 76, t: '무기고'}
+  ];
+  svg.querySelector('#rooms').innerHTML = rooms.map(r => `
+    <rect x="${r.x}" y="${r.y}" width="${r.w}" height="${r.h}" rx="6" fill="url(#room)" stroke="${r.alarm ? '#ff5233' : '#56666d'}" stroke-width="${r.alarm ? 2.5 : 1.5}"/>
+    <text x="${r.x + 10}" y="${r.y + 22}" fill="${r.alarm ? '#ff9a85' : '#c7d0d3'}" font-size="15" font-weight="700">${r.t}</text>`).join('');
+
+  const pins = [
+    {x: 840, y: 196, n: '1'},
+    {x: 430, y: 96, n: '2'},
+    {x: 205, y: 178, n: '3'},
+    {x: 258, y: 286, n: '4'},
+    {x: 600, y: 300, n: '5'},
+    {x: 500, y: 172, n: '!', g: true}
+  ];
+  svg.querySelector('#pins').innerHTML = pins.map(p => `
+    <circle cx="${p.x}" cy="${p.y}" r="14" fill="${p.g ? '#7fe0a8' : '#ff5233'}" stroke="#0c1215" stroke-width="3"/>
+    <text x="${p.x}" y="${p.y + 5}" text-anchor="middle" fill="#0c1215" font-size="14" font-weight="700" style="stroke:none">${p.n}</text>`).join('');
+
+  const res = document.getElementById('res');
+  document.querySelectorAll('.choice').forEach(b => b.addEventListener('click', () => { res.textContent = b.dataset.r; }));
+}
+</script>
+</body>
+</html>
