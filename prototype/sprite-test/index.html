@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>양도끼 도트 스프라이트 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+  :root { --mint: #90e2e0; --pink: #fca5c4; --teal: #2a8f8c; --ink: #1e2b31; --bg: #eef6f6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Galmuri11, monospace; }
+  header { padding: 28px 32px 8px; }
+  h1 { margin: 0 0 6px; font-size: 22px; letter-spacing: 1px; }
+  h1 span { color: var(--teal); }
+  p.sub { margin: 0; font-family: Galmuri9, monospace; font-size: 13px; color: #4a6168; line-height: 1.7; max-width: 860px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 32px; align-items: center; }
+  .bar button { font: inherit; font-size: 13px; padding: 7px 14px; border: 2px solid var(--teal); background: #fff; color: var(--teal); cursor: pointer;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+  .bar button.on { background: var(--teal); color: #fff; }
+  .bar label { font-family: Galmuri9, monospace; font-size: 13px; margin-left: 10px; display: flex; gap: 6px; align-items: center; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(260px, 1fr)); gap: 18px; padding: 8px 32px 18px; }
+  .card { background: #fff; border: 2px solid var(--teal); position: relative; padding: 14px 16px 16px;
+    clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+  .card h2 { margin: 0; font-size: 16px; display: flex; justify-content: space-between; align-items: baseline; }
+  .card h2 small { font-family: Galmuri9, monospace; font-size: 12px; color: var(--teal); }
+  .card .note { font-family: Galmuri9, monospace; font-size: 12px; color: #5a7076; margin: 6px 0 10px; line-height: 1.6; min-height: 38px; }
+  .stage { background: linear-gradient(#20303a, #2b4450); display: flex; justify-content: center; align-items: flex-end; height: 250px; position: relative; overflow: hidden; }
+  .stage::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 18px; background: #16232a; border-top: 2px solid #3d6470; }
+  .stage canvas { position: relative; z-index: 1; margin-bottom: 12px; }
+  canvas { image-rendering: pixelated; image-rendering: crisp-edges; }
+  .sheet { margin-top: 12px; display: flex; flex-wrap: wrap; gap: 4px; }
+  .sheet canvas { background: #dfeeee; }
+  section.wide { margin: 0 32px 18px; }
+  section.wide .card h2 { margin-bottom: 8px; }
+  #scale { display: block; background: #20303a; }
+  .legend { font-family: Galmuri9, monospace; font-size: 12px; color: #5a7076; line-height: 1.7; margin-top: 8px; }
+  .swatches { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 6px; }
+  .sw { display: flex; align-items: center; gap: 6px; font-family: Galmuri9, monospace; font-size: 12px; }
+  .sw i { width: 16px; height: 16px; display: inline-block; border: 1px solid #0003; }
+  @media (max-width: 900px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>양도끼 도트 스프라이트 시안 <span>· 크기 비교</span></h1>
+  <p class="sub">같은 포즈를 세 가지 크기로 찍었어요. 신체 부위를 도형으로 정의하고 각 크기의 픽셀 격자에 맞춰 찍어낸 거라 세 크기의 모양이 서로 맞아요.
+  위의 애니메이션은 비교하기 쉽게 화면에서 비슷한 높이로 키워서 보여주고, 맨 아래 띠는 실제 픽셀 크기 그대로(×3) 보여줘요.</p>
+</header>
+
+<div class="bar" id="bar">
+  <button data-a="all" class="on">전체 순환</button>
+  <button data-a="idle">대기</button>
+  <button data-a="run">달리기</button>
+  <button data-a="jump">점프</button>
+  <button data-a="attack">휙휙 2연타</button>
+  <label><input type="checkbox" id="fx" checked> 베기 이펙트</label>
+  <label><input type="checkbox" id="slow"> 느리게</label>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<section class="wide">
+  <div class="card">
+    <h2>실제 픽셀 크기 비교 <small>×3 · 바닥 타일 16px / 기존 프로토타입은 8px 타일</small></h2>
+    <canvas id="scale"></canvas>
+    <div class="legend">기존 프로토타입 캐릭터는 8×11이었어요. 지금 시안들은 해상도를 올린다는 전제라 타일 크기도 같이 커져야 해요.
+      S는 지금 해상도(384×224)를 그대로 쓰면 캐릭터가 화면에서 꽤 커지고, M·L은 해상도를 2배 이상 올려야 어울려요.</div>
+    <div class="swatches" id="sw"></div>
+  </div>
+</section>
+
+<script>
+'use strict';
+// ───── 팔레트 ─────
+const C = {
+  W: '#f5f9f9', Ws: '#c4d3d6', Wb: '#dfe8ea', Wbs: '#aebfc3',
+  K: '#262d33', Ks: '#14191d', Kb: '#1d2328', Kbs: '#101418',
+  H: '#90e2e0', Hs: '#56b9b8', Hb: '#6fcfcd', Hbs: '#3f9e9d',
+  S: '#ffe4d8', Ss: '#f2bca9',
+  M: '#5fd0cc', Ms: '#3aa5a2', P: '#fca5c4', Ps: '#e07aa3',
+  Y: '#e7c35a', O: '#ff9a3c', T: '#2c7c7a', Ts: '#1f5a59', G: '#8b9ea3', Gs: '#5f7378',
+  X: '#c9d6dc', Xs: '#8fa3ab', E: '#4d86e0', OL: '#1e2b31'
+};
+const SWATCH = [['머리 민트', C.H], ['포인트 핑크', C.P], ['흰 옷', C.W], ['검정 바디슈트', C.K], ['라인 민트', C.M], ['엠블럼 금색', C.Y], ['시계 LED', C.O], ['밑창 청록', C.T], ['도끼날', C.X], ['외곽선', C.OL]];
+
+// ───── 도형 ─────
+const DW = 64, DH = 52, RX = 24, GY = 50;
+const dirv = a => [-Math.sin(a), Math.cos(a)];
+const rotp = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+const cap = (ax, ay, bx, by, r0, r1, col, sh) => ({t: 'c', ax, ay, bx, by, r0, r1, col, sh});
+const ell = (cx, cy, rx, ry, col, sh, rot = 0) => ({t: 'e', cx, cy, rx, ry, col, sh, rot});
+const poly = (pts, col, sh) => ({t: 'p', pts, col, sh});
+
+function inside(s, x, y) {
+  if (s.t === 'c') {
+    const dx = s.bx - s.ax, dy = s.by - s.ay, L2 = dx * dx + dy * dy || 1e-9;
+    let t = ((x - s.ax) * dx + (y - s.ay) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const px = s.ax + dx * t - x, py = s.ay + dy * t - y, r = s.r0 + (s.r1 - s.r0) * t;
+    return px * px + py * py <= r * r;
+  }
+  if (s.t === 'e') {
+    let dx = x - s.cx, dy = y - s.cy;
+    if (s.rot) { const c = Math.cos(s.rot), n = Math.sin(s.rot); [dx, dy] = [dx * c + dy * n, -dx * n + dy * c]; }
+    return dx * dx / (s.rx * s.rx) + dy * dy / (s.ry * s.ry) <= 1;
+  }
+  if (s.t === 'p') {
+    let c = false; const p = s.pts;
+    for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+      if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+    }
+    return c;
+  }
+  return false;
+}
+// 베기 궤적: 어깨 중심의 초승달. 앞쪽 끝(a1)으로 갈수록 두꺼워짐
+function arcHit(s, x, y) {
+  const dx = x - s.cx, dy = y - s.cy, r = Math.hypot(dx, dy);
+  let a = Math.atan2(-dx, dy);
+  const lo = Math.min(s.a0, s.a1), hi = Math.max(s.a0, s.a1);
+  while (a < lo) a += Math.PI * 2;
+  if (a > hi) return 0;
+  const t = (a - s.a0) / (s.a1 - s.a0), w = 0.6 + 6.5 * t * t;
+  if (r > s.r1 || r < s.r1 - w) return 0;
+  return r > s.r1 - w * 0.4 ? 1 : 2;
+}
+
+// ───── 캐릭터 조립 (디자인 단위, 오른쪽을 봄) ─────
+// 각도: 0 = 아래, + = 뒤쪽(왼쪽), - = 앞쪽(오른쪽)
+function build(p) {
+  p = Object.assign({bob: 0, lean: 0, legF: [-.12, .1], legB: [.15, .1], armF: [.12, -.45], armB: [.15, -.35],
+    axe: -.5, flip: -1, hs: 0, hl: 0, cs: 0, cl: 0, arc: null}, p);
+  const S = [], groups = [];
+  let g = -1;
+  const grp = (fam, ln = false) => { g++; groups.push({fam, ln}); };
+  const add = s => { s.g = g; S.push(s); return s; };
+  const hip = [RX, GY - 19.4 + p.bob];
+  const at = (x, y) => { const r = rotp(x, y, p.lean); return [hip[0] + r[0], hip[1] + r[1]]; };
+  const [sx, sy] = at(0.5, -10.5);
+  const [hx, hy] = at(1.2, -18);
+
+  // 다리 하나
+  function leg(ox, ang, knee, back, fam) {
+    grp(fam, !back);
+    const w = back ? C.Wb : C.W, ws = back ? C.Wbs : C.Ws, k = back ? C.Kb : C.K, ks = back ? C.Kbs : C.Ks;
+    const [ax, ay] = [hip[0] + ox, hip[1] - 0.5];
+    const d1 = dirv(ang), kx = ax + d1[0] * 9, ky = ay + d1[1] * 9;
+    const sa = ang + knee, d2 = dirv(sa), fx = kx + d2[0] * 8.6, fy = ky + d2[1] * 8.6;
+    const lp = t => [ax + d1[0] * 9 * t, ay + d1[1] * 9 * t];
+    add(cap(ax, ay, kx, ky, 2.2, 1.75, back ? '#f0cdbf' : C.S, back ? '#d9a593' : C.Ss));
+    const b0 = lp(.46), b1 = lp(.56);
+    add(cap(b0[0], b0[1], b1[0], b1[1], 2.15, 2.1, k, ks));
+    if (!back) { const s0 = lp(.26), s1 = lp(.3); add(cap(s0[0], s0[1], s1[0], s1[1], 2.25, 2.2, k, ks)); }
+    const b2 = lp(.58);
+    add(cap(b2[0], b2[1], kx, ky, 2.05, 1.8, w, ws));
+    add(cap(kx, ky, fx, fy, 1.8, 1.4, w, ws));
+    const fr = sa * 0.45;
+    const fp = pts => pts.map(([x, y]) => { const r = rotp(x, y, fr); return [fx + r[0], fy + r[1]]; });
+    add(poly(fp([[-1.7, -1.2], [-1.8, 1.0], [3.8, 1.0], [3.8, -.1], [1.4, -1.4]]), w, ws));
+    add(poly(fp([[-1.8, .6], [-1.8, 1.7], [3.9, 1.7], [3.9, .6]]), back ? C.Ts : C.T, back ? C.Ts : C.Ts));
+  }
+  // 팔 하나 (front면 도끼 포함)
+  function arm(ox, sh, el, back, fam) {
+    grp(fam, !back);
+    const w = back ? C.Wb : C.W, ws = back ? C.Wbs : C.Ws;
+    const ax = sx + ox, ay = sy + 0.6;
+    const d1 = dirv(sh), ex = ax + d1[0] * 5.5, ey = ay + d1[1] * 5.5;
+    const fa = sh + el, d2 = dirv(fa), hx2 = ex + d2[0] * 5, hy2 = ey + d2[1] * 5;
+    add(cap(ex, ey, hx2, hy2, 1.35, 1.2, w, ws));
+    add(cap(ex - d1[0] * .6, ey - d1[1] * .6, ex + d1[0] * .4, ey + d1[1] * .4, 1.9, 1.9, back ? C.Ms : C.M, C.Ms));
+    add(cap(ax, ay, ax + d1[0] * 4.2, ay + d1[1] * 4.2, 2.7, 2.3, w, ws));
+    return [hx2, hy2, fam];
+  }
+  function axe(hx2, hy2, a, flip) {
+    grp('axe', true);
+    const d = dirv(a), n = [-d[1] * flip, d[0] * flip];
+    const P = (u, v) => [hx2 + d[0] * u + n[0] * v, hy2 + d[1] * u + n[1] * v];
+    add(cap(...P(-2.2, 0), ...P(12.3, 0), 0.85, 0.85, C.W, C.Ws));
+    add(cap(...P(4.5, 0), ...P(5.6, 0), 1.0, 1.0, C.M, C.Ms));
+    add(poly([P(9.5, 0.4), P(9.8, -2.2), P(11.8, -2.2), P(12, 0.4)], C.X, C.Xs));
+    add(poly([P(8.8, 0), P(8.2, 3), P(6.4, 5.9), P(14.2, 6.3), P(12.9, 3), P(12.4, 0)], C.X, C.Xs));
+    add(poly([P(6.4, 5.9), P(7.4, 4.5), P(13.4, 4.7), P(14.2, 6.3)], C.P, C.Ps));
+  }
+
+  // 1. 망토
+  grp('cape');
+  const cs = p.cs, cl = p.cl;
+  add(poly([[sx - 0.5, sy - 1.6], [sx - 3.8, sy - 1.2], [sx - 6 + cs * .35, sy + 6], [sx - 7.5 + cs, sy + 15.5 - cl], [sx - 2.5 + cs * .75, sy + 16.5 - cl * .8], [sx + 0.5, sy + 9]], C.W, C.Ws));
+  add(poly([[sx - 7.1 + cs, sy + 13.6 - cl], [sx - 2.6 + cs * .75, sy + 14.6 - cl * .8], [sx - 2.5 + cs * .75, sy + 16.5 - cl * .8], [sx - 7.5 + cs, sy + 15.5 - cl]], C.M, C.Ms));
+  // 2. 뒷머리
+  grp('hair');
+  const hs = p.hs, hl = p.hl;
+  add(poly([[hx - 1.5, hy - 5.2], [hx - 5.2, hy - 3.5], [hx - 6, hy + 1], [hx - 6 + hs * .4, hy + 8], [hx - 5.8 + hs, hy + 15.5 - hl], [hx - 1.2 + hs * .9, hy + 16 - hl * .9], [hx - 1 + hs * .3, hy + 7], [hx + 0.5, hy]], C.Hb, C.Hbs));
+  // 3. 뒷팔, 뒷다리
+  arm(-1.2, p.armB[0], p.armB[1], true, 'armB');
+  leg(-0.8, p.legB[0], p.legB[1], true, 'legB');
+  // 4. 몸통
+  grp('body');
+  const tp = pts => pts.map(([x, y]) => at(x, y));
+  add(poly(tp([[-3, -11.8], [2.6, -11.8], [3.6, -7.5], [3.2, -2.5], [-3.1, -2.5], [-3.6, -7]]), C.K, C.Ks));
+  add(poly(tp([[0.9, -8.2], [3.5, -8.2], [3.7, -4.6], [3.3, -2.6], [1.6, -2.6]]), C.W, C.Ws));
+  add(poly(tp([[0.4, -8.2], [0.9, -8.2], [1.6, -2.6], [1.0, -2.6]]), C.M, C.Ms));
+  add(poly(tp([[-3.3, -3.2], [3.4, -3.2], [3.5, 0.2], [1.5, 1.6], [-3.2, 1.2]]), C.K, C.Ks));
+  add(poly(tp([[-3.4, -3.4], [3.5, -3.4], [3.5, -2.4], [-3.4, -2.4]]), C.W, C.Ws));
+  add(ell(...at(2.5, -9.6), 1.05, 1.0, C.G, C.Gs));
+  add(ell(...at(2.7, -9.6), 0.5, 0.5, C.O, null));
+  // 목(하이넥)과 헤드폰
+  add(cap(sx + 0.4, sy - 1, hx + 0.2, hy + 4.3, 1.7, 1.6, C.K, C.Ks));
+  add(ell(sx + 0.5, sy - 1.3, 3.2, 1.3, C.G, C.Gs, -p.lean * .5));
+  add(ell(sx + 2.6, sy - 1.4, 0.8, 0.8, C.M, null));
+  // 5. 앞다리
+  leg(0.9, p.legF[0], p.legF[1], false, 'legF');
+  // 6. 얼굴, 머리카락, 모자
+  grp('head');
+  add(ell(hx - 1.3, hy - 0.5, 4.0, 5.0, C.H, C.Hs));
+  add(ell(hx + 0.6, hy + 0.3, 4.0, 4.6, C.S, C.Ss));
+  add(poly([[hx - 1, hy - 5], [hx + 5, hy - 4.6], [hx + 5, hy - 1.6], [hx + 3.6, hy - 1.1], [hx + 2.2, hy - 1.5], [hx + 0.5, hy - 1.0], [hx - 1, hy - 2]], C.H, C.Hs));
+  add(poly([[hx - 0.2, hy - 2.2], [hx + 1.5, hy - 2.2], [hx + 1.9, hy + 5.6], [hx + 0.8, hy + 6.2], [hx + 0.2, hy + 2]], C.H, C.Hs));
+  add(ell(hx + 0.2, hy - 5.4, 5.6, 2.9, C.W, C.Ws));
+  add(poly([[hx - 5, hy - 5], [hx + 5.2, hy - 5], [hx + 5.2, hy - 3.3], [hx - 4.8, hy - 3.3]], C.K, C.Ks));
+  add(poly([[hx + 2.4, hy - 4.6], [hx + 8.4, hy - 3.6], [hx + 8.6, hy - 2.6], [hx + 3, hy - 2.9]], C.K, C.Ks));
+  add(ell(hx + 2.2, hy - 6.2, 1.15, 1.1, C.Y, null));
+  add(ell(hx - 5.5, hy - 4.4, 1.3, 1.1, C.K, null));
+  add(poly([[hx - 6.2, hy - 4], [hx - 5, hy - 4], [hx - 5.4, hy - 1.4], [hx - 6.6, hy - 1.6]], C.K, null));
+  add(poly([[hx - 6.6, hy - 1.8], [hx - 5.3, hy - 1.6], [hx - 5.6, hy - 0.3], [hx - 6.8, hy - 0.5]], C.P, C.Ps));
+  // 7. 앞팔 + 도끼 + 장갑
+  const [ahx, ahy] = arm(0.6, p.armF[0], p.armF[1], false, 'armF');
+  axe(ahx, ahy, p.axe, p.flip);
+  grp('armF', true);
+  add(ell(ahx, ahy, 1.6, 1.6, C.W, C.Ws));
+
+  const eye = {x: hx + 2.6, y: hy + 0.4, mx: hx + 3.9, my: hy + 2.9, bx: hx + 3.2, by: hy + 1.9};
+  const arc = p.arc ? Object.assign({cx: sx + 0.6, cy: sy + 0.6, r1: 17.5}, p.arc) : null;
+  return {S, groups, eye, arc};
+}
+
+// ───── 래스터화 ─────
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const OLc = hex(C.OL);
+
+function render(pose, k, fxOn) {
+  const W = Math.round(DW * k), H = Math.round(DH * k);
+  const {S, groups, eye, arc} = build(pose);
+  const col = new Array(W * H).fill(null), own = new Int16Array(W * H).fill(-1);
+  const d = 0.85 / k;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const X = (x + .5) / k, Y = (y + .5) / k;
+    for (let i = S.length - 1; i >= 0; i--) {
+      const s = S[i];
+      if (!inside(s, X, Y)) continue;
+      const lit = !s.sh || inside(s, X - d, Y + d);
+      col[y * W + x] = hex(lit ? s.col : s.sh); own[y * W + x] = s.g; break;
+    }
+  }
+  // 앞쪽 부위가 뒤쪽 부위와 겹치는 경계에 안쪽 선
+  if (k >= .6) {
+    const mark = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const gi = own[y * W + x]; if (gi < 0 || !groups[gi].ln) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const q = ny * W + nx, gq = own[q];
+        if (gq >= 0 && gq < gi && groups[gq].fam !== groups[gi].fam) mark.push(q);
+      }
+    }
+    for (const q of mark) col[q] = mix(col[q], OLc, .55);
+  }
+  // 외곽선
+  const out = col.slice();
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (col[y * W + x]) continue;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < W && ny < H && col[ny * W + nx]) { out[y * W + x] = OLc; break; }
+    }
+  }
+  // 눈, 입, 볼 (크기별로 다르게)
+  const put = (dx, dy, c, X = eye.x, Y = eye.y) => { const x = Math.floor(X * k) + dx, y = Math.floor(Y * k) + dy; if (x >= 0 && y >= 0 && x < W && y < H) out[y * W + x] = hex(c); };
+  if (k >= .9) {
+    put(0, -1, C.OL); put(1, -1, C.OL); put(0, 0, C.E); put(0, 1, C.P); put(0, 0, '#ffb3d0', eye.bx, eye.by); put(0, 0, '#c9576f', eye.mx, eye.my);
+  } else if (k >= .6) { put(0, 0, C.E); put(0, 1, C.P); }
+  else put(0, 0, C.E);
+  // 베기 이펙트는 빈 칸에만
+  if (fxOn && arc) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (out[y * W + x]) continue;
+      const h = arcHit(arc, (x + .5) / k, (y + .5) / k);
+      if (h) out[y * W + x] = hex(h === 1 ? '#ffffff' : C.P);
+    }
+  }
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d'), img = cx.createImageData(W, H);
+  out.forEach((c, i) => { if (!c) return; img.data.set([c[0], c[1], c[2], 255], i * 4); });
+  cx.putImageData(img, 0, 0);
+  return cv;
+}
+
+// ───── 포즈 ─────
+const A = {};
+A.idle = [0, 1, 2, 3].map(i => ({name: '대기 ' + (i + 1), dur: 12, p: {bob: [0, 0, 1, 1][i], axe: [-.5, -.46, -.42, -.46][i], hs: [0, -.3, -.5, -.3][i], cs: [0, -.5, -.9, -.5][i]}}));
+A.run = [0, 1, 2, 3, 4, 5].map(i => {
+  const ph = i / 6 * Math.PI * 2, sn = Math.sin(ph), cs = Math.cos(ph);
+  return {name: '달리기 ' + (i + 1), dur: 6, p: {
+    bob: 1.3 * Math.abs(sn) - .4, lean: .16,
+    legF: [-.62 * sn, .15 + 1.15 * Math.max(0, cs)], legB: [.62 * sn, .15 + 1.15 * Math.max(0, -cs)],
+    armF: [.75 + .15 * sn, -.35], axe: 1.25 + .1 * sn, flip: -1, armB: [-.9 * sn, -.7],
+    hs: -1.6 + .4 * Math.sin(ph * 2), hl: .8, cs: -3.2 + .7 * Math.sin(ph * 2), cl: 2}};
+});
+A.jump = [
+  {name: '상승', dur: 14, p: {bob: -1, lean: .1, legF: [-1.1, 1.7], legB: [.25, 1.2], armF: [-1.0, -.6], axe: -2.4, flip: 1, armB: [1.4, -.4], hs: -1, hl: -1, cs: -2, cl: -1}},
+  {name: '정점', dur: 10, p: {bob: -1, lean: .05, legF: [-.8, 1.2], legB: [.3, .9], armF: [-.9, -.6], axe: -2.2, flip: 1, armB: [1.8, -.3], hs: -.5, hl: 2, cs: -1.5, cl: 3}},
+  {name: '하강', dur: 14, p: {bob: -.5, legF: [-.35, .5], legB: [.35, .8], armF: [-.4, -.6], axe: -1.2, flip: 1, armB: [2.3, -.2], hs: .3, hl: 5, cs: -.5, cl: 7}}
+];
+A.attack = [
+  {name: '준비', dur: 4, p: {bob: 1, lean: -.15, legF: [-.45, .5], legB: [.5, .35], armF: [2.5, -.4], axe: 2.4, armB: [-.4, -.8], hs: .3, cs: .5}},
+  {name: '1타 휙', dur: 5, p: {bob: 1.5, lean: .35, legF: [-.7, .7], legB: [.6, .3], armF: [4.9, 0], axe: 5.0, armB: [.8, -.5], hs: -1, cs: -1.5, arc: {a0: 3.0, a1: 5.15}}},
+  {name: '2타 휙', dur: 6, p: {bob: .5, lean: .2, legF: [-.6, .6], legB: [.55, .3], armF: [3.7, 0], axe: 3.6, flip: -1, armB: [1, -.5], hs: -.6, hl: 1, cs: -1, arc: {a0: 5.1, a1: 3.55}}},
+  {name: '회수', dur: 8, p: {bob: .5, lean: .05, legF: [-.4, .4], legB: [.4, .3], armF: [0, -.6], axe: -.7, flip: -1, armB: [.3, -.4]}}
+];
+const ORDER = ['idle', 'run', 'jump', 'attack'];
+
+// ───── 크기 ─────
+const SIZES = [
+  {k: .5, zoom: 8, title: 'S', note: '작고 빠른 액션용. 얼굴은 눈 한 점 정도로만 표현돼요. 지금 해상도에 가장 가까워요.'},
+  {k: 2 / 3, zoom: 6, title: 'M', note: '모자·리본·망토·시계가 다 읽히는 선. 손이 덜 가면서 캐릭터성이 사는 균형점이에요.'},
+  {k: 1, zoom: 4, title: 'L', note: '눈 색(파랑→분홍), 볼, 리본 태그까지 표현 가능. 대신 애니메이션 프레임마다 손이 많이 가요.'}
+];
+
+let fxOn = true, mode = 'all', tick = 0, slow = false;
+const cache = new Map();
+function frame(anim, i, s) {
+  const key = anim + i + ':' + s.k + ':' + fxOn;
+  if (!cache.has(key)) cache.set(key, render(A[anim][i].p, s.k, fxOn));
+  return cache.get(key);
+}
+function bbox(cv) {
+  const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data;
+  let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+  for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) if (d[(y * cv.width + x) * 4 + 3]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  return {w: x1 - x0 + 1, h: y1 - y0 + 1};
+}
+
+const grid = document.getElementById('grid');
+const views = SIZES.map(s => {
+  const card = document.createElement('div'); card.className = 'card';
+  const b = bbox(render(A.idle[0].p, s.k, false));
+  card.innerHTML = `<h2>${s.title} <small>캐릭터 약 ${b.w}×${b.h}px · 화면엔 ×${s.zoom}</small></h2><div class="note">${s.note}</div>`;
+  const stage = document.createElement('div'); stage.className = 'stage';
+  const cv = document.createElement('canvas'); cv.width = Math.round(DW * s.k); cv.height = Math.round(DH * s.k);
+  cv.style.width = cv.width * s.zoom + 'px'; cv.style.height = cv.height * s.zoom + 'px';
+  stage.appendChild(cv); card.appendChild(stage);
+  const sheet = document.createElement('div'); sheet.className = 'sheet'; card.appendChild(sheet);
+  grid.appendChild(card);
+  return {s, cv, ctx: cv.getContext('2d'), sheet};
+});
+
+function seq() {
+  const list = mode === 'all' ? ORDER : [mode], out = [];
+  for (const a of list) {
+    const reps = mode === 'all' ? (a === 'idle' ? 2 : a === 'run' ? 3 : a === 'attack' ? 2 : 1) : 1;
+    for (let r = 0; r < reps; r++) A[a].forEach((f, i) => out.push({a, i, dur: f.dur}));
+    if (a === 'attack') out.push({a: 'idle', i: 0, dur: 18});
+  }
+  return out;
+}
+function drawSheets() {
+  for (const v of views) {
+    v.sheet.innerHTML = '';
+    const z = v.s.k < .6 ? 4 : v.s.k < .9 ? 3 : 2;
+    for (const a of (mode === 'all' ? ORDER : [mode])) A[a].forEach((f, i) => {
+      const src = frame(a, i, v.s), c = document.createElement('canvas');
+      c.width = src.width; c.height = src.height; c.getContext('2d').drawImage(src, 0, 0);
+      c.style.width = c.width * z + 'px'; c.style.height = c.height * z + 'px'; c.title = f.name;
+      v.sheet.appendChild(c);
+    });
+  }
+}
+let S_ = seq(), si = 0, left = S_[0].dur;
+function loop() {
+  const step = slow ? 3 : 1;
+  tick++;
+  if (tick % step === 0 && --left <= 0) { si = (si + 1) % S_.length; left = S_[si].dur; }
+  const cur = S_[si];
+  for (const v of views) {
+    v.ctx.clearRect(0, 0, v.cv.width, v.cv.height);
+    v.ctx.drawImage(frame(cur.a, cur.i, v.s), 0, 0);
+  }
+  requestAnimationFrame(loop);
+}
+
+document.getElementById('bar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#bar button').forEach(x => x.classList.toggle('on', x === b));
+  mode = b.dataset.a; S_ = seq(); si = 0; left = S_[0].dur; drawSheets();
+});
+document.getElementById('fx').addEventListener('change', e => { fxOn = e.target.checked; drawSheets(); });
+document.getElementById('slow').addEventListener('change', e => { slow = e.target.checked; });
+
+// ───── 실제 크기 띠 ─────
+const OLD = ["..hhhh..", ".hhhhhh.", ".hhvvvv.", ".hhvvvv.", "..hhhh..", ".cssgss.", "ccsbbss.", "ccsssss.", ".css.ss.", "..ss.ss.", "..kk.kk."];
+const OLDP = {h: '#6b7c84', v: '#5aa9ff', s: '#e8eef0', b: '#5aa9ff', g: '#ffd34d', c: '#c0393f', k: '#2a3439'};
+function drawScale() {
+  const cv = document.getElementById('scale'), Z = 3, w = 300, h = 70;
+  cv.width = w; cv.height = h; cv.style.width = w * Z + 'px'; cv.style.height = h * Z + 'px';
+  const c = cv.getContext('2d'); c.imageSmoothingEnabled = false;
+  c.fillStyle = '#20303a'; c.fillRect(0, 0, w, h);
+  const floor = 56;
+  // 기존: 8px 타일
+  for (let x = 0; x < 60; x += 8) { c.fillStyle = (x / 8) % 2 ? '#3d6470' : '#355a65'; c.fillRect(x, floor, 8, 8); c.fillStyle = '#16232a'; c.fillRect(x, floor + 8, 8, h - floor - 8); }
+  OLD.forEach((row, j) => [...row].forEach((ch, i) => { if (ch !== '.') { c.fillStyle = OLDP[ch]; c.fillRect(24 + i, floor - 11 + j, 1, 1); } }));
+  // 새 시안: 16px 타일
+  for (let x = 64; x < w; x += 16) { c.fillStyle = ((x - 64) / 16) % 2 ? '#3d6470' : '#355a65'; c.fillRect(x, floor, 16, 8); c.fillStyle = '#16232a'; c.fillRect(x, floor + 8, 16, h - floor - 8); }
+  c.fillStyle = '#ffffff22'; c.fillRect(64, 0, 1, floor);
+  let x = 70;
+  for (const s of SIZES) {
+    const f = render(A.idle[0].p, s.k, false);
+    c.drawImage(f, x, floor - Math.round(GY * s.k) - 1);
+    c.fillStyle = '#90e2e0'; c.font = '8px Galmuri7, monospace'; c.fillText(s.title, x + Math.round(RX * s.k) - 2, 10);
+    x += Math.round(DW * s.k) + 2;
+  }
+  // 16px 기준 블록
+  c.fillStyle = '#fca5c466'; c.fillRect(w - 22, floor - 16, 16, 16);
+  c.font = '8px Galmuri7, monospace'; c.fillStyle = '#90e2e0';
+  c.fillText('기존', 22, 10); c.fillText('16px', w - 24, floor - 19);
+}
+
+document.getElementById('sw').innerHTML = SWATCH.map(([n, c]) => `<span class="sw"><i style="background:${c}"></i>${n} ${c}</span>`).join('');
+drawSheets();
+document.fonts.ready.then(drawScale); drawScale();
+loop();
+</script>
+</body>
+</html>
