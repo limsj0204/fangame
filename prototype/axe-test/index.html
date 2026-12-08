@@ -58,6 +58,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
       <li>벽에 박혔을 때 우클릭: 사슬로 끌려가기</li>
       <li>적에게 박혔을 때 우클릭: 적에게 날아가서 크게 베기</li>
       <li>끌려가는 중 점프: 속도를 유지한 채 튀어나가기</li>
+      <li>끌려가는 동안 무적, 도착 직후 0.5초 보호 (파랗게 빛남)</li>
       <li>박혔을 때 좌클릭: 회수</li>
     </ul></div>
     <div><h2>확인해볼 것</h2><ul>
@@ -150,7 +151,7 @@ const press = {jump: 0, atk: 0, thr: 0};
 let started = false, frame = 0, shake = 0, hitstop = 0, kills = 0;
 let P, axe, enemies, ebul, parts, nums, respawnT;
 const Z = 2, cam = {x: 0, y: 0};
-const AXV = 3.9, ACT0 = 5, ACT1 = 12;
+const SAFE = 30, AXV = 3.9, ACT0 = 5, ACT1 = 12;
 let speed = 1;
 const mouse = {sx: VW / 2, sy: VH / 2, seen: false};
 const mouseWorld = () => ({x: cam.x + mouse.sx / Z, y: cam.y + mouse.sy / Z});
@@ -158,7 +159,7 @@ function camTarget() { return {x: Math.min(Math.max(P.x + 3 + P.face * 18 - VW /
 
 function reset() {
   P = {x: 3 * T, y: 24 * T - 10, w: 6, h: 10, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, jbuf: 0,
-       hp: 5, inv: 0, dead: 0, atk: null, queued: false, slam: false, slamRec: 0, pull: null, airAtk: 0};
+       hp: 5, inv: 0, safe: 0, dead: 0, atk: null, queued: false, slam: false, slamRec: 0, pull: null, airAtk: 0};
   axe = {st: 'hand', x: 0, y: 0, vx: 0, vy: 0, spin: 0, dist: 0, ang: 0, tgt: null, ox: 0, oy: 0, hitSet: new Set()};
   enemies = []; ebul = []; parts = []; nums = []; respawnT = 0;
   enemies.push({k: 'dummy', x: 7 * T, y: 24 * T - 14, w: 8, h: 14, vx: 0, vy: 0, hp: 1e9, hit: 0, wob: 0, total: 0, tt: 0});
@@ -214,7 +215,7 @@ function damage(e, dmg, kx, ky, big) {
   if (e.hp <= 0) { kills++; burst(e.x + e.w / 2, e.y + e.h / 2, 22, e.k === 'c' ? ['#3f8f7a', '#1f4a40', '#ffd34d'] : ['#ff5233', '#8c3b30', '#ffd34d'], 2.2, .08); noise(.25, .25, 150); }
 }
 function hurt(sx) {
-  if (P.inv || P.dead) return;
+  if (P.inv || P.safe || P.pull || P.dead) return;
   P.hp--; P.inv = 60; shake = 5; hitstop = 4;
   P.vx = Math.sign(P.x - sx || 1) * 2.2; P.vy = -2.4; P.atk = null; P.pull = null; P.slam = false;
   snd(220, .22, 'square', .12, 70);
@@ -297,6 +298,7 @@ function updatePlayer() {
   const jumpHeld = keys.Space || keys.KeyK;
   const ix = (Rt ? 1 : 0) - (L ? 1 : 0);
   if (P.inv) P.inv--;
+  if (P.safe) P.safe--;
   if (press.jump) P.jbuf = 7; else if (P.jbuf) P.jbuf--;
 
   // 끌려가기
@@ -309,19 +311,19 @@ function updatePlayer() {
       const sp = Math.min(4.4, 1.4 + pl.t * .25);
       P.vx = dx / d * sp; P.vy = dy / d * sp;
       if (frame % 2 === 0) parts.push({x: cx, y: cy, vx: 0, vy: 0, life: 10, c: '#5aa9ff', g: 0});
-      if (P.jbuf) { P.jbuf = 0; P.pull = null; P.vy = Math.min(P.vy, 0) - 2.2; recall(); sWhoosh(); }
+      if (P.jbuf) { P.jbuf = 0; P.pull = null; P.safe = SAFE; P.vy = Math.min(P.vy, 0) - 2.2; recall(); sWhoosh(); }
       else if (d < 9 || pl.t > 100) {
         if (pl.enemy) {
           damage(pl.enemy, 4, Math.sign(dx || P.face) * 3, -2.5, true);
           P.vx = -Math.sign(dx || P.face) * 1.2; P.vy = -2.8; P.face = Math.sign(dx || P.face);
         } else { P.vx *= .55; P.vy = Math.min(P.vy * .5, -1.8); }
-        P.pull = null; P.coyote = 8; recall(); axe.st = 'hand';
+        P.pull = null; P.safe = SAFE; P.coyote = 8; recall(); axe.st = 'hand';
       }
     }
     const r = move(P, true);
     if (P.pull && (r.hx || r.hy)) {
       const cx = P.x + 3, cy = P.y + 5;
-      if (Math.hypot(P.pull.tx - cx, P.pull.ty - cy) < 16) { P.pull = null; P.coyote = 8; P.vy = -1.8; axe.st = 'hand'; }
+      if (Math.hypot(P.pull.tx - cx, P.pull.ty - cy) < 16) { P.pull = null; P.safe = SAFE; P.coyote = 8; P.vy = -1.8; axe.st = 'hand'; }
     }
     P.ground = false;
     return;
@@ -525,7 +527,12 @@ function draw() {
   }
   // 플레이어
   if (!P.dead && !(P.inv && frame % 4 < 2)) {
-    spr(CAP, CAPP, P.x - 1, P.y - 1, P.face < 0);
+    if (P.pull || P.safe) {
+      ctx.globalAlpha = .35;
+      spr(CAP, CAPP, P.x - 1 - P.vx * 2, P.y - 1 - P.vy * 2, P.face < 0, '#5aa9ff');
+      ctx.globalAlpha = 1;
+    }
+    spr(CAP, CAPP, P.x - 1, P.y - 1, P.face < 0, (P.pull || (P.safe && frame % 6 < 3)) ? '#bfe0ff' : null);
     if (axe.st === 'hand') {
       const h = hand();
       let ang = -2.2;
