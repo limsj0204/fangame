@@ -1,0 +1,617 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>도끼 테스트 룸</title>
+<meta name="claude:search" content="도트 그래픽 2D 플랫포머 액션 프로토타입. 우주함선 안에서 소방 도끼로 휙휙 2연타를 하고, 도끼를 던져 벽에 박은 뒤 사슬로 끌려가거나 적에게 날아가 베고, 공중에서 내려찍는다. 훈련용 로봇과 기어다니는 외계 생물, 드론을 상대로 조작감을 시험한다.">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+/* VOICE 게임: 함선 단말기 화면 속 훈련실
+   IDEA 함내 정비 단말기, 픽셀 화면과 금속 베젤
+   PICTURE 게임 화면 자체가 전부
+   COLOUR 흑연 #0b0f12, 강철 #c7d0d3, 소방 도끼 빨강 #c0393f, 경고 노랑 #ffd34d, 교신 파랑 #5aa9ff
+   TYPE Galmuri11 / Galmuri9 / Galmuri7 픽셀 한글
+   LAYOUT 작은 제목, 게임 화면 전폭, 아래에 조작법과 확인할 것 */
+:root{color-scheme:dark;--bg:#0b0f12;--panel:#141b20;--line:#2a3439;--ink:#e8eef0;--dim:#9aa8ad;--red:#c0393f;--gold:#ffd34d}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.6 Galmuri11,"Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:0 auto;padding:16px max(3vw,16px) 32px}
+h1{font:700 26px/1.1 Galmuri11,sans-serif;margin:0}
+.sub{color:var(--dim);margin:4px 0 12px;font-size:13px}
+.screen{background:#05080a;border:4px solid #2a3439;box-shadow:0 0 0 4px #141b20;display:grid;place-items:center;padding:6px}
+canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;max-width:100%;outline:none}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px;margin-top:14px}
+.info div{background:var(--panel);border:2px solid var(--line);padding:12px 14px}
+.info h2{font:700 15px Galmuri11,sans-serif;margin:0 0 6px;color:var(--gold)}
+.info ul{margin:0;padding-left:1.1em;font-size:13px;color:#cfd8db}
+.info li{margin:2px 0}
+kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;color:var(--ink);white-space:nowrap}
+.note{color:var(--dim);font-size:12px;margin-top:10px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>도끼 테스트 룸</h1>
+  <p class="sub">우주함장 팬게임 · 조작감 프로토타입 #2 · 키보드로 플레이 (마우스 보조 가능)</p>
+  <div class="screen" id="screen"><canvas id="cv" width="384" height="216" tabindex="0" aria-label="게임 화면"></canvas></div>
+  <div class="info">
+    <div><h2>조작</h2><ul>
+      <li><kbd>A</kbd> <kbd>D</kbd> 또는 <kbd>←</kbd> <kbd>→</kbd> 이동</li>
+      <li><kbd>Space</kbd> 또는 <kbd>K</kbd> 점프 · <kbd>S</kbd>+점프 발판 내려가기</li>
+      <li><kbd>J</kbd> 또는 좌클릭: 휙휙 2연타</li>
+      <li>공중에서 <kbd>S</kbd>+<kbd>J</kbd> 내려찍기</li>
+      <li><kbd>L</kbd> 또는 우클릭: 도끼 던지기 (<kbd>W</kbd>를 누르고 있으면 위로, 대각선 가능)</li>
+      <li><kbd>R</kbd> 처음부터</li>
+    </ul></div>
+    <div><h2>도끼를 던진 뒤</h2><ul>
+      <li>날아가는 중 <kbd>L</kbd> 또는 <kbd>J</kbd>: 회수 (돌아오면서 벰)</li>
+      <li>벽에 박혔을 때 <kbd>L</kbd>: 사슬로 끌려가기</li>
+      <li>적에게 박혔을 때 <kbd>L</kbd>: 적에게 날아가서 크게 베기</li>
+      <li>끌려가는 중 점프: 속도를 유지한 채 튀어나가기</li>
+      <li>박혔을 때 <kbd>J</kbd>: 회수</li>
+    </ul></div>
+    <div><h2>확인해볼 것</h2><ul>
+      <li>휙휙 2연타 타격감이 시원한가</li>
+      <li>달리기, 점프가 답답하지 않고 정확한가</li>
+      <li>던지고 끌려가는 이동이 재밌는가</li>
+      <li>적에게 날아가 베기, 내려찍기 손맛</li>
+    </ul></div>
+  </div>
+  <p class="note">왼쪽 아래 훈련용 로봇은 죽지 않아요. 콤보 연습용이에요. 그래픽, 적, 수치는 모두 테스트용 임시예요.</p>
+</div>
+
+<script>
+{
+const cv = document.getElementById('cv');
+const ctx = cv.getContext('2d');
+const VW = 384, VH = 216, T = 8, COLS = 48, ROWS = 27;
+const F9 = '10px Galmuri9, monospace', F7 = '8px Galmuri7, monospace';
+
+// ---------- 맵 ----------
+const grid = Array.from({length: ROWS}, () => Array(COLS).fill('.'));
+const R = (x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) grid[j][i] = c; };
+R(0, 0, 48, 2, '#'); R(0, 26, 48, 1, '#'); R(0, 0, 1, 27, '#'); R(47, 0, 1, 27, '#');
+R(1, 24, 46, 2, '#');
+R(1, 12, 4, 2, '#'); R(43, 11, 4, 2, '#');
+R(10, 8, 5, 2, '#'); R(30, 6, 6, 2, '#'); R(22, 19, 4, 5, '#');
+R(4, 19, 6, 1, '-'); R(14, 15, 6, 1, '-'); R(36, 19, 7, 1, '-'); R(28, 14, 5, 1, '-'); R(18, 9, 4, 1, '-'); R(38, 7, 4, 1, '-');
+const windows = [{x: 6, y: 4, w: 3, h: 4}, {x: 17, y: 3, w: 5, h: 3}, {x: 38, y: 14, w: 4, h: 3}, {x: 25, y: 9, w: 3, h: 3}];
+const tile = (tx, ty) => (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) ? '#' : grid[ty][tx];
+const solidAt = (px, py) => tile(Math.floor(px / T), Math.floor(py / T)) === '#';
+let seed = 22;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+const stars = Array.from({length: 80}, () => ({x: rnd() * VW, y: rnd() * VH, b: rnd()}));
+
+// ---------- 스프라이트 ----------
+const CAP = ["..hhhh..", ".hhhhhh.", ".hhvvvv.", ".hhvvvv.", "..hhhh..", ".cssgss.", "ccsbbss.", "ccsssss.", ".css.ss.", "..ss.ss.", "..kk.kk."];
+const CAPP = {h: '#6b7c84', v: '#5aa9ff', s: '#e8eef0', b: '#5aa9ff', g: '#ffd34d', c: '#c0393f', k: '#2a3439'};
+const AXE = ["..rrr...", "..rrrrs.", "..hrrrss", "..hrrrss", "..rrrrs.", "..hrr...", "..h.....", "..h.....", "..h.....", "..h.....", "..k....."];
+const AXP = {r: '#c0393f', s: '#e8eef0', h: '#ffd34d', k: '#2a3439'};
+const CRAWL = ["...mmmm...", ".mmmmmmmm.", "mmmmmmmeem", "mmmmmmmeem", "dmmmmmmmmd", ".d.d..d.d.", "d.d....d.d"];
+const CRP = {m: '#3f8f7a', d: '#1f4a40', e: '#ffd34d'};
+const DRONE = ["...mmm...", ".mmmmmmm.", "mmdeeedmm", "mmdewedmm", ".mmmmmmm.", "..m...m..", ".m.....m."];
+const DRP = {m: '#8c3b30', d: '#3a1a17', e: '#ff5233', w: '#ffd0c4'};
+const DUMMY = ["..bbbb..", ".bbbbbb.", ".bwbbwb.", ".bbbbbb.", "..bbbb..", "...pp...", ".pppppp.", "pppppppp", "pyyyyyyp", ".pppppp.", "...pp...", "...pp...", "..pppp..", ".pppppp."];
+const DUP = {b: '#8a989e', w: '#5aa9ff', p: '#4b5d65', y: '#ffd34d'};
+function spr(a, pal, x, y, flip, over) {
+  const w = a[0].length;
+  for (let j = 0; j < a.length; j++) for (let i = 0; i < w; i++) {
+    const c = a[j][flip ? w - 1 - i : i];
+    if (c === '.') continue;
+    ctx.fillStyle = over || pal[c];
+    ctx.fillRect(Math.round(x) + i, Math.round(y) + j, 1, 1);
+  }
+}
+const axeImg = document.createElement('canvas');
+axeImg.width = 8; axeImg.height = 11;
+{ const c = axeImg.getContext('2d'); for (let j = 0; j < 11; j++) for (let i = 0; i < 8; i++) { const k = AXE[j][i]; if (k !== '.') { c.fillStyle = AXP[k]; c.fillRect(i, j, 1, 1); } } }
+function drawAxe(x, y, ang, face) {
+  ctx.save();
+  ctx.translate(Math.round(x), Math.round(y)); ctx.scale(face, 1); ctx.rotate(ang + Math.PI / 2);
+  ctx.drawImage(axeImg, -2, -10);
+  ctx.restore();
+}
+
+// ---------- 소리 ----------
+let ac = null;
+function snd(f, d, type, vol, f2) {
+  if (!ac) return;
+  const o = ac.createOscillator(), g = ac.createGain(), t = ac.currentTime;
+  o.type = type; o.frequency.setValueAtTime(f, t);
+  if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
+}
+function noise(d, vol, hp) {
+  if (!ac) return;
+  const b = ac.createBuffer(1, Math.floor(ac.sampleRate * d), ac.sampleRate), a = b.getChannelData(0);
+  for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / a.length);
+  const n = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
+  f.type = 'highpass'; f.frequency.value = hp || 200;
+  n.buffer = b; g.gain.value = vol; n.connect(f).connect(g).connect(ac.destination); n.start();
+}
+const sWhoosh = (hi) => { noise(.09, .16, hi ? 2200 : 1400); };
+const sHit = () => { snd(140, .09, 'square', .1, 60); noise(.06, .2, 400); };
+const sTunk = () => snd(700, .08, 'triangle', .1, 180);
+
+// ---------- 상태 ----------
+const keys = {};
+const press = {jump: 0, atk: 0, thr: 0};
+let started = false, frame = 0, shake = 0, hitstop = 0, kills = 0;
+let P, axe, enemies, ebul, parts, nums, respawnT;
+const Z = 2, cam = {x: 0, y: 0};
+function camTarget() { return {x: Math.min(Math.max(P.x + 3 + P.face * 18 - VW / Z / 2, 0), VW - VW / Z), y: Math.min(Math.max(P.y + 2 - VH / Z / 2, 0), VH - VH / Z)}; }
+
+function reset() {
+  P = {x: 3 * T, y: 24 * T - 10, w: 6, h: 10, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, jbuf: 0,
+       hp: 5, inv: 0, dead: 0, atk: null, queued: false, slam: false, slamRec: 0, pull: null, airAtk: 0};
+  axe = {st: 'hand', x: 0, y: 0, vx: 0, vy: 0, spin: 0, dist: 0, ang: 0, tgt: null, ox: 0, oy: 0, hitSet: new Set()};
+  enemies = []; ebul = []; parts = []; nums = []; respawnT = 0;
+  enemies.push({k: 'dummy', x: 7 * T, y: 24 * T - 14, w: 8, h: 14, vx: 0, vy: 0, hp: 1e9, hit: 0, wob: 0, total: 0, tt: 0});
+  spawn('c', 30 * T, 22 * T); spawn('c', 40 * T, 17 * T); spawn('c', 16 * T, 13 * T); spawn('d', 33 * T, 4 * T);
+}
+function spawn(k, x, y) {
+  if (k === 'c') enemies.push({k, x, y, w: 10, h: 7, vx: .5 * (Math.random() < .5 ? -1 : 1), vy: 0, hp: 8, hit: 0, stun: 0, face: 1});
+  else enemies.push({k, x, y, w: 9, h: 7, vx: 0, vy: 0, hp: 6, hit: 0, stun: 0, t: 120, ph: Math.random() * 6});
+}
+
+// ---------- 충돌 ----------
+function overlapSolid(e) {
+  for (let ty = Math.floor(e.y / T); ty <= Math.floor((e.y + e.h - .01) / T); ty++)
+    for (let tx = Math.floor(e.x / T); tx <= Math.floor((e.x + e.w - .01) / T); tx++)
+      if (tile(tx, ty) === '#') return true;
+  return false;
+}
+function move(e, drop) {
+  const r = {hx: false, hy: false, ground: false};
+  e.x += e.vx;
+  if (overlapSolid(e)) { e.x = e.vx > 0 ? Math.floor((e.x + e.w) / T) * T - e.w - .001 : Math.floor(e.x / T) * T + T + .001; r.hx = true; }
+  const prevB = e.y + e.h;
+  e.y += e.vy;
+  if (overlapSolid(e)) {
+    if (e.vy > 0) { e.y = Math.floor((e.y + e.h) / T) * T - e.h - .001; r.ground = true; }
+    else e.y = Math.floor(e.y / T) * T + T + .001;
+    r.hy = true;
+  } else if (e.vy > 0 && !drop) {
+    const ty = Math.floor((e.y + e.h) / T);
+    for (let tx = Math.floor(e.x / T); tx <= Math.floor((e.x + e.w - .01) / T); tx++)
+      if (tile(tx, ty) === '-' && prevB <= ty * T + .01) { e.y = ty * T - e.h - .001; r.hy = true; r.ground = true; break; }
+  }
+  return r;
+}
+const groundAhead = (e, dir) => { const c = tile(Math.floor((e.x + (dir > 0 ? e.w + 1 : -1)) / T), Math.floor((e.y + e.h + 2) / T)); return c === '#' || c === '-'; };
+const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
+
+// ---------- 효과 ----------
+function burst(x, y, n, cols, sp, grav) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * 6.28, v = Math.random() * sp;
+    parts.push({x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 12 + Math.random() * 20, c: cols[i % cols.length], g: grav || 0});
+  }
+}
+function damage(e, dmg, kx, ky, big) {
+  if (e.hp <= 0) return;
+  e.hit = 6;
+  nums.push({x: e.x + e.w / 2 + (Math.random() - .5) * 6, y: e.y - 2, t: 40, s: String(dmg), big});
+  burst(e.x + e.w / 2, e.y + e.h / 2, big ? 14 : 7, ['#ffffff', '#ffd34d', '#c0393f'], big ? 2.4 : 1.6);
+  hitstop = Math.max(hitstop, big ? 6 : 3); shake = Math.max(shake, big ? 4 : 2); sHit();
+  if (e.k === 'dummy') { e.wob = 10 * Math.sign(kx || 1); e.total += dmg; e.tt = 90; return; }
+  e.hp -= dmg; e.vx = kx; e.vy = ky; e.stun = 14;
+  if (e.hp <= 0) { kills++; burst(e.x + e.w / 2, e.y + e.h / 2, 22, e.k === 'c' ? ['#3f8f7a', '#1f4a40', '#ffd34d'] : ['#ff5233', '#8c3b30', '#ffd34d'], 2.2, .08); noise(.25, .25, 150); }
+}
+function hurt(sx) {
+  if (P.inv || P.dead) return;
+  P.hp--; P.inv = 60; shake = 5; hitstop = 4;
+  P.vx = Math.sign(P.x - sx || 1) * 2.2; P.vy = -2.4; P.atk = null; P.pull = null; P.slam = false;
+  snd(220, .22, 'square', .12, 70);
+  if (P.hp <= 0) { P.dead = 80; burst(P.x + 3, P.y + 5, 30, ['#e8eef0', '#c0393f', '#5aa9ff'], 2, .05); noise(.4, .3, 100); }
+}
+
+// ---------- 도끼 ----------
+const hand = () => ({x: P.x + 3 + P.face * 2, y: P.y + 6});
+function throwAxe() {
+  const up = keys.KeyW || keys.ArrowUp, down = keys.KeyS || keys.ArrowDown;
+  const side = (keys.KeyD || keys.ArrowRight) || (keys.KeyA || keys.ArrowLeft);
+  let dx = P.face, dy = 0;
+  if (up) { dy = -1; dx = side ? P.face : 0; }
+  else if (down && !P.ground) { dy = 1; dx = side ? P.face : 0; }
+  const m = Math.hypot(dx, dy), h = hand();
+  Object.assign(axe, {st: 'fly', x: h.x, y: h.y, vx: dx / m * 6.2, vy: dy / m * 6.2, dist: 0, spin: 0, tgt: null});
+  axe.hitSet = new Set();
+  P.atk = null;
+  sWhoosh(true); snd(500, .1, 'triangle', .05, 900);
+}
+function recall() {
+  if (axe.st === 'hand' || axe.st === 'ret') return;
+  axe.st = 'ret'; axe.tgt = null; axe.hitSet = new Set(); axe.retV = 3;
+  snd(900, .06, 'square', .04, 1400);
+}
+function startPull() {
+  const tx = axe.st === 'stuckE' ? axe.tgt.x + axe.tgt.w / 2 : axe.x;
+  const ty = axe.st === 'stuckE' ? axe.tgt.y + axe.tgt.h / 2 : axe.y;
+  P.pull = {enemy: axe.st === 'stuckE' ? axe.tgt : null, tx, ty, t: 0};
+  P.atk = null; P.slam = false;
+  snd(300, .25, 'sawtooth', .06, 900);
+}
+function updateAxe() {
+  if (axe.st === 'hand') return;
+  axe.spin += .55;
+  if (axe.st === 'fly') {
+    for (let i = 0; i < 2; i++) {
+      axe.x += axe.vx / 2; axe.y += axe.vy / 2;
+      if (solidAt(axe.x, axe.y)) {
+        axe.x -= axe.vx / 4; axe.y -= axe.vy / 4;
+        axe.st = 'stuck'; axe.ang = Math.atan2(axe.vy, axe.vx); sTunk(); shake = Math.max(shake, 1.5);
+        burst(axe.x, axe.y, 6, ['#9aa8ad', '#ffd34d'], 1.2);
+        return;
+      }
+      for (const e of enemies) {
+        if (e.hp <= 0 || axe.hitSet.has(e)) continue;
+        if (axe.x > e.x - 2 && axe.x < e.x + e.w + 2 && axe.y > e.y - 2 && axe.y < e.y + e.h + 2) {
+          axe.hitSet.add(e);
+          damage(e, 2, Math.sign(axe.vx) * 1.2, -1);
+          if (e.k !== 'dummy' && e.hp > 0 || e.k === 'dummy') { axe.st = 'stuckE'; axe.tgt = e; axe.ox = axe.x - e.x; axe.oy = axe.y - e.y; axe.ang = Math.atan2(axe.vy, axe.vx); sTunk(); return; }
+        }
+      }
+    }
+    axe.dist += 6.2;
+    if (axe.dist > 185) recall();
+  } else if (axe.st === 'stuckE') {
+    const e = axe.tgt;
+    if (!e || e.hp <= 0) { recall(); return; }
+    axe.x = e.x + Math.min(Math.max(axe.ox, 0), e.w); axe.y = e.y + Math.min(Math.max(axe.oy, 0), e.h);
+  } else if (axe.st === 'ret') {
+    const h = hand(), dx = h.x - axe.x, dy = h.y - axe.y, d = Math.hypot(dx, dy);
+    axe.retV = Math.min(axe.retV + .5, 9);
+    if (d < axe.retV + 2) { axe.st = 'hand'; snd(1200, .05, 'square', .04); return; }
+    axe.x += dx / d * axe.retV; axe.y += dy / d * axe.retV;
+    for (const e of enemies) {
+      if (e.hp <= 0 || axe.hitSet.has(e)) continue;
+      if (axe.x > e.x - 3 && axe.x < e.x + e.w + 3 && axe.y > e.y - 3 && axe.y < e.y + e.h + 3) { axe.hitSet.add(e); damage(e, 2, dx / d * 1.5, -1.2); }
+    }
+  }
+  if (axe.st === 'stuck' || axe.st === 'stuckE') {
+    const h = hand();
+    if (Math.hypot(h.x - axe.x, h.y - axe.y) > 230 && !P.pull) recall();
+  }
+}
+
+// ---------- 플레이어 ----------
+function updatePlayer() {
+  const L = keys.KeyA || keys.ArrowLeft, Rt = keys.KeyD || keys.ArrowRight;
+  const down = keys.KeyS || keys.ArrowDown;
+  const jumpHeld = keys.Space || keys.KeyK;
+  const ix = (Rt ? 1 : 0) - (L ? 1 : 0);
+  if (P.inv) P.inv--;
+  if (press.jump) P.jbuf = 7; else if (P.jbuf) P.jbuf--;
+
+  // 끌려가기
+  if (P.pull) {
+    const pl = P.pull;
+    if (pl.enemy) { if (pl.enemy.hp <= 0) { P.pull = null; recall(); } else { pl.tx = pl.enemy.x + pl.enemy.w / 2; pl.ty = pl.enemy.y + pl.enemy.h / 2; } }
+    if (P.pull) {
+      const cx = P.x + 3, cy = P.y + 5, dx = pl.tx - cx, dy = pl.ty - cy, d = Math.hypot(dx, dy);
+      pl.t++;
+      const sp = Math.min(7.5, 2 + pl.t * .6);
+      P.vx = dx / d * sp; P.vy = dy / d * sp;
+      if (frame % 2 === 0) parts.push({x: cx, y: cy, vx: 0, vy: 0, life: 10, c: '#5aa9ff', g: 0});
+      if (P.jbuf) { P.jbuf = 0; P.pull = null; P.vy = Math.min(P.vy, 0) - 2.6; P.vx *= 1.05; recall(); sWhoosh(); }
+      else if (d < 9 || pl.t > 60) {
+        if (pl.enemy) {
+          damage(pl.enemy, 4, Math.sign(dx || P.face) * 3, -2.5, true);
+          P.vx = -Math.sign(dx || P.face) * 1.6; P.vy = -3.2; P.face = Math.sign(dx || P.face);
+        } else { P.vx *= .55; P.vy = Math.min(P.vy * .5, -1.8); }
+        P.pull = null; P.coyote = 8; recall(); axe.st = 'hand';
+      }
+    }
+    const r = move(P, true);
+    if (P.pull && (r.hx || r.hy)) {
+      const cx = P.x + 3, cy = P.y + 5;
+      if (Math.hypot(P.pull.tx - cx, P.pull.ty - cy) < 16) { P.pull = null; P.coyote = 8; P.vy = -1.8; axe.st = 'hand'; }
+    }
+    P.ground = false;
+    return;
+  }
+
+  // 공격 입력
+  if (press.atk) {
+    if (axe.st !== 'hand') recall();
+    else if (!P.ground && down && !P.slam && !P.atk) { P.slam = true; P.vx = 0; P.vy = -1.2; sWhoosh(); }
+    else if (!P.atk && !P.slam) startAtk(1);
+    else if (P.atk && P.atk.stage === 1 && P.atk.t >= 3) P.queued = true;
+  }
+  if (press.thr) {
+    if (axe.st === 'hand' && !P.slam) throwAxe();
+    else if (axe.st === 'fly') recall();
+    else if (axe.st === 'stuck' || axe.st === 'stuckE') { startPull(); return; }
+  }
+
+  // 공격 진행
+  if (P.atk) {
+    const a = P.atk; a.t++;
+    if (a.t === 3) { sWhoosh(a.stage === 2); if (P.ground) P.vx += P.face * (a.stage === 2 ? 1.6 : 1.1); }
+    if (a.t >= 3 && a.t <= 8) {
+      const hb = {x: P.face > 0 ? P.x + 2 : P.x - 18, y: P.y - 8, w: 22, h: 20};
+      for (const e of enemies) {
+        if (e.hp <= 0 || a.hits.has(e) || !overlaps(hb, e)) continue;
+        a.hits.add(e);
+        damage(e, 2, P.face * (a.stage === 2 ? 2.6 : 1.2), a.stage === 2 ? -2 : -1, a.stage === 2);
+      }
+    }
+    if (a.stage === 1 && P.queued && a.t >= 9) startAtk(2);
+    else if (a.t >= (a.stage === 1 ? 16 : 20)) P.atk = null;
+  }
+
+  // 내려찍기
+  if (P.slam) {
+    P.vy = Math.min(P.vy + .9, 7.5); P.vx = 0;
+    for (const e of enemies) if (e.hp > 0 && overlaps(P, e) && !e.slamHit) { e.slamHit = true; damage(e, 2, P.face, 1); }
+  }
+  if (P.slamRec) P.slamRec--;
+
+  // 이동
+  const busy = P.slamRec || (P.atk && P.ground);
+  if (!P.slam) {
+    if (ix && !P.atk) P.face = ix;
+    const max = 2.1;
+    if (P.ground) {
+      if (ix && !busy) { P.vx += ix * .5; if (Math.abs(P.vx) > max) P.vx = Math.sign(P.vx) * Math.max(max, Math.abs(P.vx) * .9); }
+      else P.vx *= P.atk ? .8 : .55;
+    } else {
+      if (ix && (Math.abs(P.vx) < max || Math.sign(P.vx) !== ix)) P.vx += ix * .32;
+      if (Math.abs(P.vx) > max) P.vx *= .985;
+    }
+    let g = P.vy < 0 ? .26 : .38;
+    if (jumpHeld && Math.abs(P.vy) < .7) g = .17;
+    if (P.atk && !P.ground && P.atk.t >= 3 && P.atk.t <= 8) { g = .08; if (P.vy > 1) P.vy *= .8; }
+    P.vy = Math.min(P.vy + g, 5.5);
+    if (P.ground) P.coyote = 6; else if (P.coyote) P.coyote--;
+    if (P.jbuf && P.coyote && !(down && P.ground && standingOnPlatform())) { P.vy = -4.5; P.coyote = 0; P.jbuf = 0; snd(380, .08, 'square', .04, 640); burst(P.x + 3, P.y + 10, 4, ['#6b7c84'], .8); }
+    if (!jumpHeld && P.vy < -1) P.vy *= .78;
+  }
+  const dropping = down && P.jbuf && P.ground && standingOnPlatform();
+  if (dropping) { P.jbuf = 0; P.y += 2; }
+  const wasGround = P.ground;
+  const r = move(P, dropping);
+  if (r.hx) P.vx = 0;
+  if (r.hy) P.vy = 0;
+  P.ground = r.ground;
+  if (P.slam && P.ground) {
+    P.slam = false; P.slamRec = 10;
+    for (const e of enemies) e.slamHit = false;
+    shake = 6; hitstop = 4; noise(.25, .3, 120); snd(90, .25, 'square', .1, 40);
+    burst(P.x + 3, P.y + 10, 16, ['#9aa8ad', '#ffd34d', '#e8eef0'], 2.4, .12);
+    const sw = {x: P.x - 26, y: P.y - 6, w: 58, h: 18};
+    for (const e of enemies) if (e.hp > 0 && overlaps(sw, e)) damage(e, 2, Math.sign(e.x - P.x || 1) * 2.2, -3.2, true);
+  } else if (P.ground && !wasGround && !P.slam) burst(P.x + 3, P.y + 10, 3, ['#6b7c84'], .6);
+}
+function standingOnPlatform() {
+  const ty = Math.floor((P.y + P.h + 1) / T);
+  return tile(Math.floor((P.x + 1) / T), ty) === '-' && tile(Math.floor((P.x + P.w - 1) / T), ty) !== '#';
+}
+function startAtk(stage) { P.atk = {stage, t: 0, hits: new Set()}; P.queued = false; }
+
+// ---------- 적 ----------
+function updateEnemies() {
+  for (const e of enemies) {
+    if (e.hit) e.hit--;
+    if (e.k === 'dummy') { e.wob *= .8; if (e.tt) e.tt--; else e.total = 0; continue; }
+    if (axe.st === 'stuckE' && axe.tgt === e && e.stun < 4) e.stun = 4;
+    const dx = P.x + 3 - (e.x + e.w / 2), dy = P.y + 5 - (e.y + e.h / 2), d = Math.hypot(dx, dy) || 1;
+    if (e.k === 'c') {
+      if (e.stun) { e.stun--; e.vx *= .9; }
+      else {
+        if (!groundAhead(e, Math.sign(e.vx)) ) e.vx = -e.vx;
+        const sp = Math.abs(dx) < 70 && Math.abs(dy) < 20 ? .85 : .45;
+        e.vx = Math.sign(e.vx || 1) * sp;
+        if (Math.abs(dx) < 70 && Math.abs(dy) < 20 && Math.sign(dx) !== Math.sign(e.vx) && groundAhead(e, Math.sign(dx))) e.vx = -e.vx;
+      }
+      e.vy = Math.min(e.vy + .3, 5);
+      const r = move(e, false); if (r.hx) e.vx = -e.vx; if (r.hy) e.vy = 0;
+      e.face = Math.sign(e.vx) || e.face;
+    } else {
+      e.ph += .05;
+      if (e.stun) { e.stun--; e.vx *= .9; e.vy *= .9; }
+      else {
+        const want = d > 70 ? .04 : d < 45 ? -.04 : 0;
+        e.vx += dx / d * want; e.vy += dy / d * want + Math.sin(e.ph) * .012;
+        e.vx *= .97; e.vy *= .97;
+        if (--e.t <= 0 && d < 220 && !P.dead) { ebul.push({x: e.x + 4.5, y: e.y + 3.5, vx: dx / d * 1.5, vy: dy / d * 1.5, life: 220}); e.t = 120 + Math.random() * 80; snd(330, .1, 'triangle', .05, 200); }
+      }
+      const r = move(e, true); if (r.hx) e.vx *= -.5; if (r.hy) e.vy *= -.5;
+    }
+    if (!e.stun && !P.dead && overlaps(P, e) && !P.pull) hurt(e.x + e.w / 2);
+  }
+  enemies = enemies.filter(e => e.hp > 0);
+  for (const b of ebul) {
+    b.x += b.vx; b.y += b.vy; b.life--;
+    if (solidAt(b.x, b.y)) b.life = 0;
+    if (P.atk && P.atk.t >= 3 && P.atk.t <= 8) {
+      const hb = {x: P.face > 0 ? P.x + 2 : P.x - 18, y: P.y - 8, w: 22, h: 20};
+      if (b.x > hb.x && b.x < hb.x + hb.w && b.y > hb.y && b.y < hb.y + hb.h) { b.life = 0; burst(b.x, b.y, 6, ['#ffd34d', '#ffffff'], 1.5); snd(1400, .05, 'square', .05); continue; }
+    }
+    if (!P.dead && b.x > P.x && b.x < P.x + P.w && b.y > P.y && b.y < P.y + P.h) { b.life = 0; hurt(b.x - b.vx); }
+  }
+  ebul = ebul.filter(b => b.life > 0);
+  if (++respawnT > 200) {
+    respawnT = 0;
+    const c = enemies.filter(e => e.k === 'c').length, dr = enemies.filter(e => e.k === 'd').length;
+    const spots = [[30, 22], [40, 17], [16, 13], [38, 5], [12, 6]];
+    const s = spots[Math.floor(Math.random() * spots.length)];
+    if (Math.hypot(s[0] * T - P.x, s[1] * T - P.y) > 60) { if (c < 3) spawn('c', s[0] * T, s[1] * T); else if (dr < 2) spawn('d', s[0] * T, s[1] * T); }
+  }
+}
+
+function update() {
+  frame++;
+  if (hitstop > 0) { hitstop--; press.jump = press.atk = press.thr = 0; return; }
+  if (shake > 0) shake *= .84;
+  if (P.dead) { if (--P.dead === 0) { const k = kills; reset(); kills = k; } }
+  else if (started) updatePlayer();
+  updateAxe();
+  updateEnemies();
+  for (const p of parts) { p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= .92; p.vy *= .92; p.life--; }
+  parts = parts.filter(p => p.life > 0);
+  { const t = camTarget(); cam.x += (t.x - cam.x) * .12; cam.y += (t.y - cam.y) * .12; }
+  for (const n of nums) { n.y -= .35; n.t--; }
+  nums = nums.filter(n => n.t > 0);
+  press.jump = press.atk = press.thr = 0;
+}
+
+// ---------- 그리기 ----------
+function swingAngle(a) {
+  const p = Math.min(Math.max((a.t - 2) / 5, 0), 1), e = 1 - (1 - p) ** 3;
+  return a.stage === 1 ? -2.3 + e * 3.3 : 1.0 - e * 3.1;
+}
+function draw() {
+  ctx.save();
+  if (shake > .3) ctx.translate(Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake));
+  ctx.fillStyle = '#12181c'; ctx.fillRect(-8, -8, VW + 16, VH + 16);
+  ctx.scale(Z, Z); ctx.translate(-Math.round(cam.x * Z) / Z, -Math.round(cam.y * Z) / Z);
+  ctx.fillStyle = '#161e23';
+  for (let x = 0; x < VW; x += 32) ctx.fillRect(x, 0, 1, VH);
+  for (let y = 0; y < VH; y += 40) ctx.fillRect(0, y, VW, 1);
+  for (const w of windows) {
+    ctx.fillStyle = '#3a4a52'; ctx.fillRect(w.x * T - 2, w.y * T - 2, w.w * T + 4, w.h * T + 4);
+    ctx.fillStyle = '#04070a'; ctx.fillRect(w.x * T, w.y * T, w.w * T, w.h * T);
+    for (const s of stars) {
+      const sx = (s.x + frame * .04 * (s.b + .2)) % VW;
+      if (sx > w.x * T && sx < (w.x + w.w) * T && s.y > w.y * T && s.y < (w.y + w.h) * T) { ctx.fillStyle = s.b > .7 ? '#e8eef0' : '#5f7680'; ctx.fillRect(sx | 0, s.y | 0, 1, 1); }
+    }
+  }
+  for (let ty = 0; ty < ROWS; ty++) for (let tx = 0; tx < COLS; tx++) {
+    const c = grid[ty][tx], x = tx * T, y = ty * T;
+    if (c === '#') {
+      ctx.fillStyle = '#26323a'; ctx.fillRect(x, y, T, T);
+      ctx.fillStyle = '#1d272d'; ctx.fillRect(x, y, 1, T); ctx.fillRect(x, y + T - 1, T, 1);
+      if (tile(tx, ty - 1) !== '#') { ctx.fillStyle = '#56676f'; ctx.fillRect(x, y, T, 1); }
+      if ((tx + ty) % 3 === 0) { ctx.fillStyle = '#3a4a52'; ctx.fillRect(x + 2, y + 3, 1, 1); ctx.fillRect(x + 5, y + 3, 1, 1); }
+    } else if (c === '-') {
+      ctx.fillStyle = '#8a989e'; ctx.fillRect(x, y, T, 3);
+      ctx.fillStyle = '#c7d0d3'; ctx.fillRect(x, y, T, 1);
+      ctx.fillStyle = '#ffd34d'; ctx.fillRect(x + (tx % 2) * 4, y + 2, 2, 1);
+    }
+  }
+
+  for (const e of enemies) {
+    const fl = e.hit ? '#ffffff' : null;
+    if (e.k === 'dummy') {
+      ctx.save(); ctx.translate(e.x + 4, e.y + 14); ctx.rotate(e.wob * .03); spr(DUMMY, DUP, -4, -14, false, fl); ctx.restore();
+      txt('훈련용', e.x + 4, e.y - 11, '#9aa8ad', 'center', F7);
+      if (e.total) txt('합계 ' + e.total, e.x + 4, e.y - 21, '#ffd34d', 'center', F7);
+    } else if (e.k === 'c') spr(CRAWL, CRP, e.x, e.y, e.face < 0, fl);
+    else spr(DRONE, e.t < 24 && frame % 6 < 3 ? {...DRP, e: '#ffffff'} : DRP, e.x, e.y + Math.sin(e.ph * 2) * .8, false, fl);
+  }
+  for (const b of ebul) { ctx.fillStyle = '#ff5233'; ctx.fillRect(b.x - 1 | 0, b.y - 1 | 0, 3, 3); ctx.fillStyle = '#ffd0c4'; ctx.fillRect(b.x | 0, b.y | 0, 1, 1); }
+
+  // 사슬
+  if (axe.st !== 'hand' && !P.dead) {
+    const h = hand(), dx = axe.x - h.x, dy = axe.y - h.y, d = Math.hypot(dx, dy), n = Math.floor(d / 3);
+    for (let i = 1; i < n; i++) { ctx.fillStyle = i % 2 ? '#9aa8ad' : '#56676f'; ctx.fillRect(Math.round(h.x + dx * i / n), Math.round(h.y + dy * i / n), 1, 1); }
+  }
+  // 플레이어
+  if (!P.dead && !(P.inv && frame % 4 < 2)) {
+    spr(CAP, CAPP, P.x - 1, P.y - 1, P.face < 0);
+    if (axe.st === 'hand') {
+      const h = hand();
+      let ang = -2.2;
+      if (P.atk) ang = swingAngle(P.atk);
+      else if (P.slam) ang = 1.4;
+      else if (P.pull) ang = -1.2;
+      drawAxe(h.x, h.y, ang, P.face);
+      if (P.atk && P.atk.t >= 2 && P.atk.t <= 9) {
+        const a0 = P.atk.stage === 1 ? -2.3 : 1.0, a1 = swingAngle(P.atk);
+        ctx.globalAlpha = P.atk.t > 7 ? .5 : .9;
+        for (let k = 0; k <= 14; k++) {
+          const aa = a0 + (a1 - a0) * k / 14;
+          for (let r = 9; r <= 13; r++) {
+            ctx.fillStyle = r > 11 ? '#ffffff' : (P.atk.stage === 2 ? '#ffd34d' : '#c7d0d3');
+            ctx.fillRect(Math.round(h.x + Math.cos(aa) * r * P.face), Math.round(h.y + Math.sin(aa) * r), 1, 1);
+          }
+        }
+        ctx.globalAlpha = 1;
+      }
+    }
+  }
+  if (axe.st !== 'hand' && !P.dead) {
+    const fly = axe.st === 'fly' || axe.st === 'ret';
+    drawAxe(axe.x, axe.y, fly ? axe.spin : axe.ang + .4, 1);
+  }
+  for (const p of parts) { ctx.fillStyle = p.c; ctx.fillRect(p.x | 0, p.y | 0, 1, 1); }
+  for (const n of nums) txt(n.s, n.x, n.y, n.big ? '#ffd34d' : '#ffffff', 'center', n.big ? F9 : F7);
+  ctx.restore();
+  hud();
+}
+function txt(t, x, y, c, align, font) {
+  ctx.font = font || F9; ctx.textBaseline = 'top'; ctx.textAlign = align || 'left';
+  ctx.fillStyle = '#05080a'; ctx.fillText(t, Math.round(x) + 1, Math.round(y) + 1);
+  ctx.fillStyle = c; ctx.fillText(t, Math.round(x), Math.round(y));
+}
+function hud() {
+  for (let i = 0; i < 5; i++) { ctx.fillStyle = i < P.hp ? '#c0393f' : '#3a1a17'; ctx.fillRect(12 + i * 8, 19, 6, 6); }
+  const st = {hand: '도끼: 손', fly: '도끼: 날아가는 중', stuck: '도끼: 박힘 · L로 끌려가기', stuckE: '도끼: 적에게 박힘 · L로 날아가기', ret: '도끼: 돌아오는 중'}[axe.st];
+  txt(st, 12, 28, axe.st === 'stuck' || axe.st === 'stuckE' ? '#5aa9ff' : '#9aa8ad');
+  txt('처치 ' + kills, VW - 12, 19, '#9aa8ad', 'right');
+  if (!started) {
+    ctx.fillStyle = 'rgba(5,8,10,.8)'; ctx.fillRect(0, 74, VW, 66);
+    txt('클릭하거나 아무 키나 눌러서 시작', VW / 2, 82, '#ffd34d', 'center');
+    txt('J 휙휙 2연타 · L 도끼 던지기 · 박히면 L로 날아가기', VW / 2, 100, '#e8eef0', 'center');
+    txt('A D 이동 · Space 점프 · 공중에서 S+J 내려찍기', VW / 2, 116, '#9aa8ad', 'center');
+  }
+  if (P.dead) txt('함장 일지, 마지막 기록…', VW / 2, VH / 2 - 6, '#ff5233', 'center');
+}
+
+// ---------- 입력, 화면 ----------
+function begin() {
+  if (started) return;
+  started = true;
+  try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch (_) { ac = null; }
+}
+const GAME_KEYS = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyJ', 'KeyK', 'KeyL', 'KeyW', 'KeyA', 'KeyS', 'KeyD'];
+addEventListener('keydown', e => {
+  if (GAME_KEYS.includes(e.code)) e.preventDefault();
+  if (!started) { begin(); return; }
+  if (!e.repeat) {
+    if (e.code === 'Space' || e.code === 'KeyK') press.jump = 1;
+    if (e.code === 'KeyJ') press.atk = 1;
+    if (e.code === 'KeyL') press.thr = 1;
+    if (e.code === 'KeyR') { reset(); kills = 0; Object.assign(cam, camTarget()); }
+  }
+  keys[e.code] = true;
+});
+addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); cv.focus();
+  if (!started) { begin(); return; }
+  if (e.button === 2) press.thr = 1; else press.atk = 1;
+});
+cv.addEventListener('contextmenu', e => e.preventDefault());
+
+const screen = document.getElementById('screen');
+function fit() {
+  const aw = screen.clientWidth - 12, ah = Math.max(240, innerHeight - 220);
+  let sc = Math.min(aw / VW, ah / VH);
+  if (sc >= 2) sc = Math.floor(sc);
+  cv.style.width = Math.floor(VW * sc) + 'px'; cv.style.height = Math.floor(VH * sc) + 'px';
+}
+const ro = new ResizeObserver(fit); ro.observe(screen); addEventListener('resize', fit);
+
+function start() {
+  reset(); fit(); Object.assign(cam, camTarget());
+  let last = performance.now(), acc = 0;
+  const loop = t => {
+    acc += Math.min(t - last, 100); last = t;
+    while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
+    draw(); requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+const fontsReady = document.fonts?.load ? Promise.all([document.fonts.load(F9), document.fonts.load(F7)]).catch(() => {}) : Promise.resolve();
+fontsReady.then(start, start);
+}
+</script>
+</body>
+</html>
