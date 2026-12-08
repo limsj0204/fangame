@@ -104,9 +104,9 @@ TORSO = {   # 검정 하이넥 크롭탑 + 가슴 민트 끈, 흰 바디슈트(�
  34: (13, "ovWWWWWdWo"),
  35: (13, "ovWWWWWWWo"),
  36: (12, "okkGWWWWWWo"),
- 37: (12, "ovkkGWWWdWo"),
- 38: (12, "ovWkkGWWWWo"),
- 39: (13, "ovWkGWWWo"),
+ 37: (12, "oskkGWWWdWo"),
+ 38: (12, "osskkGWWWWo"),
+ 39: (13, "osskGWWWo"),
  40: (16, "oooooo"),
 }
 def ring(cv, cx, cy):   # 어깨 민트 고리
@@ -131,7 +131,7 @@ def draw_leg(cv, hip, knee, foot, toe=0, strap=False):
             if y == fy: return 'h' if x == fx + 1 + toe // 2 else ('v' if x <= fx - 2 else 'W')
             return 'T'
         s_, p, tot = m[(x, y)]
-        if s_ <= 2.2: return 'v' if p < -1.2 or s_ > 1.6 else 'W'   # 흰 반바지(밑단 그림자)
+        if s_ <= 2.2: return 'v' if p < -1.2 else 'W'      # 흰 반바지 1줄
         if s_ <= 5.0:
             if strap and abs(s_ - 2.9 - p * 0.45) < 0.5: return 'n' if p > 0.6 else 'k'
             return 'S' if p < -1.2 else 's'
