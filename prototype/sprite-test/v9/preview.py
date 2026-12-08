@@ -2,7 +2,7 @@
 import json
 from PIL import Image, ImageDraw
 sh=Image.open('sheet.png'); meta=json.load(open('sheet.json')); CW,CH=meta['cell']
-names=list(meta['anims'])
+names=list(meta['anims'])[:10]
 k=3; cols=5; pad=6; cw,ch=CW*k,CH*k+16; frames=[]
 for t in range(48):
     c=Image.new('RGB',(cols*(cw+pad)+pad,2*(ch+pad)+pad),(205,228,232)); d=ImageDraw.Draw(c)

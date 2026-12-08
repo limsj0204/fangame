@@ -332,7 +332,10 @@ ANIMS['slam'] = [pose(by=-1, armF=-60, axe=-60, axeFront=True, flip=True, armB=-
 # 피격
 ANIMS['hurt'] = [pose(bx=-1, hx=-1, armF=125, axe=125, axeLayer='back', armB=-160, eyes='hurt', hairS=2, capeS=2, **legs((12, 48), (19, 47)))]
 
-FPS = {'idle': 6, 'run': 12, 'jump': 1, 'fall': 1, 'attack1': 14, 'attack2': 14, 'throw': 12, 'pull': 1, 'slam': 10, 'hurt': 1}
+# 도끼를 던져서 빈손일 때 쓰는 동작
+for n in ('idle', 'run', 'jump', 'fall'):
+    ANIMS[n + '_e'] = [dict(p, axeOn=False) for p in ANIMS[n]]
+FPS = {'idle': 6, 'run': 12, 'jump': 1, 'fall': 1, 'attack1': 14, 'attack2': 14, 'throw': 12, 'pull': 1, 'slam': 10, 'hurt': 1, 'idle_e': 6, 'run_e': 12, 'jump_e': 1, 'fall_e': 1}
 
 if __name__ == '__main__':
     frames = {}
@@ -345,6 +348,9 @@ if __name__ == '__main__':
         for c, im in enumerate(fr): sheet.paste(im, (c * CW, r * CH))
         meta['anims'][name] = {'row': r, 'frames': len(fr), 'fps': FPS[name]}
     sheet.save('sheet.png')
+    cv = Canvas(); draw_axe(cv, (0, 0), 0, True)
+    ax = cv.img(); bb = ax.getbbox(); ax.crop(bb).save('axe.png')
+    meta['axe'] = {'size': [bb[2] - bb[0], bb[3] - bb[1]], 'grip': [OX - bb[0], OY - bb[1]]}
     json.dump(meta, open('sheet.json', 'w'), ensure_ascii=False, indent=1)
     k = 4
     pv = Image.new('RGB', (CW * cols * k, CH * len(frames) * k), (205, 228, 232))
