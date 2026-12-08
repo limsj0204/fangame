@@ -297,7 +297,7 @@ function damage(e, dmg, kx, ky, big) {
   e.hit = 6;
   nums.push({x: e.x + e.w / 2 + (Math.random() - .5) * 6, y: e.y - 2, t: 40, s: String(dmg), big});
   burst(e.x + e.w / 2, e.y + e.h / 2, big ? 14 : 7, ['#ffffff', '#ffd34d', '#c0393f'], big ? 2.4 : 1.6);
-  hitstop = Math.max(hitstop, big ? 6 : 3); shake = Math.max(shake, big ? 4 : 2); sHit();
+  hitstop = Math.max(hitstop, big ? 2 : 1); e.freeze = big ? 9 : 6; shake = Math.max(shake, big ? 4 : 2); sHit();
   if (e.k === 'dummy') { e.wob = 10 * Math.sign(kx || 1); e.total += dmg; e.tt = 90; return; }
   e.hp -= dmg; e.vx = kx; e.vy = ky; e.stun = 14;
   if (e.hp <= 0) { kills++; burst(e.x + e.w / 2, e.y + e.h / 2, 22, e.k === 'c' ? ['#3f8f7a', '#1f4a40', '#ffd34d'] : ['#ff5233', '#8c3b30', '#ffd34d'], 2.2, .08); noise(.25, .25, 150); }
@@ -504,6 +504,7 @@ function updateEnemies() {
   for (const e of enemies) {
     if (e.room !== cur) continue;
     if (e.hit) e.hit--;
+    if (e.freeze) { e.freeze--; continue; }
     if (e.k === 'dummy') { e.wob *= .8; if (e.tt) e.tt--; else e.total = 0; continue; }
     if (axe.st === 'stuckE' && axe.tgt === e && e.stun < 4) e.stun = 4;
     const dx = P.x + 3 - (e.x + e.w / 2), dy = P.y + 5 - (e.y + e.h / 2), d = Math.hypot(dx, dy) || 1;
@@ -622,13 +623,13 @@ function draw() {
 
   for (const e of enemies) {
     if (e.room !== cur && !(trans && e.room === trans.prev)) continue;
-    const fl = e.hit ? '#ffffff' : null;
+    const fl = e.hit ? '#ffffff' : null, jx = e.freeze ? (frame % 2 ? 1 : -1) : 0;
     if (e.k === 'dummy') {
-      ctx.save(); ctx.translate(e.x + 4, e.y + 14); ctx.rotate(e.wob * .03); spr(DUMMY, DUP, -4, -14, false, fl); ctx.restore();
+      ctx.save(); ctx.translate(e.x + 4 + jx, e.y + 14); ctx.rotate(e.wob * .03); spr(DUMMY, DUP, -4, -14, false, fl); ctx.restore();
       txt('훈련용', e.x + 4, e.y - 11, '#9aa8ad', 'center', F7);
       if (e.total) txt('합계 ' + e.total, e.x + 4, e.y - 21, '#ffd34d', 'center', F7);
-    } else if (e.k === 'c') spr(CRAWL, CRP, e.x, e.y, e.face < 0, fl);
-    else spr(DRONE, e.t < 24 && frame % 6 < 3 ? {...DRP, e: '#ffffff'} : DRP, e.x, e.y + Math.sin(e.ph * 2) * .8, false, fl);
+    } else if (e.k === 'c') spr(CRAWL, CRP, e.x + jx, e.y, e.face < 0, fl);
+    else spr(DRONE, e.t < 24 && frame % 6 < 3 ? {...DRP, e: '#ffffff'} : DRP, e.x + jx, e.y + Math.sin(e.ph * 2) * .8, false, fl);
   }
   for (const b of ebul) { ctx.fillStyle = '#ff5233'; ctx.fillRect(b.x - 1 | 0, b.y - 1 | 0, 3, 3); ctx.fillStyle = '#ffd0c4'; ctx.fillRect(b.x | 0, b.y | 0, 1, 1); }
 
