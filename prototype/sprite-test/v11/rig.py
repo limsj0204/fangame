@@ -13,6 +13,7 @@ PAL = R['PAL']
 exec(open('head_s.py').read())
 
 K = 2 / 3
+AREA_TH = 0.9             # 작은 칸을 원본 부위가 이만큼(최대 2.25) 덮으면 칠함
 CW, CH = 48, 47           # 칸 크기
 SOX, SOY = 15, 7          # 원본 캐릭터 좌표 (0,0) → 칸 좌표
 
@@ -43,7 +44,7 @@ class SCanvas:
                         a = ay * max(0, min(fx + 1, fx0 + 1.5) - max(fx, fx0))
                         area += a
                         if best is None or a > best[0]: best = (a, fx, fy)
-                if area >= 1.125: inside[(X, Y)] = best[1:]
+                if area >= AREA_TH: inside[(X, Y)] = best[1:]
         for (X, Y), (fx, fy) in inside.items():
             edge = any((X + dx, Y + dy) not in inside for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
             c = 'o' if edge else cf(fx, fy)

@@ -217,14 +217,82 @@ const DRONE = ["...mmm...", ".mmmmmmm.", "mmdeeedmm", "mmdewedmm", ".mmmmmmm.", 
 const DRP = {m: '#8c3b30', d: '#3a1a17', e: '#ff5233', w: '#ffd0c4'};
 const DUMMY = ["..bbbb..", ".bbbbbb.", ".bwbbwb.", ".bbbbbb.", "..bbbb..", "...pp...", ".pppppp.", "pppppppp", "pyyyyyyp", ".pppppp.", "...pp...", "...pp...", "..pppp..", ".pppppp."];
 const DUP = {b: '#8a989e', w: '#5aa9ff', p: '#4b5d65', y: '#ffd34d'};
-function spr(a, pal, x, y, flip, over) {
+// 적·허수아비: 캐릭터·맵과 같은 밀도(1칸 = 월드 0.5)로 다시 그림
+const CRAWL2 = [
+  "......oooooooo......",
+  "....oomMMmmmmmoo....",
+  "...omMMmmmmmmmmmo...",
+  "..omMmmmmmmmmmmmmo..",
+  ".ommmmmmmmmmmmmmmmo.",
+  "ommmmmmmmmmmmoeeYmmo",
+  "ommmmmmmmmmmmoeeemmo",
+  "odmmmmmmmmmmmmoommmo",
+  "oddmmmdmmmmdmmmmmddo",
+  ".oddddddddddddddddo.",
+  "..odo..odo..odo.odo.",
+  ".odo..odo..odo..odo.",
+  ".oo...oo...oo...oo..",
+  "...................."];
+const CRP2 = {m: '#3f8f7a', M: '#6fc2a8', d: '#1f4a40', e: '#ffd34d', Y: '#fff0a8', o: '#0f2420'};
+const DRONE2 = [
+  "......oooooo......",
+  "....oommmmmmoo....",
+  "...omMMmmmmmmmo...",
+  "..omMmmmmmmmmmmo..",
+  ".ommmdddddddddmmo.",
+  "ommmdeeeeeeeeedmmo",
+  "ommmdeewwweeeedmmo",
+  "ommmdeewwweeeedmmo",
+  ".ommmdddddddddmmo.",
+  "..ommmmmmmmmmmmo..",
+  "...oommmmmmmmoo...",
+  "....od.o..o.do....",
+  "...od..o..o..do...",
+  "..oo...o..o...oo.."];
+const DRP2 = {m: '#8c3b30', M: '#b85a48', d: '#3a1a17', e: '#ff5233', w: '#ffd0c4', o: '#1a0b09'};
+const DUMMY2 = [
+  ".....oooooo.....",
+  "...oobbbbbboo...",
+  "..obBBbbbbbbbo..",
+  ".obBbbbbbbbbbbo.",
+  ".obbwwbbbbwwbbo.",
+  ".obbwWbbbbwWbbo.",
+  ".obbbbbbbbbbbbo.",
+  "..obbbbbbbbbbo..",
+  "...oobbbbbboo...",
+  "......oppo......",
+  "..ooooppppoooo..",
+  ".oPpppppppppppo.",
+  ".oPpppppppppppo.",
+  ".oyyyyyyyyyyyyo.",
+  ".oYyyyyyyyyyyyo.",
+  ".oPpppppppppppo.",
+  "..oPppppppppoo..",
+  "...ooppppppoo...",
+  "......oppo......",
+  "......oPpo......",
+  "......oPpo......",
+  "......oPpo......",
+  "......oPpo......",
+  ".....oPppPo.....",
+  "....oPppppPo....",
+  "...oPppppppPo...",
+  "..oPppppppppPo..",
+  "..oooooooooooo.."];
+const DUP2 = {b: '#8a989e', B: '#b7c3c8', w: '#5aa9ff', W: '#bfe0ff', p: '#4b5d65', P: '#6b7c84', y: '#ffd34d', Y: '#fff0a8', o: '#1d272d'};
+function spr(a, pal, x, y, flip, over, s = 1) {
   const w = a[0].length;
+  x = Math.round(x / s) * s; y = Math.round(y / s) * s;
   for (let j = 0; j < a.length; j++) for (let i = 0; i < w; i++) {
     const c = a[j][flip ? w - 1 - i : i];
     if (c === '.') continue;
-    ctx.fillStyle = over || pal[c];
-    ctx.fillRect(Math.round(x) + i, Math.round(y) + j, 1, 1);
+    ctx.fillStyle = over && c !== 'o' ? over : pal[c];
+    ctx.fillRect(x + i * s, y + j * s, s, s);
   }
+}
+// 월드 안 글씨: 반 크기로 그려서 도트 크기를 맞춤
+function wtxt(t, x, y, c, align, font) {
+  ctx.save(); ctx.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2); ctx.scale(.5, .5); txt(t, 0, 0, c, align, font); ctx.restore();
 }
 // 양도끼 스프라이트 시트 (prototype/sprite-test/v11/rig.py 에서 뽑음, 원본의 2/3 해상도)
 const SHEET_META = __META__;
@@ -752,18 +820,22 @@ function draw() {
     if (e.room !== cur && !(trans && e.room === trans.prev)) continue;
     const fl = e.hit ? '#ffffff' : null, jx = e.freeze ? (frame % 2 ? 1 : -1) : 0;
     if (e.k === 'dummy') {
-      ctx.save(); ctx.translate(e.x + 4 + jx, e.y + 14); ctx.rotate(e.wob * .03); spr(DUMMY, DUP, -4, -14, false, fl); ctx.restore();
-      txt('훈련용', e.x + 4, e.y - 11, '#9aa8ad', 'center', F7);
-      if (e.total) txt('합계 ' + e.total, e.x + 4, e.y - 21, '#ffd34d', 'center', F7);
-    } else if (e.k === 'c') spr(CRAWL, CRP, e.x + jx, e.y, e.face < 0, fl);
-    else spr(DRONE, e.t < 24 && frame % 6 < 3 ? {...DRP, e: '#ffffff'} : DRP, e.x + jx, e.y + Math.sin(e.ph * 2) * .8, false, fl);
+      ctx.save(); ctx.translate(e.x + 4 + jx, e.y + 14); ctx.rotate(e.wob * .03); spr(DUMMY2, DUP2, -4, -14, false, fl, .5); ctx.restore();
+      wtxt('훈련용', e.x + 4, e.y - 10, '#9aa8ad', 'center');
+      if (e.total) wtxt('합계 ' + e.total, e.x + 4, e.y - 16, '#ffd34d', 'center');
+    } else if (e.k === 'c') spr(CRAWL2, CRP2, e.x + jx, e.y, e.face < 0, fl, .5);
+    else spr(DRONE2, e.t < 24 && frame % 6 < 3 ? {...DRP2, e: '#ffffff'} : DRP2, e.x + jx, e.y + Math.sin(e.ph * 2) * .8, false, fl, .5);
   }
-  for (const b of ebul) { ctx.fillStyle = '#ff5233'; ctx.fillRect(b.x - 1 | 0, b.y - 1 | 0, 3, 3); ctx.fillStyle = '#ffd0c4'; ctx.fillRect(b.x | 0, b.y | 0, 1, 1); }
+  for (const b of ebul) {
+    const bx = Math.round(b.x * 2) / 2, by2 = Math.round(b.y * 2) / 2;
+    ctx.fillStyle = '#5a1a12'; ctx.fillRect(bx - 1.5, by2 - 1, 3, 2); ctx.fillRect(bx - 1, by2 - 1.5, 2, 3);
+    ctx.fillStyle = '#ff5233'; ctx.fillRect(bx - 1, by2 - 1, 2, 2); ctx.fillStyle = '#ffd0c4'; ctx.fillRect(bx - .5, by2 - .5, .5, .5);
+  }
 
   // 사슬
   if (axe.st !== 'hand' && !P.dead) {
-    const h = hand(), dx = axe.x - h.x, dy = axe.y - h.y, d = Math.hypot(dx, dy), n = Math.floor(d / 3);
-    for (let i = 1; i < n; i++) { ctx.fillStyle = i % 2 ? '#9aa8ad' : '#56676f'; ctx.fillRect(Math.round(h.x + dx * i / n), Math.round(h.y + dy * i / n), 1, 1); }
+    const h = hand(), dx = axe.x - h.x, dy = axe.y - h.y, d = Math.hypot(dx, dy), n = Math.floor(d / 1.5);
+    for (let i = 1; i < n; i++) { ctx.fillStyle = i % 2 ? '#9aa8ad' : '#56676f'; ctx.fillRect(Math.round((h.x + dx * i / n) * 2) / 2, Math.round((h.y + dy * i / n) * 2) / 2, .5, .5); }
   }
   // 플레이어
   if (!P.dead && !(P.inv && P.inv < 44 && frame % 4 < 2)) {
@@ -775,8 +847,8 @@ function draw() {
     const fly = axe.st === 'fly' || axe.st === 'ret';
     drawFlyingAxe(axe.x, axe.y, fly ? axe.spin : axe.ang);
   }
-  for (const p of parts) { ctx.fillStyle = p.c; ctx.fillRect(p.x | 0, p.y | 0, 1, 1); }
-  for (const n of nums) txt(n.s, n.x, n.y, n.big ? '#ffd34d' : '#ffffff', 'center', n.big ? F9 : F7);
+  for (const p of parts) { const z = p.life > 18 ? 1 : .5; ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x * 2) / 2, Math.round(p.y * 2) / 2, z, z); }
+  for (const n of nums) wtxt(n.s, n.x, n.y, n.big ? '#ffd34d' : '#ffffff', 'center');
   ctx.restore();
   hud();
 }
