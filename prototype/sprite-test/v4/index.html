@@ -1,0 +1,409 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>양도끼 도트 스프라이트 v4</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+  :root { --teal: #2a8f8c; --ink: #1e2b31; --bg: #eef6f6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Galmuri11, monospace; }
+  header { padding: 28px 32px 6px; }
+  h1 { margin: 0 0 6px; font-size: 22px; } h1 span { color: var(--teal); }
+  p.sub { margin: 0; font-family: Galmuri9, monospace; font-size: 13px; color: #4a6168; line-height: 1.7; max-width: 900px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 32px; align-items: center; }
+  .bar button { font: inherit; font-size: 13px; padding: 7px 14px; border: 2px solid var(--teal); background: #fff; color: var(--teal); cursor: pointer;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+  .bar button.on { background: var(--teal); color: #fff; }
+  .bar label { font-family: Galmuri9, monospace; font-size: 13px; margin-left: 10px; display: flex; gap: 6px; align-items: center; }
+  .grid { display: grid; grid-template-columns: 1.25fr 1fr 0.8fr; gap: 18px; padding: 4px 32px 18px; }
+  .card { background: #fff; border: 2px solid var(--teal); padding: 14px 16px 16px;
+    clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+  .card h2 { margin: 0; font-size: 16px; display: flex; justify-content: space-between; align-items: baseline; }
+  .card h2 small { font-family: Galmuri9, monospace; font-size: 12px; color: var(--teal); }
+  .note { font-family: Galmuri9, monospace; font-size: 12px; color: #5a7076; margin: 6px 0 10px; line-height: 1.6; }
+  .stage { background: linear-gradient(#20303a, #2b4450); height: 380px; position: relative; overflow: hidden; display: flex; justify-content: center; align-items: flex-end; }
+  .stage::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 20px; background: #16232a; border-top: 2px solid #3d6470; }
+  .stage canvas { position: relative; z-index: 1; margin-bottom: 14px; }
+  .stage img { max-height: 100%; }
+  .stage.grey { background: #cdcdcd; align-items: center; } .stage.grey::after { display: none; }
+  canvas { image-rendering: pixelated; }
+  .sheet { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .sheet canvas { background: #dfeeee; }
+  section { margin: 0 32px 18px; }
+  #scale { display: block; }
+  @media (max-width: 1000px) { .grid { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>양도끼 도트 스프라이트 <span>· v4 (몸은 옆, 얼굴은 정면)</span></h1>
+  <p class="sub">GPT 시트의 비율(큰 머리와 모자, 짧은 다리, 긴 도끼)과 디테일(휘날리는 머리, 다이아 무늬 망토, 헤드폰, 큰 눈)을 가져와서 다시 찍었어요.
+  모든 프레임이 같은 격자·같은 팔레트라서 그대로 게임에 넣을 수 있어요.</p>
+</header>
+<div class="bar" id="bar">
+  <button data-a="all" class="on">전체 순환</button>
+  <button data-a="idle">대기</button>
+  <button data-a="run">달리기</button>
+  <button data-a="jump">점프</button>
+  <button data-a="attack">휙휙 2연타</button>
+  <label><input type="checkbox" id="fx" checked> 베기 이펙트</label>
+  <label><input type="checkbox" id="slow"> 느리게</label>
+</div>
+<div class="grid" id="grid">
+  <div class="card"><h2>v4 · 큰 버전 <small id="t0"></small></h2><div class="note">눈(파랑→분홍, 하이라이트), 엠블럼, 리본, 헤드폰, 망토 무늬까지 들어간 크기.</div><div class="stage"><canvas id="c0"></canvas></div><div class="sheet" id="s0"></div></div>
+  <div class="card"><h2>v4 · 작은 버전 <small id="t1"></small></h2><div class="note">같은 도형을 0.75배 격자로 찍은 것. 눈과 무늬는 이 크기에 맞게 단순화.</div><div class="stage"><canvas id="c1"></canvas></div><div class="sheet" id="s1"></div></div>
+  <div class="card"><h2>참고: GPT 시안</h2><div class="note">이 그림의 비율과 디테일을 기준으로 삼았어요.</div><div class="stage grey"><canvas id="ref"></canvas></div></div>
+</div>
+<section>
+  <div class="card"><h2>실제 픽셀 크기 <small>×3 · 바닥 타일 16px</small></h2><canvas id="scale"></canvas></div>
+</section>
+
+<script>
+'use strict';
+const C = {
+  W: '#f6fafa', Ws: '#c7d5d8', Wb: '#dde7e9', Wbs: '#a9bcc0',
+  K: '#2a3138', Ks: '#161b20', Kb: '#20262c', Kbs: '#11151a',
+  H: '#8fe0dc', Hs: '#5bbcb8', Hb: '#72cfcb', Hbs: '#44a29f', Hl: '#c4f3ef',
+  S: '#ffe6da', Ss: '#f4c0ad', Sb: '#f3d0c2', Sbs: '#dba795',
+  M: '#5fd0cc', Ms: '#38a5a1', Mi: '#7fdcd6', Mis: '#58c2bc', Mp: '#b4efe9',
+  P: '#fca5c4', Ps: '#e27aa4', Y: '#e9c45a', Ys: '#b8902e', G: '#94a7ac', Gs: '#62777d',
+  T: '#2c8a86', Ts: '#1d5c5a', X: '#d3dee3', Xs: '#93a7b0', OL: '#1e2b31'
+};
+const DW = 76, DH = 58, RX = 32, GY = 55;
+const dirv = a => [-Math.sin(a), Math.cos(a)];
+const rotp = (x, y, a) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)];
+const cap = (ax, ay, bx, by, r0, r1, col, sh) => ({t: 'c', ax, ay, bx, by, r0, r1, col, sh});
+const ell = (cx, cy, rx, ry, col, sh, rot = 0) => ({t: 'e', cx, cy, rx, ry, col, sh, rot});
+const poly = (pts, col, sh, pat) => ({t: 'p', pts, col, sh, pat});
+// 곡선 띠(머리카락, 망토): 점들을 부드럽게 잇고 폭을 줘서 다각형으로
+function ribbon(pts, ws, col, sh, opt = {}) {
+  const N = 6, sp = [], sw = [];
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)], p1 = pts[i], p2 = pts[i + 1], p3 = pts[Math.min(pts.length - 1, i + 2)];
+    for (let j = 0; j < N; j++) {
+      const t = j / N, t2 = t * t, t3 = t2 * t;
+      const f = (a, b, c, d) => 0.5 * (2 * b + (-a + c) * t + (2 * a - 5 * b + 4 * c - d) * t2 + (-a + 3 * b - 3 * c + d) * t3);
+      sp.push([f(p0[0], p1[0], p2[0], p3[0]), f(p0[1], p1[1], p2[1], p3[1])]); sw.push(ws[i] + (ws[i + 1] - ws[i]) * t);
+    }
+  }
+  sp.push(pts[pts.length - 1]); sw.push(ws[ws.length - 1]);
+  const L = [], R = [], off = opt.off || 0;
+  for (let i = 0; i < sp.length; i++) {
+    const a = sp[Math.max(0, i - 1)], b = sp[Math.min(sp.length - 1, i + 1)];
+    let dx = b[0] - a[0], dy = b[1] - a[1]; const l = Math.hypot(dx, dy) || 1; dx /= l; dy /= l;
+    const nx = -dy, ny = dx, h = sw[i] / 2;
+    L.push([sp[i][0] + nx * (h + off), sp[i][1] + ny * (h + off)]); R.push([sp[i][0] - nx * (h - off), sp[i][1] - ny * (h - off)]);
+  }
+  return poly(L.concat(R.reverse()), col, sh, opt.pat);
+}
+
+function inside(s, x, y) {
+  if (s.t === 'c') {
+    const dx = s.bx - s.ax, dy = s.by - s.ay, L2 = dx * dx + dy * dy || 1e-9;
+    let t = ((x - s.ax) * dx + (y - s.ay) * dy) / L2; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const px = s.ax + dx * t - x, py = s.ay + dy * t - y, r = s.r0 + (s.r1 - s.r0) * t;
+    return px * px + py * py <= r * r;
+  }
+  if (s.t === 'e') {
+    let dx = x - s.cx, dy = y - s.cy;
+    if (s.rot) { const c = Math.cos(s.rot), n = Math.sin(s.rot); [dx, dy] = [dx * c + dy * n, -dx * n + dy * c]; }
+    return dx * dx / (s.rx * s.rx) + dy * dy / (s.ry * s.ry) <= 1;
+  }
+  let c = false; const p = s.pts;
+  for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+    if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) c = !c;
+  }
+  return c;
+}
+function arcHit(s, x, y) {
+  const dx = x - s.cx, dy = y - s.cy, r = Math.hypot(dx, dy);
+  let a = Math.atan2(-dx, dy);
+  const lo = Math.min(s.a0, s.a1), hi = Math.max(s.a0, s.a1);
+  while (a < lo) a += Math.PI * 2;
+  if (a > hi) return 0;
+  const t = (a - s.a0) / (s.a1 - s.a0), w = 0.6 + 8 * t * t;
+  if (r > s.r1 || r < s.r1 - w) return 0;
+  return r > s.r1 - w * 0.35 ? 1 : 2;
+}
+
+// ───── 캐릭터 (오른쪽을 봄 · 각도 0=아래, +=뒤, -=앞) ─────
+function build(p) {
+  p = Object.assign({bob: 0, lean: 0, legF: [-.18, .15], legB: [.2, .15], armF: [.25, -.3], armB: [.1, -.25],
+    axe: -.75, flip: -1, hs: 0, hl: 0, cs: 0, cl: 0, arc: null, blink: false}, p);
+  const S = [], groups = []; let g = -1;
+  const grp = (fam, ln = false) => { g++; groups.push({fam, ln}); };
+  const add = s => { s.g = g; S.push(s); return s; };
+  const hip = [RX, GY - 16.2 + p.bob];
+  const at = (x, y) => { const r = rotp(x, y, p.lean); return [hip[0] + r[0], hip[1] + r[1]]; };
+  const [sx, sy] = at(0.3, -7.8);
+  const [hx, hy] = at(1.0, -15.4);
+  const hs = p.hs, hl = p.hl, cs = p.cs, cl = p.cl;
+
+  function leg(ox, ang, knee, back) {
+    grp(back ? 'legB' : 'legF', !back);
+    const w = back ? C.Wb : C.W, ws = back ? C.Wbs : C.Ws, k = back ? C.Kb : C.K, ks = back ? C.Kbs : C.Ks;
+    const ax = hip[0] + ox, ay = hip[1] - 0.3;
+    const d1 = dirv(ang), kx = ax + d1[0] * 7.6, ky = ay + d1[1] * 7.6;
+    const sa = ang + knee, d2 = dirv(sa), fx = kx + d2[0] * 6.6, fy = ky + d2[1] * 6.6;
+    const lp = t => [ax + d1[0] * 7.6 * t, ay + d1[1] * 7.6 * t];
+    add(cap(ax, ay, kx, ky, 2.3, 1.8, back ? C.Sb : C.S, back ? C.Sbs : C.Ss));
+    if (!back) { const a = lp(.22), b = lp(.32); add(cap(...a, ...b, 2.35, 2.3, k, ks)); }
+    const b0 = lp(.6), b1 = lp(.76); add(cap(...b0, ...b1, 2.15, 2.05, k, ks));
+    if (!back) add(ell(...lp(.68), .6, .6, C.Y, null));
+    const b2 = lp(.78); add(cap(...b2, kx, ky, 2.0, 1.9, w, ws));
+    add(cap(kx, ky, fx, fy, 1.85, 1.6, w, ws));
+    const fr = sa * 0.45;
+    const fp = pts => pts.map(([x, y]) => { const r = rotp(x, y, fr); return [fx + r[0], fy + r[1]]; });
+    add(poly(fp([[-2.3, -1.6], [-2.5, 1.2], [4.0, 1.2], [4.0, -.2], [1.6, -1.8]]), w, ws));
+    add(poly(fp([[-2.5, .9], [-2.5, 2.3], [4.1, 2.3], [4.1, .9]]), back ? C.Ts : C.T, C.Ts));
+  }
+  function arm(ox, sh, el, back) {
+    grp(back ? 'armB' : 'armF', !back);
+    const w = back ? C.Wb : C.W, ws = back ? C.Wbs : C.Ws;
+    const ax = sx + ox, ay = sy + 0.4;
+    const d1 = dirv(sh), ex = ax + d1[0] * 4.4, ey = ay + d1[1] * 4.4;
+    const d2 = dirv(sh + el), hx2 = ex + d2[0] * 3.9, hy2 = ey + d2[1] * 3.9;
+    add(cap(ex, ey, hx2, hy2, 1.4, 1.3, w, ws));
+    add(cap(ex - d1[0] * .3, ey - d1[1] * .3, ex + d1[0] * .6, ey + d1[1] * .6, 2.0, 2.0, back ? C.Ms : C.M, C.Ms));
+    add(cap(ax, ay, ax + d1[0] * 3.4, ay + d1[1] * 3.4, 2.5, 2.3, w, ws));
+    return [hx2, hy2];
+  }
+  function axe(hx2, hy2, a, flip) {
+    grp('axe', true);
+    const d = dirv(a), n = [-d[1] * flip, d[0] * flip];
+    const P = (u, v) => [hx2 + d[0] * u + n[0] * v, hy2 + d[1] * u + n[1] * v];
+    add(cap(...P(-2.6, 0), ...P(14.5, 0), 0.9, 0.9, C.W, C.Ws));
+    add(cap(...P(-2.9, 0), ...P(-2.2, 0), 1.1, 1.1, C.K, C.Ks));
+    add(cap(...P(9.6, 0), ...P(10.6, 0), 1.15, 1.15, C.K, C.Ks));
+    add(poly([P(12, -.6), P(12.6, -3.6), P(13.6, -4.2), P(14.6, -.6)], C.X, C.Xs));
+    add(poly([P(11.2, .4), P(9.6, 3.6), P(8.4, 7.6), P(10.8, 6.6), P(13.6, 7.4), P(16.6, 6.2), P(17.6, 7.6), P(16.4, 3.4), P(15, .4)], C.X, C.Xs));
+    add(poly([P(8.4, 7.6), P(9.4, 5.6), P(13.6, 6.2), P(16.8, 5.2), P(17.6, 7.6), P(16.6, 6.9), P(13.6, 8.1), P(10.8, 7.3)], C.P, C.Ps));
+    add(ell(...P(13.1, 0.6), 1.9, 1.9, C.X, C.Xs));
+    add(ell(...P(13.1, 0.6), 0.9, 0.9, C.M, null));
+  }
+
+  // 망토 (바깥 흰색, 안쪽 민트 다이아 무늬)
+  grp('cape');
+  const cp = [[sx - 1.2, sy - .8], [sx - 3.5 + cs * .25, sy + 5 - cl * .25], [sx - 5.5 + cs * .6, sy + 10.5 - cl * .6], [sx - 6.5 + cs, sy + 16 - cl]];
+  add(ribbon(cp, [3, 6.5, 8.5, 9.5], C.W, C.Ws));
+  add(ribbon(cp.slice(1), [3, 6.5, 7.5], C.Mi, C.Mis, {off: 1.4, pat: C.Mp}));
+  // 긴 뒷머리
+  grp('hair');
+  const hp = [[hx - 2.5, hy - 2], [hx - 4.6 + hs * .2, hy + 4 - hl * .2], [hx - 6 + hs * .55, hy + 9.5 - hl * .55], [hx - 6.8 + hs, hy + 15.5 - hl]];
+  add(ribbon(hp, [9, 7.6, 6.4, 5], C.Hb, C.Hbs));
+  add(ribbon(hp.map(([x, y], i) => [x + 1.3, y - .3 * i]), [5, 4.4, 3.6, 2.4], C.H, C.Hs));
+  arm(2.4, p.armB[0], p.armB[1], true);
+  leg(1.4, p.legB[0], p.legB[1], true);
+  // 몸통 (3/4 각도: 가슴판이 보이게)
+  grp('body');
+  const tp = pts => pts.map(([x, y]) => at(x, y));
+  add(poly(tp([[-3.4, -8.8], [3.2, -8.8], [4.4, -5.6], [3.8, -2.4], [-3.2, -2.4], [-3.8, -5.8]]), C.K, C.Ks));
+  add(poly(tp([[.2, -5.8], [2.8, -5.8], [2.6, -2.4], [.6, -2.4]]), C.W, C.Ws));
+  add(poly(tp([[-.3, -6.6], [.2, -6.6], [.6, -2.4], [.1, -2.4]]), C.M, C.Ms));
+  add(poly(tp([[2.8, -6.6], [3.3, -6.6], [3.1, -2.4], [2.6, -2.4]]), C.M, C.Ms));
+  add(poly(tp([[-3.3, -2.6], [3.8, -2.6], [4.0, .4], [1.6, 1.8], [-3.2, 1.2]]), C.W, C.Ws));
+  add(poly(tp([[-3.4, -1.1], [3.9, -1.1], [3.9, -.1], [-3.4, -.1]]), C.K, C.Ks));
+  add(ell(...at(1.5, -7.3), 1.0, .9, C.G, C.Gs));
+  add(ell(...at(1.7, -7.3), .45, .45, C.O || '#ff9a3c', null));
+  add(cap(sx + .6, sy - .6, hx + 2.0, hy + 4.6, 1.8, 1.6, C.K, C.Ks));
+  // 헤드폰: 목에 두른 밴드 + 양쪽 이어컵
+  add(ell(sx + 1.4, sy - .2, 3.6, 1.0, C.G, C.Gs));
+  add(ell(sx + 4.6, sy - .3, 1.2, 1.2, C.G, C.Gs));
+  add(ell(sx - 1.8, sy - .1, 1.6, 1.6, C.G, C.Gs));
+  add(ell(sx - 1.7, sy - .1, .75, .75, C.M, null));
+  // 앞다리
+  leg(-1.2, p.legF[0], p.legF[1], false);
+  // 머리: 몸은 옆을 보지만 얼굴은 거의 정면 (진행 방향으로 살짝만 돌림)
+  grp('head');
+  const hc = hx + .8;
+  add(ell(hc - .6, hy - .4, 6.6, 6.3, C.H, C.Hs));
+  add(poly([[hc - 4.4, hy - 2], [hc + 4.6, hy - 2], [hc + 4.7, hy + 1.2], [hc + 3.6, hy + 3.7], [hc + 1.7, hy + 5.2], [hc + .1, hy + 5.2], [hc - 2.3, hy + 3.8], [hc - 4.2, hy + 1.4]], C.S, C.Ss));
+  add(ribbon([[hc - 4.7, hy - 2.6], [hc - 5.1, hy + 2.5], [hc - 4.5 + hs * .04, hy + 6.8]], [2.8, 2.5, 1.4], C.H, C.Hs));
+  add(ribbon([[hc + 4.9, hy - 2.6], [hc + 5.3, hy + 2.5], [hc + 4.8, hy + 6.4]], [2.3, 2.1, 1.2], C.H, C.Hs));
+  add(poly([[hc - 5.6, hy - 6], [hc + 5.8, hy - 6], [hc + 5.6, hy - 1.2], [hc + 4.4, hy - .5], [hc + 3.4, hy - 1.3], [hc + 2.2, hy - .4], [hc + .8, hy - 1.2], [hc - .6, hy - .4], [hc - 2, hy - 1.2], [hc - 3.4, hy - .5], [hc - 4.8, hy - 1.4]], C.H, C.Hs));
+  add(cap(hc - 3.2, hy - 4.3, hc + 1.4, hy - 4.3, .5, .45, C.Hl, null));
+  // 모자 (정면에서 본 모양, 챙은 진행 방향으로 살짝)
+  add(ell(hc, hy - 6.8, 8.4, 3.9, C.W, C.Ws));
+  add(poly([[hc - 7.6, hy - 5.6], [hc + 7.8, hy - 5.6], [hc + 7.6, hy - 3.8], [hc - 7.4, hy - 3.8]], C.K, C.Ks));
+  add(poly([[hc - 6.2, hy - 4.2], [hc + 8.4, hy - 4.2], [hc + 9.2, hy - 2.9], [hc + 5, hy - 2.5], [hc - 5.2, hy - 2.8]], C.K, C.Ks));
+  add(ell(hc + .6, hy - 7.2, 1.8, 1.7, C.Y, C.Ys));
+  add(ell(hc + .6, hy - 7.2, .6, .6, C.K, null));
+  add(ell(hc - 7.6, hy - 4.8, 1.5, 1.2, C.K, null));
+  add(ribbon([[hc - 7.6, hy - 4.2], [hc - 8.4 + hs * .1, hy - 1], [hc - 8.6 + hs * .15, hy + 1.2]], [1.3, 1.1, 1], C.K, null));
+  add(poly([[hc - 9.2 + hs * .15, hy + .8], [hc - 7.9 + hs * .15, hy + .9], [hc - 8.0 + hs * .15, hy + 2.6], [hc - 9.3 + hs * .15, hy + 2.5]], C.P, C.Ps));
+  // 앞팔(가까운 쪽) + 도끼 + 장갑
+  const [ahx, ahy] = arm(-1.6, p.armF[0], p.armF[1], false);
+  axe(ahx, ahy, p.axe, p.flip);
+  grp('armF', true);
+  add(ell(ahx, ahy, 1.7, 1.7, C.W, C.Ws));
+  return {S, groups, face: {e1: [hx + .8 - 2.6, hy + .7], e2: [hx + .8 + 1.8, hy + .7], m: [hx + .8 + .4, hy + 3.5]}, blink: p.blink,
+    arc: p.arc ? Object.assign({cx: sx + .6, cy: sy + .4, r1: 23}, p.arc) : null};
+}
+
+// ───── 래스터화 ─────
+const hex = h => [parseInt(h.slice(1, 3), 16), parseInt(h.slice(3, 5), 16), parseInt(h.slice(5, 7), 16)];
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const OLc = hex(C.OL);
+function render(pose, k, fxOn) {
+  const W = Math.round(DW * k), H = Math.round(DH * k);
+  const {S, groups, face, arc, blink} = build(pose);
+  const col = new Array(W * H).fill(null), own = new Int16Array(W * H).fill(-1);
+  const d = 0.85 / k;
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const X = (x + .5) / k, Y = (y + .5) / k;
+    for (let i = S.length - 1; i >= 0; i--) {
+      const s = S[i]; if (!inside(s, X, Y)) continue;
+      const lit = !s.sh || inside(s, X - d, Y + d);
+      let c = lit ? s.col : s.sh;
+      if (s.pat && lit && ((x + y) % 4 === 0 || (x - y + 400) % 4 === 0)) c = s.pat;
+      col[y * W + x] = hex(c); own[y * W + x] = s.g; break;
+    }
+  }
+  if (k >= .7) {
+    const mark = [];
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const gi = own[y * W + x]; if (gi < 0 || !groups[gi].ln) continue;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy; if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const q = ny * W + nx, gq = own[q];
+        if (gq >= 0 && gq < gi && groups[gq].fam !== groups[gi].fam) mark.push(q);
+      }
+    }
+    for (const q of mark) col[q] = mix(col[q], OLc, .5);
+  }
+  // 외곽선: 이웃 색을 어둡게 (머리카락은 짙은 청록, 흰 옷은 남색 계열)
+  const out = col.slice();
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (col[y * W + x]) continue;
+    for (const [dx, dy] of [[0, 1], [1, 0], [-1, 0], [0, -1]]) {
+      const nx = x + dx, ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < W && ny < H && col[ny * W + nx]) { out[y * W + x] = mix(col[ny * W + nx], OLc, .78); break; }
+    }
+  }
+  // 얼굴
+  const put = (dx, dy, c, [X, Y]) => { const x = Math.floor(X * k) + dx, y = Math.floor(Y * k) + dy; if (x >= 0 && y >= 0 && x < W && y < H) out[y * W + x] = hex(c); };
+  const big = k >= .9;
+  for (const [i, e] of [face.e1, face.e2].entries()) {
+    if (blink) { put(0, big ? 1 : 0, C.OL, e); put(1, big ? 1 : 0, C.OL, e); continue; }
+    if (big) {
+      put(0, -2, C.OL, e); put(1, -2, C.OL, e); if (i === 0) put(-1, -1, C.OL, e); else put(2, -1, C.OL, e);
+      put(0, -1, '#2c4f86', e); put(1, -1, '#2c4f86', e); put(0, 0, '#4d86e0', e); put(1, 0, '#ffffff', e); put(0, 1, '#86c6ec', e); put(1, 1, C.P, e);
+    } else { put(0, -1, C.OL, e); put(0, 0, '#4d86e0', e); put(0, 1, C.P, e); }
+  }
+  if (big) { put(-1, 2, '#ffb6c9', face.e1); put(0, 2, '#ffb6c9', face.e1); put(1, 2, '#ffb6c9', face.e2); put(2, 2, '#ffb6c9', face.e2); put(0, 0, '#c9576f', face.m); }
+  else put(0, 0, '#ffb6c9', face.m);
+  if (fxOn && arc) {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (out[y * W + x]) continue;
+      const h = arcHit(arc, (x + .5) / k, (y + .5) / k);
+      if (h) out[y * W + x] = hex(h === 1 ? '#ffffff' : C.P);
+    }
+  }
+  const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const cx = cv.getContext('2d'), img = cx.createImageData(W, H);
+  out.forEach((c, i) => { if (c) img.data.set([c[0], c[1], c[2], 255], i * 4); });
+  cx.putImageData(img, 0, 0);
+  return cv;
+}
+
+// ───── 포즈 ─────
+const A = {};
+A.idle = [0, 1, 2, 3].map(i => ({name: '대기 ' + (i + 1), dur: [14, 12, 14, 12][i], p: {bob: [0, 0, .7, .7][i], axe: [-.75, -.72, -.69, -.72][i],
+  hs: [0, -.4, -.7, -.4][i], cs: [0, -.6, -1, -.6][i], blink: i === 3}}));
+A.run = [0, 1, 2, 3, 4, 5].map(i => {
+  const ph = i / 6 * Math.PI * 2, sn = Math.sin(ph), cs = Math.cos(ph);
+  return {name: '달리기 ' + (i + 1), dur: 6, p: {
+    bob: 1.1 * Math.abs(sn) - .4, lean: .25,
+    legF: [-.75 * sn, .2 + 1.3 * Math.max(0, cs)], legB: [.75 * sn, .2 + 1.3 * Math.max(0, -cs)],
+    armF: [.95 + .15 * sn, -.3], axe: 1.42 + .08 * sn, flip: -1, armB: [-.9 * sn, -.8],
+    hs: -10 + .9 * Math.sin(ph * 2), hl: 12 + .8 * Math.cos(ph * 2), cs: -9 + .9 * Math.sin(ph * 2 + 1), cl: 9}};
+});
+A.jump = [
+  {name: '상승', dur: 14, p: {bob: -1, lean: .1, legF: [-1.2, 1.9], legB: [.1, 1.5], armF: [-1.0, -.7], axe: -2.3, flip: 1, armB: [1.5, -.3], hs: -4, hl: -1.5, cs: -3, cl: -1.5}},
+  {name: '정점', dur: 10, p: {bob: -1, lean: .05, legF: [-.9, 1.4], legB: [.3, 1.0], armF: [-.9, -.7], axe: -2.1, flip: 1, armB: [1.9, -.3], hs: -3, hl: 4, cs: -3, cl: 5}},
+  {name: '하강', dur: 14, p: {bob: -.5, legF: [-.3, .4], legB: [.4, .7], armF: [-.5, -.6], axe: -1.3, flip: 1, armB: [2.4, -.2], hs: -1, hl: 9, cs: 0, cl: 11}}
+];
+A.attack = [
+  {name: '준비', dur: 4, p: {bob: .8, lean: -.2, legF: [-.5, .5], legB: [.55, .35], armF: [2.7, -.3], axe: 2.5, flip: 1, armB: [-.5, -.8], hs: 1, cs: 1}},
+  {name: '1타 휙', dur: 5, p: {bob: 1.2, lean: .35, legF: [-.75, .8], legB: [.65, .3], armF: [4.95, 0], axe: 5.05, flip: 1, armB: [.9, -.5], hs: -4, hl: 2, cs: -5, cl: 3, arc: {a0: 3.0, a1: 5.2}}},
+  {name: '2타 휙', dur: 6, p: {bob: .4, lean: .15, legF: [-.6, .6], legB: [.55, .3], armF: [3.6, 0], axe: 3.5, flip: -1, armB: [1.1, -.5], hs: -3, hl: 3, cs: -3, cl: 4, arc: {a0: 5.1, a1: 3.5}}},
+  {name: '회수', dur: 8, p: {bob: .5, lean: .05, legF: [-.4, .4], legB: [.4, .3], armF: [.1, -.4], axe: -.9, flip: -1, armB: [.3, -.4], hs: -1}}
+];
+const ORDER = ['idle', 'run', 'jump', 'attack'];
+const SIZES = [{k: 1, zoom: 6, sz: 2}, {k: .75, zoom: 8, sz: 2}];
+
+let fxOn = true, mode = 'all', slow = false;
+const cache = new Map();
+function frame(a, i, s) { const key = a + i + ':' + s.k + fxOn; if (!cache.has(key)) cache.set(key, render(A[a][i].p, s.k, fxOn)); return cache.get(key); }
+function bbox(cv) {
+  const d = cv.getContext('2d').getImageData(0, 0, cv.width, cv.height).data; let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1;
+  for (let y = 0; y < cv.height; y++) for (let x = 0; x < cv.width; x++) if (d[(y * cv.width + x) * 4 + 3]) { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); }
+  return {w: x1 - x0 + 1, h: y1 - y0 + 1};
+}
+const views = SIZES.map((s, i) => {
+  const cv = document.getElementById('c' + i); cv.width = Math.round(DW * s.k); cv.height = Math.round(DH * s.k);
+  cv.style.width = cv.width * s.zoom + 'px'; cv.style.height = cv.height * s.zoom + 'px';
+  const b = bbox(render(A.idle[0].p, s.k, false));
+  document.getElementById('t' + i).textContent = `캐릭터 ${b.w}×${b.h}px · 화면 ×${s.zoom}`;
+  return {s, cv, ctx: cv.getContext('2d'), sheet: document.getElementById('s' + i)};
+});
+function drawSheets() {
+  for (const v of views) {
+    v.sheet.innerHTML = '';
+    for (const a of (mode === 'all' ? ORDER : [mode])) A[a].forEach((f, i) => {
+      const src = frame(a, i, v.s), c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+      c.getContext('2d').drawImage(src, 0, 0); c.style.width = c.width * v.s.sz + 'px'; c.style.height = c.height * v.s.sz + 'px'; c.title = f.name;
+      v.sheet.appendChild(c);
+    });
+  }
+}
+function seq() {
+  const out = [];
+  for (const a of (mode === 'all' ? ORDER : [mode])) {
+    const reps = mode === 'all' ? ({idle: 2, run: 3, jump: 1, attack: 2})[a] : 1;
+    for (let r = 0; r < reps; r++) A[a].forEach((f, i) => out.push({a, i, dur: f.dur}));
+    if (a === 'attack') out.push({a: 'idle', i: 0, dur: 18});
+  }
+  return out;
+}
+let S_ = seq(), si = 0, left = S_[0].dur, tick = 0;
+function loop() {
+  tick++;
+  if (tick % (slow ? 3 : 1) === 0 && --left <= 0) { si = (si + 1) % S_.length; left = S_[si].dur; }
+  const f = S_[si];
+  for (const v of views) { v.ctx.clearRect(0, 0, v.cv.width, v.cv.height); v.ctx.drawImage(frame(f.a, f.i, v.s), 0, 0); }
+  requestAnimationFrame(loop);
+}
+document.getElementById('bar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#bar button').forEach(x => x.classList.toggle('on', x === b));
+  mode = b.dataset.a; S_ = seq(); si = 0; left = S_[0].dur; drawSheets();
+});
+document.getElementById('fx').addEventListener('change', e => { fxOn = e.target.checked; drawSheets(); });
+document.getElementById('slow').addEventListener('change', e => { slow = e.target.checked; });
+
+// 참고 그림 (GPT 시트에서 대기 프레임 하나)
+(function () {
+  const img = new Image(), cv = document.getElementById('ref'), cx = cv.getContext('2d');
+  img.onload = () => { cv.width = 230; cv.height = 300; cx.drawImage(img, 120, 40, 175, 228, 0, 0, 230, 300); };
+  img.onerror = () => { if (!img.src.endsWith('/sheet.png') || img.dataset.t) return; img.dataset.t = 1; img.src = 'sheet.png'; };
+  img.src = '../gpt/sheet.png';
+})();
+
+function drawScale() {
+  const cv = document.getElementById('scale'), Z = 3, w = 330, h = 74;
+  cv.width = w; cv.height = h; cv.style.width = w * Z + 'px'; cv.style.height = h * Z + 'px';
+  const c = cv.getContext('2d'); c.fillStyle = '#20303a'; c.fillRect(0, 0, w, h);
+  const floor = 60;
+  for (let x = 0; x < w; x += 16) { c.fillStyle = (x / 16) % 2 ? '#3d6470' : '#355a65'; c.fillRect(x, floor, 16, 6); c.fillStyle = '#16232a'; c.fillRect(x, floor + 6, 16, h); }
+  let x = 6;
+  for (const s of SIZES) for (const [a, i] of [['idle', 0], ['run', 1], ['attack', 1]]) {
+    const f = render(A[a][i].p, s.k, true); c.drawImage(f, x, floor - Math.round(GY * s.k) - 1); x += Math.round(DW * s.k) - 14;
+  }
+}
+drawSheets(); drawScale(); loop();
+</script>
+</body>
+</html>
