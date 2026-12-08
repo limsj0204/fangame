@@ -28,6 +28,10 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;max-w
 .info ul{margin:0;padding-left:1.1em;font-size:13px;color:#cfd8db}
 .info li{margin:2px 0}
 kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;color:var(--ink);white-space:nowrap}
+.tune{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;margin-top:12px;font-size:13px;color:var(--dim)}
+.tune label{display:flex;align-items:center;gap:8px;color:var(--ink)}
+.tune input{width:160px;accent-color:#ffd34d}
+.tune output{min-width:3.5em}
 .note{color:var(--dim);font-size:12px;margin-top:10px}
 </style>
 </head>
@@ -36,6 +40,10 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
   <h1>도끼 테스트 룸</h1>
   <p class="sub">우주함장 팬게임 · 조작감 프로토타입 #2 · 키보드와 마우스로 플레이</p>
   <div class="screen" id="screen"><canvas id="cv" width="384" height="216" tabindex="0" aria-label="게임 화면"></canvas></div>
+  <div class="tune">
+    <label for="spd">게임 속도 <input id="spd" type="range" min="0.5" max="1.3" step="0.05" value="1"><output id="ospd">×1.00</output></label>
+    <span>속도가 맞지 않으면 슬라이더로 바꿔보고, 편한 값을 알려주세요.</span>
+  </div>
   <div class="info">
     <div><h2>조작</h2><ul>
       <li><kbd>A</kbd> <kbd>D</kbd> 또는 <kbd>←</kbd> <kbd>→</kbd> 이동</li>
@@ -142,6 +150,8 @@ const press = {jump: 0, atk: 0, thr: 0};
 let started = false, frame = 0, shake = 0, hitstop = 0, kills = 0;
 let P, axe, enemies, ebul, parts, nums, respawnT;
 const Z = 2, cam = {x: 0, y: 0};
+const AXV = 3.9, ACT0 = 5, ACT1 = 12;
+let speed = 1;
 const mouse = {sx: VW / 2, sy: VH / 2, seen: false};
 const mouseWorld = () => ({x: cam.x + mouse.sx / Z, y: cam.y + mouse.sy / Z});
 function camTarget() { return {x: Math.min(Math.max(P.x + 3 + P.face * 18 - VW / Z / 2, 0), VW - VW / Z), y: Math.min(Math.max(P.y + 2 - VH / Z / 2, 0), VH - VH / Z)}; }
@@ -220,14 +230,14 @@ function throwAxe() {
   let dx = mw.x - h.x, dy = mw.y - h.y;
   if (!mouse.seen || Math.hypot(dx, dy) < 2) { dx = P.face; dy = 0; }
   const m = Math.hypot(dx, dy);
-  Object.assign(axe, {st: 'fly', x: h.x, y: h.y, vx: dx / m * 6.2, vy: dy / m * 6.2, dist: 0, spin: 0, tgt: null});
+  Object.assign(axe, {st: 'fly', x: h.x, y: h.y, vx: dx / m * AXV, vy: dy / m * AXV, dist: 0, spin: 0, tgt: null});
   axe.hitSet = new Set();
   P.atk = null;
   sWhoosh(true); snd(500, .1, 'triangle', .05, 900);
 }
 function recall() {
   if (axe.st === 'hand' || axe.st === 'ret') return;
-  axe.st = 'ret'; axe.tgt = null; axe.hitSet = new Set(); axe.retV = 3;
+  axe.st = 'ret'; axe.tgt = null; axe.hitSet = new Set(); axe.retV = 1.8;
   snd(900, .06, 'square', .04, 1400);
 }
 function startPull() {
@@ -239,7 +249,7 @@ function startPull() {
 }
 function updateAxe() {
   if (axe.st === 'hand') return;
-  axe.spin += .55;
+  axe.spin += .32;
   if (axe.st === 'fly') {
     for (let i = 0; i < 2; i++) {
       axe.x += axe.vx / 2; axe.y += axe.vy / 2;
@@ -258,7 +268,7 @@ function updateAxe() {
         }
       }
     }
-    axe.dist += 6.2;
+    axe.dist += AXV;
     if (axe.dist > 185) recall();
   } else if (axe.st === 'stuckE') {
     const e = axe.tgt;
@@ -266,7 +276,7 @@ function updateAxe() {
     axe.x = e.x + Math.min(Math.max(axe.ox, 0), e.w); axe.y = e.y + Math.min(Math.max(axe.oy, 0), e.h);
   } else if (axe.st === 'ret') {
     const h = hand(), dx = h.x - axe.x, dy = h.y - axe.y, d = Math.hypot(dx, dy);
-    axe.retV = Math.min(axe.retV + .5, 9);
+    axe.retV = Math.min(axe.retV + .25, 5.2);
     if (d < axe.retV + 2) { axe.st = 'hand'; snd(1200, .05, 'square', .04); return; }
     axe.x += dx / d * axe.retV; axe.y += dy / d * axe.retV;
     for (const e of enemies) {
@@ -296,14 +306,14 @@ function updatePlayer() {
     if (P.pull) {
       const cx = P.x + 3, cy = P.y + 5, dx = pl.tx - cx, dy = pl.ty - cy, d = Math.hypot(dx, dy);
       pl.t++;
-      const sp = Math.min(7.5, 2 + pl.t * .6);
+      const sp = Math.min(4.4, 1.4 + pl.t * .25);
       P.vx = dx / d * sp; P.vy = dy / d * sp;
       if (frame % 2 === 0) parts.push({x: cx, y: cy, vx: 0, vy: 0, life: 10, c: '#5aa9ff', g: 0});
-      if (P.jbuf) { P.jbuf = 0; P.pull = null; P.vy = Math.min(P.vy, 0) - 2.6; P.vx *= 1.05; recall(); sWhoosh(); }
-      else if (d < 9 || pl.t > 60) {
+      if (P.jbuf) { P.jbuf = 0; P.pull = null; P.vy = Math.min(P.vy, 0) - 2.2; recall(); sWhoosh(); }
+      else if (d < 9 || pl.t > 100) {
         if (pl.enemy) {
           damage(pl.enemy, 4, Math.sign(dx || P.face) * 3, -2.5, true);
-          P.vx = -Math.sign(dx || P.face) * 1.6; P.vy = -3.2; P.face = Math.sign(dx || P.face);
+          P.vx = -Math.sign(dx || P.face) * 1.2; P.vy = -2.8; P.face = Math.sign(dx || P.face);
         } else { P.vx *= .55; P.vy = Math.min(P.vy * .5, -1.8); }
         P.pull = null; P.coyote = 8; recall(); axe.st = 'hand';
       }
@@ -322,7 +332,7 @@ function updatePlayer() {
     if (axe.st !== 'hand') recall();
     else if (!P.ground && down && !P.slam && !P.atk) { P.slam = true; P.vx = 0; P.vy = -1.2; sWhoosh(); }
     else if (!P.atk && !P.slam) startAtk(1);
-    else if (P.atk && P.atk.stage === 1 && P.atk.t >= 3) P.queued = true;
+    else if (P.atk && P.atk.stage === 1 && P.atk.t >= ACT0) P.queued = true;
   }
   if (press.thr) {
     if (axe.st === 'hand' && !P.slam) throwAxe();
@@ -333,8 +343,8 @@ function updatePlayer() {
   // 공격 진행
   if (P.atk) {
     const a = P.atk; a.t++;
-    if (a.t === 3) { sWhoosh(a.stage === 2); if (P.ground) P.vx += P.face * (a.stage === 2 ? 1.6 : 1.1); }
-    if (a.t >= 3 && a.t <= 8) {
+    if (a.t === ACT0) { sWhoosh(a.stage === 2); if (P.ground) P.vx += P.face * (a.stage === 2 ? 1.0 : .7); }
+    if (a.t >= ACT0 && a.t <= ACT1) {
       const hb = {x: P.face > 0 ? P.x + 2 : P.x - 18, y: P.y - 8, w: 22, h: 20};
       for (const e of enemies) {
         if (e.hp <= 0 || a.hits.has(e) || !overlaps(hb, e)) continue;
@@ -342,13 +352,13 @@ function updatePlayer() {
         damage(e, 2, P.face * (a.stage === 2 ? 2.6 : 1.2), a.stage === 2 ? -2 : -1, a.stage === 2);
       }
     }
-    if (a.stage === 1 && P.queued && a.t >= 9) startAtk(2);
-    else if (a.t >= (a.stage === 1 ? 16 : 20)) P.atk = null;
+    if (a.stage === 1 && P.queued && a.t >= ACT1 + 2) startAtk(2);
+    else if (a.t >= (a.stage === 1 ? 23 : 30)) P.atk = null;
   }
 
   // 내려찍기
   if (P.slam) {
-    P.vy = Math.min(P.vy + .9, 7.5); P.vx = 0;
+    P.vy = Math.min(P.vy + .5, 5.2); P.vx = 0;
     for (const e of enemies) if (e.hp > 0 && overlaps(P, e) && !e.slamHit) { e.slamHit = true; damage(e, 2, P.face, 1); }
   }
   if (P.slamRec) P.slamRec--;
@@ -357,21 +367,21 @@ function updatePlayer() {
   const busy = P.slamRec || (P.atk && P.ground);
   if (!P.slam) {
     if (ix && !P.atk) P.face = ix;
-    const max = 2.1;
+    const max = 1.35;
     if (P.ground) {
-      if (ix && !busy) { P.vx += ix * .5; if (Math.abs(P.vx) > max) P.vx = Math.sign(P.vx) * Math.max(max, Math.abs(P.vx) * .9); }
+      if (ix && !busy) { P.vx += ix * .28; if (Math.abs(P.vx) > max) P.vx = Math.sign(P.vx) * Math.max(max, Math.abs(P.vx) * .9); }
       else P.vx *= P.atk ? .8 : .55;
     } else {
-      if (ix && (Math.abs(P.vx) < max || Math.sign(P.vx) !== ix)) P.vx += ix * .32;
+      if (ix && (Math.abs(P.vx) < max || Math.sign(P.vx) !== ix)) P.vx += ix * .18;
       if (Math.abs(P.vx) > max) P.vx *= .985;
     }
-    let g = P.vy < 0 ? .26 : .38;
-    if (jumpHeld && Math.abs(P.vy) < .7) g = .17;
-    if (P.atk && !P.ground && P.atk.t >= 3 && P.atk.t <= 8) { g = .08; if (P.vy > 1) P.vy *= .8; }
-    P.vy = Math.min(P.vy + g, 5.5);
+    let g = P.vy < 0 ? .17 : .25;
+    if (jumpHeld && Math.abs(P.vy) < .5) g = .11;
+    if (P.atk && !P.ground && P.atk.t >= ACT0 && P.atk.t <= ACT1) { g = .08; if (P.vy > 1) P.vy *= .8; }
+    P.vy = Math.min(P.vy + g, 3.8);
     if (P.ground) P.coyote = 6; else if (P.coyote) P.coyote--;
-    if (P.jbuf && P.coyote && !(down && P.ground && standingOnPlatform())) { P.vy = -4.5; P.coyote = 0; P.jbuf = 0; snd(380, .08, 'square', .04, 640); burst(P.x + 3, P.y + 10, 4, ['#6b7c84'], .8); }
-    if (!jumpHeld && P.vy < -1) P.vy *= .78;
+    if (P.jbuf && P.coyote && !(down && P.ground && standingOnPlatform())) { P.vy = -3.6; P.coyote = 0; P.jbuf = 0; snd(380, .08, 'square', .04, 640); burst(P.x + 3, P.y + 10, 4, ['#6b7c84'], .8); }
+    if (!jumpHeld && P.vy < -.8) P.vy *= .8;
   }
   const dropping = down && P.jbuf && P.ground && standingOnPlatform();
   if (dropping) { P.jbuf = 0; P.y += 2; }
@@ -406,7 +416,7 @@ function updateEnemies() {
       if (e.stun) { e.stun--; e.vx *= .9; }
       else {
         if (!groundAhead(e, Math.sign(e.vx)) ) e.vx = -e.vx;
-        const sp = Math.abs(dx) < 70 && Math.abs(dy) < 20 ? .85 : .45;
+        const sp = Math.abs(dx) < 70 && Math.abs(dy) < 20 ? .55 : .3;
         e.vx = Math.sign(e.vx || 1) * sp;
         if (Math.abs(dx) < 70 && Math.abs(dy) < 20 && Math.sign(dx) !== Math.sign(e.vx) && groundAhead(e, Math.sign(dx))) e.vx = -e.vx;
       }
@@ -420,7 +430,7 @@ function updateEnemies() {
         const want = d > 70 ? .04 : d < 45 ? -.04 : 0;
         e.vx += dx / d * want; e.vy += dy / d * want + Math.sin(e.ph) * .012;
         e.vx *= .97; e.vy *= .97;
-        if (--e.t <= 0 && d < 220 && !P.dead) { ebul.push({x: e.x + 4.5, y: e.y + 3.5, vx: dx / d * 1.5, vy: dy / d * 1.5, life: 220}); e.t = 120 + Math.random() * 80; snd(330, .1, 'triangle', .05, 200); }
+        if (--e.t <= 0 && d < 220 && !P.dead) { ebul.push({x: e.x + 4.5, y: e.y + 3.5, vx: dx / d * 1.05, vy: dy / d * 1.05, life: 300}); e.t = 120 + Math.random() * 80; snd(330, .1, 'triangle', .05, 200); }
       }
       const r = move(e, true); if (r.hx) e.vx *= -.5; if (r.hy) e.vy *= -.5;
     }
@@ -430,7 +440,7 @@ function updateEnemies() {
   for (const b of ebul) {
     b.x += b.vx; b.y += b.vy; b.life--;
     if (solidAt(b.x, b.y)) b.life = 0;
-    if (P.atk && P.atk.t >= 3 && P.atk.t <= 8) {
+    if (P.atk && P.atk.t >= ACT0 && P.atk.t <= ACT1) {
       const hb = {x: P.face > 0 ? P.x + 2 : P.x - 18, y: P.y - 8, w: 22, h: 20};
       if (b.x > hb.x && b.x < hb.x + hb.w && b.y > hb.y && b.y < hb.y + hb.h) { b.life = 0; burst(b.x, b.y, 6, ['#ffd34d', '#ffffff'], 1.5); snd(1400, .05, 'square', .05); continue; }
     }
@@ -464,7 +474,7 @@ function update() {
 
 // ---------- 그리기 ----------
 function swingAngle(a) {
-  const p = Math.min(Math.max((a.t - 2) / 5, 0), 1), e = 1 - (1 - p) ** 3;
+  const p = Math.min(Math.max((a.t - ACT0 + 1) / (ACT1 - ACT0 - 1), 0), 1), e = 1 - (1 - p) ** 3;
   return a.stage === 1 ? -2.3 + e * 3.3 : 1.0 - e * 3.1;
 }
 function draw() {
@@ -523,9 +533,9 @@ function draw() {
       else if (P.slam) ang = 1.4;
       else if (P.pull) ang = -1.2;
       drawAxe(h.x, h.y, ang, P.face);
-      if (P.atk && P.atk.t >= 2 && P.atk.t <= 9) {
+      if (P.atk && P.atk.t >= ACT0 - 1 && P.atk.t <= ACT1 + 1) {
         const a0 = P.atk.stage === 1 ? -2.3 : 1.0, a1 = swingAngle(P.atk);
-        ctx.globalAlpha = P.atk.t > 7 ? .5 : .9;
+        ctx.globalAlpha = P.atk.t > ACT1 - 1 ? .5 : .9;
         for (let k = 0; k <= 14; k++) {
           const aa = a0 + (a1 - a0) * k / 14;
           for (let r = 9; r <= 13; r++) {
@@ -608,12 +618,15 @@ function fit() {
 }
 const ro = new ResizeObserver(fit); ro.observe(screen); addEventListener('resize', fit);
 
+const spd = document.getElementById('spd'), ospd = document.getElementById('ospd');
+spd.addEventListener('input', () => { speed = +spd.value; ospd.textContent = '×' + speed.toFixed(2); });
 function start() {
   reset(); fit(); Object.assign(cam, camTarget());
   let last = performance.now(), acc = 0;
   const loop = t => {
     acc += Math.min(t - last, 100); last = t;
-    while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; }
+    const step = 1000 / (60 * speed);
+    while (acc >= step) { update(); acc -= step; }
     draw(); requestAnimationFrame(loop);
   };
   requestAnimationFrame(loop);
