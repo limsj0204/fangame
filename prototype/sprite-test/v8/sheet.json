@@ -1,0 +1,62 @@
+{
+ "cell": [
+  72,
+  70
+ ],
+ "foot": [
+  39,
+  60
+ ],
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 4,
+   "fps": 6
+  },
+  "run": {
+   "row": 1,
+   "frames": 6,
+   "fps": 12
+  },
+  "jump": {
+   "row": 2,
+   "frames": 1,
+   "fps": 1
+  },
+  "fall": {
+   "row": 3,
+   "frames": 1,
+   "fps": 1
+  },
+  "attack1": {
+   "row": 4,
+   "frames": 4,
+   "fps": 14
+  },
+  "attack2": {
+   "row": 5,
+   "frames": 4,
+   "fps": 14
+  },
+  "throw": {
+   "row": 6,
+   "frames": 3,
+   "fps": 12
+  },
+  "pull": {
+   "row": 7,
+   "frames": 1,
+   "fps": 1
+  },
+  "slam": {
+   "row": 8,
+   "frames": 3,
+   "fps": 10
+  },
+  "hurt": {
+   "row": 9,
+   "frames": 1,
+   "fps": 1
+  }
+ }
+}
