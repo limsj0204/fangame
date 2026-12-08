@@ -227,20 +227,23 @@ def render(P):
     cv = Canvas(); bx, by = P['bx'], P['by']
     draw_cape(cv, bx, by, P['capeS'], P['capeL'])
     draw_backhair(cv, bx, by, P['hairS'], P['hairL'])
-    for leg, strap in ((P['legB'], False), (P['legF'], True)):
+    # 3/4 측면(오른쪽 향함): 가까운 쪽 = 화면 왼쪽, 먼 쪽 = 화면 오른쪽(몸 앞)
+    # 먼 다리(오른쪽 엉덩이) 먼저, 가까운 다리(왼쪽 엉덩이) 위에
+    for leg, strap in ((P['legF'], False), (P['legB'], True)):
         hip, knee, foot, toe = leg
         draw_leg(cv, (hip[0] + bx, hip[1] + by), (knee[0] + bx * .5, knee[1] + by * .5), foot, toe, strap)
-    shB, shF = (14 + bx, 31 + by), (19 + bx, 31 + by)
-    draw_arm(cv, shB, P['armB'], ring=False)
+    shN, shA = (14 + bx, 31 + by), (22 + bx, 31 + by)   # 가까운 팔(빈손), 먼 팔(도끼)
+    a = math.radians(P['armF']); hp = (shA[0] + math.cos(a) * 8.7, shA[1] + math.sin(a) * 8.7)
+    if P['smear']: draw_smear(cv, shA, *P['smear'])
+    if not P['axeFront']:
+        draw_arm(cv, shA, P['armF'], ring=False)
+        if P['axeOn']: draw_axe(cv, hp, P['axe'], P['flip'])
     draw_torso(cv, bx, by)
-    if P['smear']: draw_smear(cv, shF, *P['smear'])
-    a = math.radians(P['armF']); hp = (shF[0] + math.cos(a) * 8.7, shF[1] + math.sin(a) * 8.7)
-    if P['axeOn'] and not P['axeFront']: draw_axe(cv, hp, P['axe'], P['flip'])
-    if not P['axeFront']: draw_arm(cv, shF, P['armF'])
+    draw_arm(cv, shN, P['armB'])
     draw_head(cv, P['hx'] + bx, P['hy'] + by, P['eyes'])
     if P['axeFront']:
+        draw_arm(cv, shA, P['armF'], ring=False)
         if P['axeOn']: draw_axe(cv, hp, P['axe'], P['flip'])
-        draw_arm(cv, shF, P['armF'])
     if P['fx']: P['fx'](cv)
     return cv
 
