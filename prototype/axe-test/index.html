@@ -48,7 +48,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
     <div><h2>조작</h2><ul>
       <li><kbd>A</kbd> <kbd>D</kbd> 또는 <kbd>←</kbd> <kbd>→</kbd> 이동</li>
       <li><kbd>Space</kbd> 또는 <kbd>K</kbd> 점프 · <kbd>S</kbd>+점프 발판 내려가기</li>
-      <li>좌클릭 또는 <kbd>J</kbd>: 휙휙 2연타 (바라보는 방향)</li>
+      <li>좌클릭 또는 <kbd>J</kbd>: 휙휙 2연타 (바라보는 방향, 휘두르면서 이동 가능)</li>
       <li>공중에서 <kbd>S</kbd>+좌클릭 내려찍기</li>
       <li>우클릭 또는 <kbd>L</kbd>: 마우스 방향으로 도끼 던지기</li>
       <li><kbd>R</kbd> 처음부터</li>
@@ -366,13 +366,14 @@ function updatePlayer() {
   if (P.slamRec) P.slamRec--;
 
   // 이동
-  const busy = P.slamRec || (P.atk && P.ground);
+  const busy = P.slamRec;
+  const swinging = P.atk && P.atk.t >= ACT0 && P.atk.t <= ACT1;
   if (!P.slam) {
-    if (ix && !P.atk) P.face = ix;
-    const max = 1.35;
+    if (ix && !swinging) P.face = ix;
+    const max = P.atk && P.ground ? 1.0 : 1.35;
     if (P.ground) {
       if (ix && !busy) { P.vx += ix * .28; if (Math.abs(P.vx) > max) P.vx = Math.sign(P.vx) * Math.max(max, Math.abs(P.vx) * .9); }
-      else P.vx *= P.atk ? .8 : .55;
+      else P.vx *= .55;
     } else {
       if (ix && (Math.abs(P.vx) < max || Math.sign(P.vx) !== ix)) P.vx += ix * .18;
       if (Math.abs(P.vx) > max) P.vx *= .985;
