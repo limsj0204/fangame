@@ -60,6 +60,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
       <li>적에게 박혔을 때 우클릭: 적에게 날아가서 크게 베기</li>
       <li>끌려가는 중 점프: 속도를 유지한 채 튀어나가기</li>
       <li>끌려가는 동안 무적, 도착 직후 0.5초 보호 (파랗게 빛남)</li>
+      <li>방에 들어간 직후 1초 무적 (파랗게 빛남)</li>
       <li>박혔을 때 좌클릭: 회수</li>
     </ul></div>
     <div><h2>확인해볼 것</h2><ul>
@@ -245,6 +246,7 @@ function enterRoom(k) {
   const prev = cur;
   cur = k; visited.add(k);
   axe.st = 'hand'; P.pull = null; ebul = []; parts = [];
+  P.safe = Math.max(P.safe, 60);
   const r = ROOMS[k], o = roomOrigin(k);
   if (r.spawns.length && !cleared.has(k) && !enemies.some(e => e.room === k)) {
     for (const [ek, tx, ty] of r.spawns) spawn(ek, o.x + tx * T, o.y + ty * T, k);
