@@ -101,6 +101,22 @@ R['ANIMS']['idle'] = [_pose(**_IDLE, **_legs((14, 48), (22, 48))),
                       _pose(by=1, **_IDLE, **_legs((14, 48), (22, 48), 1)),
                       _pose(eyes='closed', **_IDLE, **_legs((14, 48), (22, 48)))]
 R['ANIMS']['idle_e'] = [dict(p, axeOn=False) for p in R['ANIMS']['idle']]
+# 뒷머리: 머리 옆(얼굴 높이)에서는 왼쪽 끝을 머리 윤곽선에 맞춰, 태그와 머리 사이에 윤곽선이 두 줄 생기지 않게 함
+def draw_backhair(cv, bx, by, sway, lift):
+    def build(rows):
+        m = {}
+        for y, (a, b) in rows.items():
+            if y > max(rows) - lift: continue
+            d = round(sway * max(0, y - 32) / 13)
+            for x in range(a, b + 1): m[(x + d + bx, y + by)] = x - a
+        return m
+    lh = {y: (6 if y < 29 else 5 if y < 31 else 4, 11) for y in range(20, 44)}
+    lh.update({44: (4, 11), 45: (4, 10), 46: (4, 10), 47: (4, 9), 48: (5, 8), 49: (6, 7)})
+    rh = {y: (24, 28) for y in range(20, 37)}; rh.update({37: (25, 28), 38: (26, 27)})
+    for rows, pal in ((lh, 'TGGhHHhgG'), (rh, 'GhHGT')):
+        m = build(rows)
+        cv.part(set(m), lambda x, y, m=m, pal=pal: pal[min(len(pal) - 1, m[(x, y)])])
+R['draw_backhair'] = draw_backhair
 R['Canvas'] = SCanvas; R['draw_head'] = draw_head; R['draw_torso'] = draw_torso; R['ring'] = ring
 ANIMS, FPS, render, draw_axe = R['ANIMS'], R['FPS'], R['render'], R['draw_axe']
 

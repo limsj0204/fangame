@@ -13,13 +13,13 @@ HEAD_S = [
 ".oko.kkoooooooooooooookk.oko",
 ".odoo.oHHHHLHHHHHHLHHo.oodo",
 ".okdo.oGhHhHHGHHHGHhGo.odko",
-"..okoTTGhHGooSSGGoShGo.oko",
-"..oWoTTTGhsBWssssBWsGo.oWo",
-"..oroTTTGhsbPssssPbsGo.oro",
-"..oHoTTTGhsCcssssCcsGo.oHo",
-"..oooTTTGhppssmsssphGo.ooo",
-"......TTGhoSssssssohGo",
-"......TTGhhooookknoohGo",
+"..oko.oGhHGooSSGGoShGo.oko",
+"..oWo.oTGhsBWssssBWsGo.oWo",
+"..oro.oTGhsbPssssPbsGo.oro",
+"..oHo.oTGhsCcssssCcsGo.oHo",
+"..ooo.oTGhppssmsssphGo.ooo",
+"......oTGhoSssssssohGo",
+"......oTGhhooookknoohGo",
 ]
 # 원본 머리 원점(0,0) → 작은 머리 격자: 원본 x 0 ≈ 작은 머리 열 2.2, 행 0.3
 HEAD_DX, HEAD_DY = -2, 0
