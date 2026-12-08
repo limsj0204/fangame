@@ -1,0 +1,327 @@
+# v9 스프라이트 시트: 3/4 측면(오른쪽을 봄). 머리는 head3.py, 몸은 옆으로 돌린 좁은 몸통.
+# 팔·다리·도끼·머리카락·망토를 포즈 값으로 움직여 동작 프레임을 뽑는다.
+import math, json, copy
+from PIL import Image
+
+src = open('../v8/hand.py').read()
+ns = {}
+exec(src[:src.index('g=[[')], ns)          # PAL 만 가져온다
+PAL = ns['PAL']
+exec(open('head3.py').read())
+
+CW, CH = 72, 70          # 칸 크기
+OX, OY = 22, 10          # 캐릭터 좌표(대기 그림 기준, 바닥=50) → 칸 좌표
+FOOT = (17 + OX, 50 + OY)  # 발 기준점(칸 안)
+
+class Canvas:
+    def __init__(s): s.g = [['.'] * CW for _ in range(CH)]
+    def put(s, x, y, c):
+        x, y = int(round(x)) + OX, int(round(y)) + OY
+        if 0 <= x < CW and 0 <= y < CH: s.g[y][x] = c
+    def get(s, x, y):
+        x, y = x + OX, y + OY
+        return s.g[y][x] if 0 <= x < CW and 0 <= y < CH else '.'
+    def part(s, m, cf):
+        """m: {(x,y)} 마스크. 테두리는 외곽선, 안쪽은 cf(x,y)."""
+        for (x, y) in m:
+            edge = any((x + dx, y + dy) not in m for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1)))
+            c = 'o' if edge else cf(x, y)
+            if c: s.put(x, y, c)
+    def img(s):
+        im = Image.new('RGBA', (CW, CH))
+        for y in range(CH):
+            for x in range(CW):
+                c = s.g[y][x]
+                if c != '.': im.putpixel((x, y), tuple(int(PAL[c][i:i + 2], 16) for i in (1, 3, 5)) + (255,))
+        return im
+
+def spans(d): return {(x, y) for y, (a, b) in d.items() for x in range(a, b + 1)}
+def shift(m, dx, dy): return {(x + dx, y + dy) for x, y in m}
+def lerp(y, y0, y1, a, b): return round(a + (b - a) * (y - y0) / (y1 - y0))
+
+def seg_info(px, py, pts):
+    """폴리라인까지의 거리, 시작점부터의 길이 s, 진행방향 기준 좌우 오프셋 p"""
+    best = None; acc = 0
+    for (ax, ay), (bx, by) in zip(pts, pts[1:]):
+        dx, dy = bx - ax, by - ay; L = math.hypot(dx, dy) or 1e-6
+        t = max(0, min(1, ((px - ax) * dx + (py - ay) * dy) / (L * L)))
+        qx, qy = ax + dx * t, ay + dy * t
+        d = math.hypot(px - qx, py - qy)
+        p = ((px - ax) * dy - (py - ay) * dx) / L
+        if best is None or d < best[0] - 1e-9: best = (d, acc + t * L, p, L)
+        acc += L
+    return best[0], best[1], best[2], acc
+
+def tube(pts, r0, r1=None):
+    r1 = r0 if r1 is None else r1
+    xs = [p[0] for p in pts]; ys = [p[1] for p in pts]; R = max(r0, r1) + 1
+    m = {}
+    for y in range(int(min(ys) - R), int(max(ys) + R) + 1):
+        for x in range(int(min(xs) - R), int(max(xs) + R) + 1):
+            d, s_, p, tot = seg_info(x, y, pts)
+            r = r0 + (r1 - r0) * (s_ / tot if tot else 0)
+            if d <= r: m[(x, y)] = (s_, p, tot)
+    return m
+
+# ---------------- 부위 ----------------
+def draw_cape(cv, bx, by, sway, lift):
+    m = set()
+    bottom = 49 - lift
+    for y in range(29, bottom + 1):
+        k = (y - 29) / max(1, bottom - 29)
+        xl = round(6 - 6 * k + sway * k)
+        m |= {(x + bx, y + by) for x in range(xl, 16)}
+    cv.part(m, lambda x, y: 'L' if y - by < 36 else 'H' if y - by < 42 else 'h')
+
+def draw_backhair(cv, bx, by, sway, lift):
+    # 왼쪽 긴 머리, 오른쪽 머리. 아래로 갈수록 sway 만큼 밀림, lift 만큼 짧아짐
+    def build(rows, cols):
+        m = {}
+        for y, (a, b) in rows.items():
+            if y > max(rows) - lift: continue
+            d = round(sway * max(0, y - 32) / 13)
+            for x in range(a, b + 1): m[(x + d + bx, y + by)] = x - a
+        return m
+    lh = {y: (4, 11) for y in range(20, 42)}; lh.update({42: (4, 11), 43: (4, 10), 44: (4, 10), 45: (4, 9), 46: (5, 8), 47: (6, 7)})
+    rh = {y: (24, 28) for y in range(20, 37)}; rh.update({37: (25, 28), 38: (26, 27)})
+    for rows, pal in ((lh, 'TGGhHHhgG'), (rh, 'GhHGT')):
+        m = build(rows, pal)
+        cv.part(set(m), lambda x, y, m=m, pal=pal: pal[min(len(pal) - 1, m[(x, y)])])
+
+def draw_torso(cv, bx, by):
+    t = spans({**{y: (15, 21) for y in range(26, 30)}, 30: (13, 23), 31: (12, 24), 32: (12, 24), 33: (12, 23), 34: (13, 22)})
+    def tc(x, y):
+        x, y = x - bx, y - by
+        if x == 21 and y <= 31: return 'n'
+        if y == 33 and 14 <= x <= 22: return 'G'
+        if (x, y) in ((14, 30), (15, 30), (13, 31), (13, 32), (14, 31), (20, 32)): return 'd'
+        return 'k'
+    cv.part(shift(t, bx, by), tc)
+    s_ = spans({34: (13, 22), 35: (13, 22), 36: (13, 23), 37: (12, 23), 38: (12, 23), 39: (13, 22)})
+    def sc(x, y):
+        x, y = x - bx, y - by
+        if y == 38: return 'Y' if x == 21 else 'k'
+        if 20 <= x <= 21 and y in (35, 36): return 'h' if (x, y) == (21, 36) else 'k'
+        if (x, y) == (21, 37): return 'k'
+        if x <= 14: return 'v'
+        if y == 39: return 'w'
+        return 'W'
+    cv.part(shift(s_, bx, by), sc)
+
+def draw_leg(cv, hip, knee, foot, toe=0, strap=False):
+    """hip→knee→발목. foot=(fx,fy): 신발 윗줄 가운데."""
+    fx, fy = foot
+    pts = [hip, knee, (fx, fy - 1)]
+    m = tube(pts, 2.5)
+    shoe = spans({fy: (fx - 3, fx + 2 + toe), fy + 1: (fx - 3, fx + 3 + toe), fy + 2: (fx - 3, fx + 3 + toe)})
+    allm = set(m) | shoe
+    def cf(x, y):
+        if (x, y) in shoe and (x, y) not in m or y >= fy:
+            if y == fy: return 'v' if x <= fx - 2 + toe else 'W'
+            return 'T'
+        s_, p, tot = m[(x, y)]
+        if s_ <= 3.4:
+            if strap and abs(s_ - 2.6 - p * 0.5) < 0.6: return 'k'
+            return 'S' if p < -1.2 else 's'
+        if s_ <= 4.4: return 'Y'
+        if (abs(s_ - 5.2) < .5 and abs(abs(p) - 1) < .5) or (abs(s_ - 6.2) < .5 and abs(p) < .5): return 'o'
+        return 'v' if p < -1.2 else 'W'
+    cv.part(allm, cf)
+
+def draw_arm(cv, sh, ang, length=7.5, hand=True, ring=True):
+    a = math.radians(ang); ux, uy = math.cos(a), math.sin(a)
+    e = (sh[0] + ux * length, sh[1] + uy * length)
+    m = tube([sh, e], 1.6, 3.3)
+    def cf(x, y):
+        s_, p, tot = m[(x, y)]
+        f = s_ / tot
+        if ring and abs(s_ - 1.6) < .6 and p > -0.5: return 'h'
+        if f > .86: return 'v'
+        if f > .70: return 'h'
+        if abs(p) > 1.8: return 'w'
+        return 'W'
+    cv.part(set(m), cf)
+    hp = (e[0] + ux * 1.2, e[1] + uy * 1.2)
+    if hand:
+        hm = {(x, y) for y in range(int(hp[1]) - 2, int(hp[1]) + 3) for x in range(int(hp[0]) - 2, int(hp[0]) + 3)
+              if math.hypot(x - hp[0], y - hp[1]) <= 1.75}
+        cv.part(hm, lambda x, y: 's' if y <= hp[1] else 'S')
+    return hp
+
+def draw_axe(cv, hp, ang, flip=False):
+    a = math.radians(ang); u = (math.cos(a), math.sin(a)); v = (-u[1], u[0])
+    if flip: v = (-v[0], -v[1])
+    hx, hy = hp
+    # 자루
+    p0 = (hx - u[0] * 2.5, hy - u[1] * 2.5); p1 = (hx + u[0] * 14.5, hy + u[1] * 14.5)
+    hm = tube([p0, p1], 1.3)
+    cv.part(set(hm), lambda x, y: 'Y' if hm[(x, y)][0] > 15.5 else 'n')
+    # 머리: (uu,vv) 지역 좌표
+    C = 10.5
+    def vmax(uu): return 1.5 + 6.0 * math.sqrt(max(0.0, 1 - ((uu - C) / 4.6) ** 2))
+    m = {}
+    for y in range(int(hy - 22), int(hy + 23)):
+        for x in range(int(hx - 22), int(hx + 23)):
+            dx, dy = x - hx, y - hy
+            uu = dx * u[0] + dy * u[1]; vv = dx * v[0] + dy * v[1]
+            if C - 4.6 <= uu <= C + 4.6 and -1.8 <= vv <= vmax(uu): m[(x, y)] = (uu, vv, 0)
+            elif C - 1.8 <= uu <= C + 1.8 and -3.9 <= vv < -1.8: m[(x, y)] = (uu, vv, 1)
+    def cf(x, y):
+        uu, vv, back = m[(x, y)]
+        if back: return 'u'
+        if vv > vmax(uu) - 1.7: return 'q' if uu < C - 1.5 else 'r'
+        if math.hypot(uu - C, vv - 2.6) < .8: return 'h'
+        if math.hypot(uu - C, vv - 2.6) < 1.5: return 'G'
+        if vv < .4: return 'V'
+        return 'W' if uu < C else 'v'
+    cv.part(set(m), cf)
+
+def draw_smear(cv, c, a0, a1, r0=14, r1=23):
+    lo, hi = min(a0, a1), max(a0, a1)
+    for y in range(int(c[1] - r1 - 1), int(c[1] + r1 + 2)):
+        for x in range(int(c[0] - r1 - 1), int(c[0] + r1 + 2)):
+            d = math.hypot(x - c[0], y - c[1])
+            if not (r0 <= d <= r1): continue
+            an = math.degrees(math.atan2(y - c[1], x - c[0]))
+            for k in (-360, 0, 360):
+                if lo <= an + k <= hi:
+                    f = (an + k - a0) / (a1 - a0)        # 0=시작, 1=끝(도끼 쪽)
+                    w = (r1 - r0) * (0.25 + 0.75 * f)    # 끝으로 갈수록 두꺼움
+                    if d < r1 - w: break
+                    cv.put(x, y, 'W' if d > r1 - w * 0.55 else ('L' if f > .35 else 'H'))
+                    break
+
+EYES = (13, 22)      # 가까운 눈, 먼 눈 x
+MOUTH = 20
+def draw_head(cv, hx, hy, eyes='open'):
+    for y, row in enumerate(HEAD3):
+        for x, c in enumerate(row):
+            if c != '.': cv.put(x + hx, y + hy, c)
+    if eyes == 'closed':
+        for ex in EYES:
+            for y in range(22, 26):
+                for x in range(ex, ex + 3): cv.put(x + hx, y + hy, 's')
+            for x in range(ex, ex + 3): cv.put(x + hx, 24 + hy, 'o')
+            cv.put(ex + (0 if ex == EYES[0] else 2) + hx, 25 + hy, 'o')
+    if eyes == 'hurt':   # > <
+        for ex, sgn in ((EYES[0], 1), (EYES[1], -1)):
+            for y in range(21, 26):
+                for x in range(ex, ex + 3): cv.put(x + hx, y + hy, 's')
+            pts = [(0, 22), (1, 23), (2, 24), (1, 25), (0, 26)] if sgn > 0 else [(2, 22), (1, 23), (0, 24), (1, 25), (2, 26)]
+            for px, py in pts: cv.put(ex + px + hx, py - 1 + hy, 'o')
+        cv.put(MOUTH + hx, 26 + hy, 'm'); cv.put(MOUTH + hx, 27 + hy, 'm')
+    if eyes == 'fierce':  # 눈썹 내려서 힘준 눈
+        for ex in EYES:
+            for x in range(ex, ex + 3): cv.put(x + hx, 22 + hy, 'o')
+        cv.put(MOUTH - 1 + hx, 26 + hy, 'm'); cv.put(MOUTH + 1 + hx, 26 + hy, 'm')
+
+# ---------------- 포즈 ----------------
+def pose(**k):
+    P = dict(bx=0, by=0, hx=0, hy=0, hairS=0, hairL=0, capeS=0, capeL=0,
+             legB=((14, 39), (14, 43), (14, 48), 0), legF=((20, 39), (20, 43), (21, 48), 1),
+             armB=100, armF=70, axe=62, flip=False, axeOn=True, smear=None, eyes='open', fx=None,
+             axeHand='F', axeFront=False)
+    P.update(k); return P
+
+def render(P):
+    cv = Canvas(); bx, by = P['bx'], P['by']
+    draw_cape(cv, bx, by, P['capeS'], P['capeL'])
+    draw_backhair(cv, bx, by, P['hairS'], P['hairL'])
+    for leg, strap in ((P['legB'], False), (P['legF'], True)):
+        hip, knee, foot, toe = leg
+        draw_leg(cv, (hip[0] + bx, hip[1] + by), (knee[0] + bx * .5, knee[1] + by * .5), foot, toe, strap)
+    shB, shF = (14 + bx, 31 + by), (19 + bx, 31 + by)
+    draw_arm(cv, shB, P['armB'], ring=False)
+    draw_torso(cv, bx, by)
+    if P['smear']: draw_smear(cv, shF, *P['smear'])
+    a = math.radians(P['armF']); hp = (shF[0] + math.cos(a) * 8.7, shF[1] + math.sin(a) * 8.7)
+    if P['axeOn'] and not P['axeFront']: draw_axe(cv, hp, P['axe'], P['flip'])
+    if not P['axeFront']: draw_arm(cv, shF, P['armF'])
+    draw_head(cv, P['hx'] + bx, P['hy'] + by, P['eyes'])
+    if P['axeFront']:
+        if P['axeOn']: draw_axe(cv, hp, P['axe'], P['flip'])
+        draw_arm(cv, shF, P['armF'])
+    if P['fx']: P['fx'](cv)
+    return cv
+
+def leg(hip, foot, kneeFwd=1.0, toe=0):
+    hx, hy = hip; fx, fy = foot
+    mx, my = (hx + fx) / 2, (hy + fy - 1) / 2
+    L = math.hypot(fx - hx, fy - 1 - hy)
+    bend = max(0, (9 - L)) * 0.9 + kneeFwd     # 다리가 짧아질수록 무릎이 앞으로
+    return ((hx, hy), (mx + bend, my), (fx, fy), toe)
+
+HB, HF = (15, 39), (20, 39)
+def legs(b, f, by=0, kb=1.0, kf=1.0):
+    return dict(legB=leg((HB[0], HB[1] + by), b, kb, 2), legF=leg((HF[0], HF[1] + by), f, kf, 2))
+
+def dust(pts):
+    def fx(cv):
+        for x, y, c in pts: cv.put(x, y, c)
+    return fx
+
+ANIMS = {}
+# 대기: 확정된 손그림 프레임 사용
+IDLE = dict(armB=100, armF=62, axe=38)
+ANIMS['idle'] = [pose(**IDLE, **legs((14, 48), (22, 48))),
+                 pose(by=1, **IDLE, **legs((14, 48), (22, 48), 1)),
+                 pose(by=1, **IDLE, **legs((14, 48), (22, 48), 1)),
+                 pose(eyes='closed', **IDLE, **legs((14, 48), (22, 48)))]
+# 달리기 6프레임 (몸 1px 앞으로 기울임, 머리카락/망토 뒤로 날림)
+RUN = [  # (뒷발, 앞발, 몸 y, 뒷팔 각도, 앞팔 각도, 도끼 각도)
+    ((9, 47), (24, 48), 0, 60, 55, 22),
+    ((12, 48), (19, 46), 1, 80, 60, 26),
+    ((16, 46), (14, 48), 0, 110, 65, 30),
+    ((23, 48), (10, 47), 0, 130, 65, 30),
+    ((19, 46), (13, 48), 1, 110, 60, 26),
+    ((14, 48), (17, 46), 0, 80, 55, 22),
+]
+ANIMS['run'] = [pose(bx=1, by=by - 1 if i % 3 == 2 else by, hairS=-3, capeS=-4, armB=ab, armF=af, axe=ax,
+                     **legs(b, f, by)) for i, (b, f, by, ab, af, ax) in enumerate(RUN)]
+# 점프(상승) / 낙하
+ANIMS['jump'] = [pose(by=-1, hairS=-1, hairL=-1, capeS=-2, armB=140, armF=40, axe=20, **legs((12, 45), (21, 44), -1, 2, 2))]
+ANIMS['fall'] = [pose(hairS=-1, hairL=4, capeS=-3, capeL=5, armB=-150, armF=-20, axe=-40, **legs((12, 48), (20, 47), 0, .5, .5))]
+# 1타: 위에서 앞아래로 내려찍기 (예비 → 휘두름 → 끝 → 회수)
+A1 = [(172, -1, 0, None), (25, 1, 1, (-188, 25)), (55, 1, 1, (25, 55)), (45, 0, 0, None)]
+ANIMS['attack1'] = [pose(bx=b, hx=0, armF=a, axe=a, axeFront=False, smear=sm, eyes='fierce' if i in (1, 2) else 'open',
+                         armB=140 if i == 0 else 60, hairS=-2 if i else 1, capeS=-3 if i else 0,
+                         **legs((11, 48), (23 + st, 48), 0)) for i, (a, b, st, sm) in enumerate(A1)]
+# 2타: 아래에서 위로 올려베기
+A2 = [(55, 1, 1, None), (-40, 0, 1, (55, -40)), (-58, 0, 0, (-40, -58)), (-20, 0, 0, None)]
+ANIMS['attack2'] = [pose(bx=b, armF=a, axe=a, flip=True, axeFront=(i in (1, 2, 3)), smear=sm, eyes='fierce' if i in (1, 2) else 'open',
+                         armB=60 if i == 0 else 130, hairS=-2, capeS=-3,
+                         **legs((11, 48), (23 + st, 48), 1 if i == 0 else 0)) for i, (a, b, st, sm) in enumerate(A2)]
+# 던지기: 예비 → 놓음 → 빈손
+ANIMS['throw'] = [pose(bx=-1, armF=172, axe=172, armB=60, **legs((11, 48), (22, 48))),
+                  pose(bx=1, armF=-10, axe=-10, armB=140, axeOn=False, eyes='fierce', hairS=-2, capeS=-3, **legs((11, 48), (24, 48))),
+                  pose(bx=1, armF=5, armB=130, axeOn=False, hairS=-1, capeS=-2, **legs((11, 48), (23, 48)))]
+# 끌려가기(도끼 걸고 당겨짐): 팔 앞으로 쭉, 다리 뒤로
+ANIMS['pull'] = [pose(bx=1, armF=-15, armB=160, axeOn=False, hairS=-5, hairL=2, capeS=-6, capeL=3, eyes='fierce',
+                      **legs((9, 46), (15, 47), 0, 1, 1))]
+# 내려찍기: 공중 예비 → 낙하 → 착지 충격
+ANIMS['slam'] = [pose(by=-1, armF=-60, axe=-60, axeFront=True, flip=True, armB=-120, hairL=-1, **legs((12, 45), (21, 44), -1, 2, 2)),
+                 pose(armF=85, axe=85, armB=60, hairL=5, capeL=6, eyes='fierce', **legs((12, 45), (21, 44), 0, 2, 2)),
+                 pose(by=2, hy=0, armF=60, axe=40, armB=110, eyes='fierce', hairS=0,
+                      fx=dust([(x, 50 - (abs(x - 40) % 3 == 0), 'v') for x in range(30, 48)] + [(29, 48, 'w'), (49, 48, 'w'), (27, 46, 'W'), (51, 46, 'W')]),
+                      **legs((10, 48), (24, 48), 2, 1.5, 1.5))]
+# 피격
+ANIMS['hurt'] = [pose(bx=-1, hx=-1, armF=125, axe=125, armB=-160, eyes='hurt', hairS=2, capeS=2, **legs((12, 48), (19, 47)))]
+
+FPS = {'idle': 6, 'run': 12, 'jump': 1, 'fall': 1, 'attack1': 14, 'attack2': 14, 'throw': 12, 'pull': 1, 'slam': 10, 'hurt': 1}
+
+if __name__ == '__main__':
+    frames = {}
+    for name, poses in ANIMS.items():
+        frames[name] = [render(p).img() for p in poses]
+    cols = max(len(v) for v in frames.values())
+    sheet = Image.new('RGBA', (CW * cols, CH * len(frames)))
+    meta = {'cell': [CW, CH], 'foot': list(FOOT), 'anims': {}}
+    for r, (name, fr) in enumerate(frames.items()):
+        for c, im in enumerate(fr): sheet.paste(im, (c * CW, r * CH))
+        meta['anims'][name] = {'row': r, 'frames': len(fr), 'fps': FPS[name]}
+    sheet.save('sheet.png')
+    json.dump(meta, open('sheet.json', 'w'), ensure_ascii=False, indent=1)
+    k = 4
+    pv = Image.new('RGB', (CW * cols * k, CH * len(frames) * k), (205, 228, 232))
+    b = sheet.resize((sheet.width * k, sheet.height * k), 0); pv.paste(b, (0, 0), b)
+    pv.save('sheet_preview.png'); print(sheet.size, {k_: len(v) for k_, v in frames.items()})
