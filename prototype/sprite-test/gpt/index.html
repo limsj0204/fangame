@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>양도끼 스프라이트 · GPT 이미지 시안</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+  :root { --teal: #2a8f8c; --ink: #1e2b31; --bg: #eef6f6; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font-family: Galmuri11, monospace; }
+  header { padding: 28px 32px 6px; }
+  h1 { margin: 0 0 6px; font-size: 22px; } h1 span { color: var(--teal); }
+  p.sub { margin: 0; font-family: Galmuri9, monospace; font-size: 13px; color: #4a6168; line-height: 1.7; max-width: 900px; }
+  .bar { display: flex; gap: 8px; padding: 14px 32px; flex-wrap: wrap; }
+  .bar button { font: inherit; font-size: 13px; padding: 7px 14px; border: 2px solid var(--teal); background: #fff; color: var(--teal); cursor: pointer;
+    clip-path: polygon(8px 0, 100% 0, 100% calc(100% - 8px), calc(100% - 8px) 100%, 0 100%, 0 8px); }
+  .bar button.on { background: var(--teal); color: #fff; }
+  .grid { display: grid; grid-template-columns: repeat(3, minmax(260px, 1fr)); gap: 18px; padding: 4px 32px 18px; }
+  .card { background: #fff; border: 2px solid var(--teal); padding: 14px 16px 16px;
+    clip-path: polygon(14px 0, 100% 0, 100% calc(100% - 14px), calc(100% - 14px) 100%, 0 100%, 0 14px); }
+  .card h2 { margin: 0; font-size: 16px; }
+  .note { font-family: Galmuri9, monospace; font-size: 12px; color: #5a7076; margin: 6px 0 10px; line-height: 1.6; min-height: 58px; }
+  .stage { background: linear-gradient(#20303a, #2b4450); height: 260px; position: relative; overflow: hidden; }
+  .stage::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 18px; background: #16232a; border-top: 2px solid #3d6470; }
+  .stage canvas { position: absolute; left: 0; top: 0; z-index: 1; }
+  .stage.grey { background: #cdcdcd; } .stage.grey::after { display: none; }
+  canvas { image-rendering: pixelated; }
+  section { margin: 0 32px 18px; }
+  section img { width: 100%; display: block; background: #ccc; }
+  .two { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; }
+  ul { font-family: Galmuri9, monospace; font-size: 13px; line-height: 1.8; margin: 8px 0 0; padding-left: 20px; color: #3d5359; }
+  @media (max-width: 900px) { .grid, .two { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header>
+  <h1>양도끼 스프라이트 <span>· GPT 이미지 모델 시안</span></h1>
+  <p class="sub">gpt-image-2에 모델시트를 참고 이미지로 주고 스프라이트 시트(대기 4 · 달리기 6 · 점프 3 · 2연타 5프레임)와 큰 단일 스프라이트를 요청했어요.
+  아래 애니메이션은 시트를 프레임별로 잘라 이어 붙인 거예요. 가운데는 그걸 기계적으로 4px 격자에 맞춘 버전, 오른쪽은 제가 직접 찍은 M 크기 시안이에요.</p>
+</header>
+<div class="bar" id="bar">
+  <button data-a="all" class="on">전체 순환</button><button data-a="idle">대기</button><button data-a="run">달리기</button><button data-a="jump">점프</button><button data-a="attack">2연타</button>
+</div>
+<div class="grid">
+  <div class="card"><h2>GPT 원본</h2><div class="note">그림 자체는 예쁘고 캐릭터 특징도 잘 잡았어요. 다만 경계가 흐린 "도트풍 그림"이라 픽셀 크기가 일정하지 않고, 프레임마다 위치·크기·도끼 쥔 모양이 조금씩 달라서 이어 붙이면 흔들려요.</div><div class="stage grey"><canvas id="c0"></canvas></div></div>
+  <div class="card"><h2>GPT → 4px 격자 변환</h2><div class="note">원본을 진짜 도트(캐릭터 약 30×48px)로 줄인 것. 색이 섞인 경계 때문에 외곽선과 얼굴이 뭉개져요. 게임에 쓰려면 사람이 한 픽셀씩 다시 정리해야 해요.</div><div class="stage"><canvas id="c1"></canvas></div></div>
+  <div class="card"><h2>내 시안 (M)</h2><div class="note">도형으로 찍어서 프레임끼리 완벽히 맞고 바로 게임에 넣을 수 있어요. 대신 디테일과 귀여움은 GPT 쪽이 확실히 위예요.</div><div class="stage"><canvas id="c2"></canvas></div></div>
+</div>
+<section class="two">
+  <div class="card"><h2>GPT 스프라이트 시트 원본</h2><div class="note" style="min-height:0">1536×1024. 시트 하나 만드는 데 약 1분.</div><img src="sheet.png" alt="GPT가 만든 스프라이트 시트"></div>
+  <div class="card"><h2>단일 스프라이트 (큰 크기)</h2><div class="note" style="min-height:0">옷 디테일(망토 다이아 무늬, 허벅지 스트랩, 시계)까지 잘 들어감.</div><img src="hero.png" alt="GPT가 만든 단일 스프라이트" style="background:#e6e6e6"></div>
+</section>
+<section>
+  <div class="card"><h2>정리</h2>
+  <ul>
+    <li>GPT는 <b>컨셉/키 아트</b>로는 아주 좋아요. 양도끼다운 느낌이 확실히 살아요.</li>
+    <li>그대로 게임 스프라이트로 쓰기는 어려워요. 픽셀 격자가 없고, 프레임 간 일관성이 없어서 애니메이션이 흔들려요.</li>
+    <li>현실적인 조합: GPT 그림을 <b>디자인 기준(얼굴·비율·색)</b>으로 삼고, 실제 프레임은 고정 격자에서 찍기(제 방식 또는 사람 손). GPT 결과를 밑그림 삼아 손으로 정리하는 것도 방법이에요.</li>
+  </ul></div>
+</section>
+<script>
+'use strict';
+const META = [{"r": [153, 50, 115, 190], "cx": 59.0, "s": [0, 0, 29, 48]}, {"r": [338, 50, 108, 190], "cx": 50.0, "s": [29, 0, 28, 48]}, {"r": [499, 50, 108, 190], "cx": 51.0, "s": [57, 0, 28, 48]}, {"r": [666, 50, 108, 190], "cx": 41.5, "s": [85, 0, 28, 48]}, {"r": [83, 275, 182, 183], "cx": 139.0, "s": [113, 0, 46, 46]}, {"r": [334, 275, 184, 183], "cx": 141.0, "s": [159, 0, 47, 46]}, {"r": [583, 275, 169, 183], "cx": 127.5, "s": [206, 0, 43, 46]}, {"r": [837, 275, 166, 183], "cx": 90.5, "s": [249, 0, 42, 46]}, {"r": [1043, 275, 175, 183], "cx": 133.0, "s": [291, 0, 44, 46]}, {"r": [1266, 275, 163, 183], "cx": 94.5, "s": [335, 0, 41, 46]}, {"r": [89, 505, 194, 186], "cx": 150.5, "s": [376, 0, 49, 47]}, {"r": [374, 505, 189, 186], "cx": 144.0, "s": [425, 0, 48, 47]}, {"r": [622, 505, 156, 186], "cx": 111.0, "s": [473, 0, 40, 47]}, {"r": [102, 721, 165, 214], "cx": 79.5, "s": [513, 0, 42, 54]}, {"r": [320, 721, 236, 214], "cx": 141.0, "s": [555, 0, 60, 54]}, {"r": [625, 721, 270, 214], "cx": 177.0, "s": [615, 0, 68, 54]}, {"r": [971, 721, 157, 214], "cx": 114.0, "s": [683, 0, 40, 54]}, {"r": [1225, 721, 125, 214], "cx": 72.5, "s": [723, 0, 32, 54]}];
+const GROUPS = {idle: [0, 4], run: [4, 10], jump: [10, 13], attack: [13, 18]};
+const DUR = {idle: 12, run: 6, jump: 14, attack: 6};
+const ORDER = ['idle', 'run', 'jump', 'attack'];
+const sheet = new Image(), snap = new Image(), mine = new Image();
+sheet.src = 'sheet.png'; snap.src = 'snapped.png';
+let mode = 'all';
+function seq() {
+  const out = [];
+  for (const a of (mode === 'all' ? ORDER : [mode])) {
+    const reps = mode === 'all' ? ({idle: 2, run: 3, jump: 1, attack: 1})[a] : 1;
+    for (let r = 0; r < reps; r++) for (let i = GROUPS[a][0]; i < GROUPS[a][1]; i++) out.push({a, i, mi: i - GROUPS[a][0], dur: DUR[a]});
+  }
+  return out;
+}
+const cvs = [0, 1, 2].map(i => { const c = document.getElementById('c' + i); return {c, x: c.getContext('2d')}; });
+function fit() { for (const v of cvs) { const r = v.c.parentElement.getBoundingClientRect(); v.c.width = r.width; v.c.height = r.height; v.x.imageSmoothingEnabled = false; } }
+addEventListener('resize', fit); fit();
+// 내 시안 M 프레임 (sprite-test/index.html의 렌더러를 그대로 불러옴)
+const myFrames = {};
+fetch('mine.html').then(r => r.ok ? r : fetch('../index.html')).then(r => r.text()).then(t => {
+  const js = t.split('<script>')[1].split('</' + 'script>')[0];
+  const end = js.indexOf('// ───── 크기 ─────');
+  const f = new Function(js.slice(0, end) + '; return {A, render};')();
+  for (const a of ORDER) myFrames[a] = f.A[a].map(fr => f.render(fr.p, 2 / 3, true));
+}).catch(() => {});
+let S_ = seq(), si = 0, left = S_[0].dur;
+function loop() {
+  if (--left <= 0) { si = (si + 1) % S_.length; left = S_[si].dur; }
+  const f = S_[si], m = META[f.i];
+  for (const v of cvs) v.x.clearRect(0, 0, v.c.width, v.c.height);
+  const W = cvs[0].c.width, floor = cvs[0].c.height - 18;
+  // 원본: 실제 높이 190px → 화면 220px
+  if (sheet.complete) { const z = 220 / 190, [x, y, w, h] = m.r; cvs[0].x.imageSmoothingEnabled = true; cvs[0].x.drawImage(sheet, x, y, w, h, W / 2 - m.cx * z, floor - h * z + 10, w * z, h * z); }
+  if (snap.complete) { const z = 4.6, [x, y, w, h] = m.s; cvs[1].x.drawImage(snap, x, y, w, h, Math.round(W / 2 - m.cx / 4 * z), floor - Math.round(h * z) + 4, Math.round(w * z), Math.round(h * z)); }
+  const my = myFrames[f.a] && myFrames[f.a][f.mi];
+  if (my) { const z = 6; cvs[2].x.drawImage(my, Math.round(W / 2 - 16 * z), floor - Math.round(34 * z) + 6, my.width * z, my.height * z); }
+  requestAnimationFrame(loop);
+}
+document.getElementById('bar').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  document.querySelectorAll('#bar button').forEach(x => x.classList.toggle('on', x === b));
+  mode = b.dataset.a; S_ = seq(); si = 0; left = S_[0].dur;
+});
+loop();
+</script>
+</body>
+</html>
