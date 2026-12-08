@@ -63,7 +63,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
   <h1>도끼 테스트 룸</h1>
   <p class="sub">우주함장 팬게임 · 조작감 프로토타입 #3 · 양도끼 스프라이트 적용 · 키보드·마우스 또는 터치</p>
   <div class="stage">
-  <div class="screen" id="screen"><canvas id="cv" width="384" height="224" tabindex="0" aria-label="게임 화면"></canvas></div>
+  <div class="screen" id="screen"><canvas id="cv" width="1152" height="672" tabindex="0" aria-label="게임 화면"></canvas></div>
   <div class="pad" id="pad">
     <div class="grp dir">
       <button class="up" data-k="KeyW" aria-label="위">▲</button>
@@ -118,6 +118,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
 {
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
+const RES = 3;   // 캔버스 실제 해상도 = 화면 좌표 × 3 (스프라이트 1픽셀 = 캔버스 2픽셀)
 const VW = 384, VH = 224, T = 8, RW = 24, RH = 14, COLS = RW * 3, ROWS = RH * 2;
 const F9 = '10px Galmuri9, monospace', F7 = '8px Galmuri7, monospace';
 
@@ -225,7 +226,7 @@ function spr(a, pal, x, y, flip, over) {
     ctx.fillRect(Math.round(x) + i, Math.round(y) + j, 1, 1);
   }
 }
-// 양도끼 스프라이트 시트 (prototype/sprite-test/v9/rig.py 에서 뽑음)
+// 양도끼 스프라이트 시트 (prototype/sprite-test/v10/rig.py 에서 뽑음)
 const SHEET_META = __META__;
 const sheetImg = new Image(); sheetImg.src = '__SHEET__';
 const axeSpr = new Image(); axeSpr.src = '__AXE__';
@@ -234,21 +235,48 @@ sheetImg.onload = () => {
   sheetTint.width = sheetImg.width; sheetTint.height = sheetImg.height;
   const c = sheetTint.getContext('2d'); c.drawImage(sheetImg, 0, 0);
   c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(191,224,255,.75)'; c.fillRect(0, 0, sheetTint.width, sheetTint.height);
+  measureBody();
 };
 const [CW, CH] = SHEET_META.cell, [FX, FY] = SHEET_META.foot;   // 칸 크기, 발 기준점(칸 안 픽셀)
-const SP = .5;   // 스프라이트 1픽셀 = 월드 0.5픽셀 (화면 2배율에서 1:1)
+const SP = 1 / 3;   // 스프라이트 1픽셀 = 월드 1/3픽셀 (월드 1픽셀 = 캔버스 6픽셀, 스프라이트 1픽셀 = 캔버스 2픽셀)
+const snap = v => Math.round(v * 6) / 6;
+// 몸통 동작(대기·달리기·점프·낙하·착지)의 좌우 끝(발 기준, 스프라이트 픽셀). 벽에 붙었을 때 그림이 벽을 파고들지 않게 밀어내는 데 씀.
+const BODY = {hand: {l: 0, r: 0}, empty: {l: 0, r: 0}};
+function measureBody() {
+  const c = document.createElement('canvas'); c.width = sheetImg.width; c.height = sheetImg.height;
+  const g = c.getContext('2d'); g.drawImage(sheetImg, 0, 0);
+  const px = g.getImageData(0, 0, c.width, c.height).data;
+  for (const [k, suf] of [['hand', ''], ['empty', '_e']]) for (const n of ['idle', 'run', 'jump', 'fall', 'land']) {
+    const a = SHEET_META.anims[n + suf]; if (!a) continue;
+    for (let f = 0; f < a.frames; f++) for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++)
+      if (px[((a.row * CH + y) * c.width + f * CW + x) * 4 + 3]) { BODY[k].l = Math.max(BODY[k].l, FX - x); BODY[k].r = Math.max(BODY[k].r, x + 1 - FX); }
+  }
+}
+// 그림 좌우 끝이 벽 타일에 들어가면 그만큼 반대로 밀어낸 x (최대 4)
+function wallNudge(cx) {
+  const b = BODY[axe.st === 'hand' ? 'hand' : 'empty'];
+  const reachR = (P.face > 0 ? b.r : b.l) * SP, reachL = (P.face > 0 ? b.l : b.r) * SP;
+  let push = 0;
+  for (let y = P.y - 1; y < P.y + P.h; y += 3) {
+    for (let tx = Math.floor((P.x + P.w) / T); tx <= Math.floor((cx + reachR) / T); tx++)
+      if (isSolid(tile(tx, Math.floor(y / T)))) { push = Math.min(push, Math.max(-4, tx * T - (cx + reachR))); break; }
+    for (let tx = Math.floor((P.x - .01) / T); tx >= Math.floor((cx - reachL) / T); tx--)
+      if (isSolid(tile(tx, Math.floor(y / T)))) { push = Math.max(push, Math.min(4, (tx + 1) * T - (cx - reachL))); break; }
+  }
+  return cx + push;
+}
 function drawChar(anim, f, cx, by, face, tint) {
   const a = SHEET_META.anims[anim]; if (!a || !sheetImg.complete) return;
   f = Math.min(f, a.frames - 1);
   ctx.save();
-  ctx.translate(Math.round(cx * 2) / 2, Math.round(by * 2) / 2); ctx.scale(face * SP, SP);
+  ctx.translate(snap(cx), snap(by)); ctx.scale(face * SP, SP);
   ctx.drawImage(tint && sheetTint.width ? sheetTint : sheetImg, f * CW, a.row * CH, CW, CH, -FX, -FY - 1, CW, CH);
   ctx.restore();
 }
 function drawFlyingAxe(x, y, ang) {
   if (!axeSpr.complete) return;
   const [gx, gy] = SHEET_META.axe.grip;
-  ctx.save(); ctx.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2); ctx.rotate(ang); ctx.scale(SP, SP);
+  ctx.save(); ctx.translate(snap(x), snap(y)); ctx.rotate(ang); ctx.scale(SP, SP);
   ctx.drawImage(axeSpr, -gx - 9, -gy); ctx.restore();
 }
 const axeImg = document.createElement('canvas');
@@ -296,7 +324,7 @@ const mouse = {sx: VW / 2, sy: VH / 2, seen: false};
 const mouseWorld = () => ({x: cam.x + mouse.sx / Z, y: cam.y + mouse.sy / Z});
 
 function reset() {
-  P = {x: 3 * T, y: (RH + 13) * T - 16, w: 8, h: 16, thrT: 0, runD: 0, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, jbuf: 0,
+  P = {x: 3 * T, y: (RH + 13) * T - 16, w: 10, h: 16, thrT: 0, runD: 0, landT: 0, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, jbuf: 0,
        hp: 5, inv: 0, safe: 0, slamCd: 0, dead: 0, atk: null, again: false, slam: false, slamRec: 0, pull: null, airAtk: 0};
   axe = {st: 'hand', x: 0, y: 0, vx: 0, vy: 0, spin: 0, dist: 0, ang: 0, tgt: null, ox: 0, oy: 0, hitSet: new Set()};
   enemies = []; ebul = []; parts = []; nums = [];
@@ -380,7 +408,7 @@ function hurt(sx) {
 }
 
 // ---------- 도끼 ----------
-const hand = () => ({x: P.x + P.w / 2 + P.face * 5, y: P.y + P.h - 7});
+const hand = () => ({x: P.x + P.w / 2 + P.face * 3.5, y: P.y + P.h - 5});
 function throwAxe() {
   const mw = mouseWorld();
   const aimPad = !mouse.seen || touchThrow === 'pad';
@@ -459,6 +487,7 @@ function updatePlayer() {
   const ix = (Rt ? 1 : 0) - (L ? 1 : 0);
   if (P.inv) P.inv--;
   if (P.thrT) P.thrT--;
+  if (P.landT) P.landT--;
   if (P.ground) P.runD += Math.abs(P.vx);
   if (P.safe) P.safe--;
   if (P.slamCd) P.slamCd--;
@@ -550,7 +579,7 @@ function updatePlayer() {
   }
   const dropping = down && P.jbuf && P.ground && standingOnPlatform();
   if (dropping) { P.jbuf = 0; P.y += 2; }
-  const wasGround = P.ground;
+  const wasGround = P.ground, vyIn = P.vy;
   const r = move(P, dropping);
   if (r.hx) P.vx = 0;
   if (r.hy) P.vy = 0;
@@ -562,13 +591,13 @@ function updatePlayer() {
     burst(P.x + P.w / 2, P.y + P.h, 16, ['#9aa8ad', '#ffd34d', '#e8eef0'], 2.4, .12);
     const sw = {x: P.x - 26, y: P.y - 6, w: 58, h: 18};
     for (const e of enemies) if (e.hp > 0 && overlaps(sw, e)) damage(e, 2, Math.sign(e.x - P.x || 1) * 2.2, -3.2, true);
-  } else if (P.ground && !wasGround && !P.slam) burst(P.x + P.w / 2, P.y + P.h, 3, ['#6b7c84'], .6);
+  } else if (P.ground && !wasGround && !P.slam) { burst(P.x + P.w / 2, P.y + P.h, 3, ['#6b7c84'], .6); if (vyIn > 1.2) P.landT = 8; }
 }
 function standingOnPlatform() {
   const ty = Math.floor((P.y + P.h + 1) / T);
   return tile(Math.floor((P.x + 1) / T), ty) === '-' && !isSolid(tile(Math.floor((P.x + P.w - 1) / T), ty));
 }
-function swingBox() { return {x: P.face > 0 ? P.x + 3 : P.x + P.w - 3 - 30, y: P.y - 14, w: 30, h: 30}; }
+function swingBox() { return {x: P.face > 0 ? P.x + P.w / 2 - 2 : P.x + P.w / 2 + 2 - 26, y: P.y - 10, w: 26, h: 28}; }
 function startAtk(stage) { P.atk = {stage, t: 0, hits: new Set()}; }
 
 // ---------- 적 ----------
@@ -670,15 +699,17 @@ function playerAnim() {
   if (P.slamRec) return ['slam', 2];
   if (P.atk) {
     const t = P.atk.t;
-    if (P.atk.stage === 1) return ['attack1', t < ACT0 ? 0 : t <= ACT0 + 2 ? 1 : t <= ACT1 ? 2 : 3];
-    return ['attack2', t < ACT0 ? 0 : t <= ACT0 + 2 ? 1 : t <= 13 ? 2 : 3];
+    if (P.atk.stage === 1) return ['attack1', t < ACT0 ? 0 : t <= ACT0 + 1 ? 1 : t <= ACT1 ? 2 : 3];
+    return ['attack2', t < ACT0 ? 0 : t <= ACT0 + 1 ? 1 : t <= ACT1 ? 2 : t <= 15 ? 3 : 4];
   }
   if (P.thrT) return ['throw', P.thrT > 5 ? 1 : 2];
-  if (!P.ground) return [(P.vy < 0 ? 'jump' : 'fall') + e, 0];
+  if (!P.ground) return P.vy < 0 ? ['jump' + e, P.vy < -1.8 ? 0 : 1] : ['fall' + e, P.vy < 1.5 ? 0 : 1];
+  if (P.landT && (Math.abs(P.vx) < .3 || P.landT > 5)) return ['land' + e, P.landT > 4 ? 0 : 1];
   if (Math.abs(P.vx) > .3) return ['run' + e, Math.floor(P.runD / 5) % 6];
   return ['idle' + e, IDLE_SEQ[Math.floor(frame / 10) % IDLE_SEQ.length]];
 }
 function draw() {
+  ctx.setTransform(RES, 0, 0, RES, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.save();
   if (shake > .3) ctx.translate(Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake));
   ctx.fillStyle = '#12181c'; ctx.fillRect(-8, -8, VW + 16, VH + 16);
@@ -730,7 +761,7 @@ function draw() {
   }
   // 플레이어
   if (!P.dead && !(P.inv && P.inv < 44 && frame % 4 < 2)) {
-    const [an, fr] = playerAnim(), cx = P.x + P.w / 2, by = P.y + P.h, glow = P.pull || (P.safe && frame % 6 < 3);
+    const [an, fr] = playerAnim(), cx = wallNudge(P.x + P.w / 2), by = P.y + P.h, glow = P.pull || (P.safe && frame % 6 < 3);
     if (P.pull) { ctx.globalAlpha = .3; drawChar(an, fr, cx - P.vx * 2, by - P.vy * 2, P.face, true); ctx.globalAlpha = 1; }
     drawChar(an, fr, cx, by, P.face, glow);
   }

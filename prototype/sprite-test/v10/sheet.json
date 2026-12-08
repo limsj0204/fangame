@@ -1,0 +1,102 @@
+{
+ "cell": [
+  72,
+  70
+ ],
+ "foot": [
+  39,
+  62
+ ],
+ "anims": {
+  "idle": {
+   "row": 0,
+   "frames": 4,
+   "fps": 6
+  },
+  "run": {
+   "row": 1,
+   "frames": 6,
+   "fps": 12
+  },
+  "jump": {
+   "row": 2,
+   "frames": 2,
+   "fps": 6
+  },
+  "fall": {
+   "row": 3,
+   "frames": 2,
+   "fps": 6
+  },
+  "land": {
+   "row": 4,
+   "frames": 2,
+   "fps": 12
+  },
+  "attack1": {
+   "row": 5,
+   "frames": 5,
+   "fps": 14
+  },
+  "attack2": {
+   "row": 6,
+   "frames": 5,
+   "fps": 14
+  },
+  "throw": {
+   "row": 7,
+   "frames": 3,
+   "fps": 12
+  },
+  "pull": {
+   "row": 8,
+   "frames": 1,
+   "fps": 1
+  },
+  "slam": {
+   "row": 9,
+   "frames": 3,
+   "fps": 10
+  },
+  "hurt": {
+   "row": 10,
+   "frames": 1,
+   "fps": 1
+  },
+  "idle_e": {
+   "row": 11,
+   "frames": 4,
+   "fps": 6
+  },
+  "run_e": {
+   "row": 12,
+   "frames": 6,
+   "fps": 12
+  },
+  "jump_e": {
+   "row": 13,
+   "frames": 2,
+   "fps": 6
+  },
+  "fall_e": {
+   "row": 14,
+   "frames": 2,
+   "fps": 6
+  },
+  "land_e": {
+   "row": 15,
+   "frames": 2,
+   "fps": 12
+  }
+ },
+ "axe": {
+  "size": [
+   19,
+   11
+  ],
+  "grip": [
+   3,
+   7
+  ]
+ }
+}
