@@ -55,48 +55,72 @@ lh={y:(4,10) for y in range(20,44)}; lh.update({44:(4,9),45:(4,8),46:(5,7)})
 part(lh,lambda x,y:'TGhHhgG'[min(6,x-4)])
 rh={y:(24,30) for y in range(20,41)}; rh.update({41:(25,30),42:(26,29),43:(27,28)})
 part(rh,lambda x,y:'GghHhGT'[min(6,x-24)])
-# 상의(검정)
-part({**{y:(13,21) for y in range(26,30)},30:(11,23),31:(11,23),32:(11,23),33:(12,22),34:(12,22),35:(13,21),36:(13,21)},
-     lambda x,y: 'n' if x==17 and y<34 else ('d' if x==13 or (y==30 and x<16) else 'k'))
-# 바디슈트(흰)
-part({35:(13,21),36:(13,21),37:(12,22),38:(12,22),39:(12,22),40:(12,22)},
-     lambda x,y: 'k' if 16<=x<=18 and y<=37 else ('Y' if (x,y)==(17,38) else ('v' if x==13 or y==39 else 'W')))
-# 다리 (뒷다리 왼쪽, 앞다리 오른쪽) : 허벅지 살 → 끈 → 금색 밴드 → 흰 부츠 → 신발
-def leg(x0,x1,toe):
-    sp={y:(x0,x1) for y in range(39,48)}; sp.update({48:(x0-1+toe,x1+toe),49:(x0-1+toe,x1+toe),50:(x0-1+toe,x1+toe)})
+# 상의(검정 하이넥 크롭탑): 지퍼, 왼쪽 위 하이라이트, 가슴 아래 민트 트림
+part({**{y:(13,21) for y in range(26,30)},30:(11,23),31:(11,23),32:(11,23),33:(12,22),34:(13,21)},
+     lambda x,y: 'n' if x==17 and y<=31 else
+                 ('G' if y==33 and 14<=x<=20 else
+                 ('d' if (x,y) in ((13,30),(14,30),(12,31),(13,31),(12,32),(15,32),(19,32)) else 'k')))
+# 바디슈트(흰): 가운데 검정 패널 + 민트 보석, 벨트 + 금 버클, 옆구리 그림자
+def suit(x,y):
+    if y==38: return 'Y' if x==17 else 'k'
+    if 16<=x<=18 and y in (35,36): return 'h' if (x,y)==(17,36) else 'k'
+    if (x,y)==(17,37): return 'k'
+    if x==13 or (x==21 and y<38): return 'v'
+    if y==39: return 'w'
+    return 'W'
+part({34:(13,21),35:(13,21),36:(13,21),37:(12,22),38:(12,22),39:(13,21)},suit)
+# 다리: 허벅지 → 검정 밴드 → 금 밴드 → 흰 부츠(무릎 리본) → 굽 있는 신발(민트 밑창)
+def leg(x0,x1,toe,strap=False):
+    sp={y:(x0,x1) for y in range(39,48)}
+    sp.update({48:(x0-1+toe,x1+toe),49:(x0-1+toe,x1+1+toe),50:(x0-1+toe,x1+1+toe)})
     cx=(x0+x1)//2
     def cf(x,y):
-        if y<=41: return 's' if x>x0+1 else 'S'
-        if y==42: return 'k'
+        if y<=42:
+            if strap and (x,y) in ((x0+2,42),(x0+3,41)): return 'k'
+            return 'S' if x==x0+1 else 's'
         if y==43: return 'Y'
-        if y==44 and x==cx: return 'k'
-        if y>=49: return 'T'
+        if (y==44 and x in (cx-1,cx+1)) or (y==45 and x==cx): return 'o'
+        if y==48: return 'v' if x<=x0+toe else 'W'
+        if y==49: return 'T'
         return 'v' if x==x0+1 else 'W'
     part(sp,cf)
-leg(12,16,0); leg(18,22,1)
-# 소매 (왼팔 = 뒤)
-part({29:(10,12),30:(9,12),31:(8,12),32:(8,12),33:(7,12),34:(7,12),35:(6,12),36:(6,12),37:(6,12),38:(6,12),39:(7,11)},
-     lambda x,y:'h' if y==37 else ('v' if x==7 or y==38 or (x==10 and 32<=y<=36) else 'W'))
-part({39:(8,11),40:(8,11),41:(9,11)},lambda x,y:'s')
-# 도끼 자루 + 머리
-AX={40:(30,33),41:(30,35),42:(30,36),43:(30,37),44:(30,37),45:(30,37),46:(30,36),47:(30,35),48:(30,33)}
+leg(12,16,0); leg(18,22,1,strap=True)
+# 왼소매(뒤): 아래로 퍼지는 종 모양, 접힘선, 민트 줄 커프스, 어깨 민트 고리
+def sleeve_l(x,y):
+    if (x,y) in ((10,31),(11,31)): return 'h'
+    if (x,y)==(11,32): return 'G'
+    if y==37: return 'h'
+    if y==38: return 'v'
+    if x<=7: return 'w'
+    if x==9 and 33<=y<=36: return 'v'
+    return 'W'
+part({29:(10,12),30:(9,12),31:(8,12),32:(8,12),33:(7,12),34:(7,12),35:(6,12),36:(6,12),37:(5,12),38:(5,12),39:(6,11)},sleeve_l)
+part({39:(8,11),40:(8,11),41:(8,11),42:(9,10)},lambda x,y:'s' if y==40 else 'S')
+# 도끼 머리: 은색 날 + 분홍 날끝 + 민트 보석, 등쪽 어두운 띠
+AX={40:(30,33),41:(29,35),42:(29,36),43:(29,37),44:(29,37),45:(29,37),46:(29,36),47:(29,35),48:(30,33)}
 def axc(x,y):
-    if x>=AX[y][1]-1 and 41<=y<=47: return 'r'
+    if x>=AX[y][1]-1 and 41<=y<=47: return 'q' if y==42 else 'r'
     if (x,y)==(33,44): return 'h'
-    if (x,y) in ((32,44),(33,45)): return 'G'
+    if (x,y) in ((33,45),(34,45)): return 'G'
+    if x==30: return 'V'
     if y<=42: return 'W'
     return 'u' if y>=46 else 'v'
 part(AX,axc)
 handle={}
-for y in range(36,50):
-    cx=lerp(y,36,49,25,31); handle[y]=(cx-1,cx+1)
-part(handle,lambda x,y:'n' if y<47 else 'd')
-# 소매 (오른팔 = 앞) + 손(자루 쥠)
-part({29:(22,24),30:(22,25),31:(22,26),32:(22,26),33:(22,27),34:(22,27),35:(22,28),36:(22,28),37:(22,28),38:(23,27)},
-     lambda x,y:'h' if y==36 else ('v' if y==37 or x==27 or (x==24 and 32<=y<=35) else 'W'))
-part({37:(24,27),38:(24,27),39:(25,27)},lambda x,y:'s')
-# 어깨 민트 고리
-put(10,30,'h'); put(24,30,'h')
+for y in range(35,50):
+    cx=lerp(y,35,49,25,31); handle[y]=(cx-1,cx+1)
+part(handle,lambda x,y:'Y' if y==48 else ('n' if y<46 else 'd'))
+# 오른소매(앞) + 손(자루 쥠)
+def sleeve_r(x,y):
+    if (x,y) in ((23,31),(24,31)): return 'h'
+    if (x,y)==(23,32): return 'G'
+    if y==36: return 'h'
+    if y==37: return 'v'
+    if x>=27: return 'w'
+    if x==25 and 33<=y<=35: return 'v'
+    return 'W'
+part({29:(22,24),30:(22,25),31:(22,26),32:(22,26),33:(22,27),34:(22,27),35:(22,28),36:(22,29),37:(22,29),38:(23,28)},sleeve_r)
+part({37:(24,27),38:(24,27),39:(24,27),40:(25,26)},lambda x,y:'s' if x<26 else 'S')
 # 머리 붙이기
 for y,row in enumerate(HEAD):
     row=row.ljust(18,'.')
@@ -107,7 +131,6 @@ for y,row in enumerate(HEAD):
 # 오른눈 하이라이트를 왼눈과 같은 쪽(오른쪽)으로 + 입
 for i,c in enumerate('BBW'): put(21+i,22,c)
 put(17,26,'m')
-put(14,29,'h'); put(20,29,'h')
 import copy
 base=copy.deepcopy(g)
 def blink(gg):
