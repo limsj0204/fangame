@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>도끼 테스트 룸</title>
-<meta name="claude:search" content="도트 그래픽 2D 플랫포머 액션 프로토타입. 우주함선 안에서 소방 도끼로 휙휙 2연타를 하고, 마우스로 조준해 도끼를 던져 벽에 박은 뒤 사슬로 끌려가거나 적에게 날아가 베고, 공중에서 내려찍는다. 훈련용 로봇과 기어다니는 외계 생물, 드론을 상대로 조작감을 시험한다.">
+<meta name="claude:search" content="도트 그래픽 2D 플랫포머 액션 프로토타입. 우주함선 안에서 소방 도끼로 휙휙 2연타를 하고, 마우스로 조준해 도끼를 던져 벽에 박은 뒤 사슬로 끌려가거나 적에게 날아가 베고, 공중에서 내려찍는다. 훈련실, 화물칸, 환기 통로, 문이 잠기는 격납고까지 고정 화면 방 네 개를 오가며 외계 생물과 드론을 상대로 조작감을 시험한다.">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
 <style>
 /* VOICE 게임: 함선 단말기 화면 속 훈련실
@@ -39,7 +39,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
 <div class="wrap">
   <h1>도끼 테스트 룸</h1>
   <p class="sub">우주함장 팬게임 · 조작감 프로토타입 #2 · 키보드와 마우스로 플레이</p>
-  <div class="screen" id="screen"><canvas id="cv" width="384" height="216" tabindex="0" aria-label="게임 화면"></canvas></div>
+  <div class="screen" id="screen"><canvas id="cv" width="384" height="224" tabindex="0" aria-label="게임 화면"></canvas></div>
   <div class="tune">
     <label for="spd">게임 속도 <input id="spd" type="range" min="0.5" max="1.3" step="0.05" value="1"><output id="ospd">×1.00</output></label>
     <span>속도가 맞지 않으면 슬라이더로 바꿔보고, 편한 값을 알려주세요.</span>
@@ -69,30 +69,99 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
       <li>적에게 날아가 베기, 내려찍기 손맛</li>
     </ul></div>
   </div>
-  <p class="note">왼쪽 아래 훈련용 로봇은 죽지 않아요. 콤보 연습용이에요. 그래픽, 적, 수치는 모두 테스트용 임시예요.</p>
+  <p class="note">방 4개가 이어져 있어요. 훈련실 → 오른쪽 화물칸 → 위로 환기 통로, 오른쪽으로 격납고. 격납고에 들어가면 문이 잠기고 적을 모두 잡아야 열려요. 오른쪽 위 작은 지도에서 현재 방을 볼 수 있어요. 훈련실 로봇은 죽지 않는 콤보 연습용이에요. 그래픽, 적, 수치는 모두 테스트용 임시예요.</p>
 </div>
 
 <script>
 {
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
-const VW = 384, VH = 216, T = 8, COLS = 48, ROWS = 27;
+const VW = 384, VH = 224, T = 8, RW = 24, RH = 14, COLS = RW * 3, ROWS = RH * 2;
 const F9 = '10px Galmuri9, monospace', F7 = '8px Galmuri7, monospace';
 
-// ---------- 맵 ----------
-const grid = Array.from({length: ROWS}, () => Array(COLS).fill('.'));
-const R = (x, y, w, h, c) => { for (let j = y; j < y + h; j++) for (let i = x; i < x + w; i++) grid[j][i] = c; };
-R(0, 0, 48, 2, '#'); R(0, 26, 48, 1, '#'); R(0, 0, 1, 27, '#'); R(47, 0, 1, 27, '#');
-R(1, 24, 46, 2, '#');
-R(1, 12, 4, 2, '#'); R(43, 11, 4, 2, '#');
-R(10, 8, 5, 2, '#'); R(30, 6, 6, 2, '#'); R(22, 19, 4, 5, '#');
-R(4, 19, 6, 1, '-'); R(14, 15, 6, 1, '-'); R(36, 19, 7, 1, '-'); R(28, 14, 5, 1, '-'); R(18, 9, 4, 1, '-'); R(38, 7, 4, 1, '-');
-const windows = [{x: 6, y: 4, w: 3, h: 4}, {x: 17, y: 3, w: 5, h: 3}, {x: 38, y: 14, w: 4, h: 3}, {x: 25, y: 9, w: 3, h: 3}];
+// ---------- 맵: 방 단위 ----------
+const ROOMS = {
+  A: {gx: 0, gy: 1, name: '훈련실', win: [[3, 2, 3, 3], [14, 2, 4, 2]], spawns: [], map: [
+    "########################",
+    "#......................#",
+    "#......................#",
+    "#.......####...........#",
+    "#......................#",
+    "#..............-----...#",
+    "#......................#",
+    "#..-----...............#",
+    "#......................#",
+    "#...........-----......#",
+    "#.......................",
+    "#.......................",
+    "#.......................",
+    "########################"]},
+  B: {gx: 1, gy: 1, name: '화물칸', win: [[2, 1, 3, 2], [19, 1, 3, 2]], spawns: [['c', 5, 12], ['c', 18, 12], ['c', 12, 8]], map: [
+    "#########.....##########",
+    "#......................#",
+    "#......................#",
+    "#.....-----...-----....#",
+    "#......................#",
+    "#......................#",
+    "#..-----.........----..#",
+    "#......................#",
+    "#......................#",
+    "#.......--------.......#",
+    "........................",
+    "........................",
+    "...........##...........",
+    "########################"]},
+  C: {gx: 1, gy: 0, name: '환기 통로', win: [[10, 1, 4, 3], [2, 8, 2, 3]], spawns: [['d', 6, 5], ['d', 17, 8], ['c', 5, 2]], map: [
+    "########################",
+    "#......................#",
+    "#......................#",
+    "#...####.........####..#",
+    "#......................#",
+    "#......................#",
+    "#..........##..........#",
+    "#......................#",
+    "#.....-----............#",
+    "#......................#",
+    "#..............----....#",
+    "#......................#",
+    "#......................#",
+    "#########-----##########"]},
+  D: {gx: 2, gy: 1, name: '격납고', win: [[9, 1, 6, 2]], arena: true, door: [0, 10, 3],
+      spawns: [['c', 6, 12], ['c', 16, 12], ['c', 11, 6], ['d', 5, 2], ['d', 18, 2]], map: [
+    "########################",
+    "#......................#",
+    "#......................#",
+    "#......................#",
+    "#...######....######...#",
+    "#......................#",
+    "#......................#",
+    "#.........----.........#",
+    "#......................#",
+    "#..----..........----..#",
+    ".......................#",
+    ".......................#",
+    ".......................#",
+    "########################"]}
+};
+const grid = Array.from({length: ROWS}, () => Array(COLS).fill('#'));
+const windows = [];
+for (const k in ROOMS) {
+  const r = ROOMS[k], ox = r.gx * RW, oy = r.gy * RH;
+  r.map.forEach((row, j) => { if (row.length !== RW) console.error('room', k, 'row', j, 'width', row.length); for (let i = 0; i < RW; i++) grid[oy + j][ox + i] = row[i] || '#'; });
+  for (const w of r.win) windows.push({x: ox + w[0], y: oy + w[1], w: w[2], h: w[3]});
+}
+const roomOrigin = k => ({x: ROOMS[k].gx * RW * T, y: ROOMS[k].gy * RH * T});
+function roomAt(px, py) {
+  for (const k in ROOMS) { const o = roomOrigin(k); if (px >= o.x && px < o.x + RW * T && py >= o.y && py < o.y + RH * T) return k; }
+  return null;
+}
+function setDoor(k, c) { const r = ROOMS[k], [dx, dy, dh] = r.door; for (let j = 0; j < dh; j++) grid[r.gy * RH + dy + j][r.gx * RW + dx] = c; }
+const isSolid = c => c === '#' || c === 'X';
 const tile = (tx, ty) => (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) ? '#' : grid[ty][tx];
-const solidAt = (px, py) => tile(Math.floor(px / T), Math.floor(py / T)) === '#';
+const solidAt = (px, py) => isSolid(tile(Math.floor(px / T), Math.floor(py / T)));
 let seed = 22;
 const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-const stars = Array.from({length: 80}, () => ({x: rnd() * VW, y: rnd() * VH, b: rnd()}));
+const stars = Array.from({length: 240}, () => ({x: rnd() * COLS * T, y: rnd() * ROWS * T, b: rnd()}));
 
 // ---------- 스프라이트 ----------
 const CAP = ["..hhhh..", ".hhhhhh.", ".hhvvvv.", ".hhvvvv.", "..hhhh..", ".cssgss.", "ccsbbss.", "ccsssss.", ".css.ss.", "..ss.ss.", "..kk.kk."];
@@ -150,32 +219,45 @@ const sTunk = () => snd(700, .08, 'triangle', .1, 180);
 const keys = {};
 const press = {jump: 0, atk: 0, thr: 0};
 let started = false, frame = 0, shake = 0, hitstop = 0, kills = 0;
-let P, axe, enemies, ebul, parts, nums, respawnT;
+let P, axe, enemies, ebul, parts, nums;
+let cur = 'A', trans = null, visited = new Set(), arenaOn = false, banner = null;
 const Z = 2, cam = {x: 0, y: 0};
 const SAFE = 38, SLAM_CD = 60, AXV = 3.12, ACT0 = 6, ACT1 = 15;
 let speed = 1;
 const mouse = {sx: VW / 2, sy: VH / 2, seen: false};
 const mouseWorld = () => ({x: cam.x + mouse.sx / Z, y: cam.y + mouse.sy / Z});
-function camTarget() { return {x: Math.min(Math.max(P.x + 3 + P.face * 18 - VW / Z / 2, 0), VW - VW / Z), y: Math.min(Math.max(P.y + 2 - VH / Z / 2, 0), VH - VH / Z)}; }
 
 function reset() {
-  P = {x: 3 * T, y: 24 * T - 10, w: 6, h: 10, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, jbuf: 0,
+  P = {x: 3 * T, y: (RH + 13) * T - 10, w: 6, h: 10, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, jbuf: 0,
        hp: 5, inv: 0, safe: 0, slamCd: 0, dead: 0, atk: null, again: false, slam: false, slamRec: 0, pull: null, airAtk: 0};
   axe = {st: 'hand', x: 0, y: 0, vx: 0, vy: 0, spin: 0, dist: 0, ang: 0, tgt: null, ox: 0, oy: 0, hitSet: new Set()};
-  enemies = []; ebul = []; parts = []; nums = []; respawnT = 0;
-  enemies.push({k: 'dummy', x: 7 * T, y: 24 * T - 14, w: 8, h: 14, vx: 0, vy: 0, hp: 1e9, hit: 0, wob: 0, total: 0, tt: 0});
-  spawn('c', 30 * T, 22 * T); spawn('c', 40 * T, 17 * T); spawn('c', 16 * T, 13 * T); spawn('d', 33 * T, 4 * T);
+  enemies = []; ebul = []; parts = []; nums = [];
+  enemies.push({k: 'dummy', room: 'A', x: 7 * T, y: (RH + 13) * T - 14, w: 8, h: 14, vx: 0, vy: 0, hp: 1e9, hit: 0, wob: 0, total: 0, tt: 0});
+  cur = 'A'; trans = null; visited = new Set(['A']); arenaOn = false; banner = null;
+  setDoor('D', '.');
+  Object.assign(cam, roomOrigin('A'));
 }
-function spawn(k, x, y) {
-  if (k === 'c') enemies.push({k, x, y, w: 10, h: 7, vx: .4 * (Math.random() < .5 ? -1 : 1), vy: 0, hp: 8, hit: 0, stun: 0, face: 1});
-  else enemies.push({k, x, y, w: 9, h: 7, vx: 0, vy: 0, hp: 6, hit: 0, stun: 0, t: 150, ph: Math.random() * 6});
+function spawn(k, x, y, room) {
+  if (k === 'c') enemies.push({k, room, x, y, w: 10, h: 7, vx: .4 * (Math.random() < .5 ? -1 : 1), vy: 0, hp: 8, hit: 0, stun: 0, face: 1});
+  else enemies.push({k, room, x, y, w: 9, h: 7, vx: 0, vy: 0, hp: 6, hit: 0, stun: 0, t: 150, ph: Math.random() * 6});
+}
+function enterRoom(k) {
+  const prev = cur;
+  cur = k; visited.add(k);
+  axe.st = 'hand'; P.pull = null; ebul = []; parts = [];
+  const r = ROOMS[k], o = roomOrigin(k);
+  if (r.spawns.length && !enemies.some(e => e.room === k)) {
+    for (const [ek, tx, ty] of r.spawns) spawn(ek, o.x + tx * T, o.y + ty * T, k);
+    if (r.arena) { const dx = o.x + (r.door[0] + 1) * T + .5; if (P.x < dx) P.x = dx; setDoor(k, 'X'); arenaOn = true; banner = {text: '문이 잠겼다! 모두 처치하세요', c: '#ff5233', t: 120}; snd(160, .3, 'square', .08, 80); }
+  }
+  trans = {prev, from: {x: cam.x, y: cam.y}, to: o, t: 0, dur: 22};
 }
 
 // ---------- 충돌 ----------
 function overlapSolid(e) {
   for (let ty = Math.floor(e.y / T); ty <= Math.floor((e.y + e.h - .01) / T); ty++)
     for (let tx = Math.floor(e.x / T); tx <= Math.floor((e.x + e.w - .01) / T); tx++)
-      if (tile(tx, ty) === '#') return true;
+      if (isSolid(tile(tx, ty))) return true;
   return false;
 }
 function move(e, drop) {
@@ -195,7 +277,7 @@ function move(e, drop) {
   }
   return r;
 }
-const groundAhead = (e, dir) => { const c = tile(Math.floor((e.x + (dir > 0 ? e.w + 1 : -1)) / T), Math.floor((e.y + e.h + 2) / T)); return c === '#' || c === '-'; };
+const groundAhead = (e, dir) => { const c = tile(Math.floor((e.x + (dir > 0 ? e.w + 1 : -1)) / T), Math.floor((e.y + e.h + 2) / T)); return isSolid(c) || c === '-'; };
 const overlaps = (a, b) => a.x < b.x + b.w && a.x + a.w > b.x && a.y < b.y + b.h && a.y + a.h > b.y;
 
 // ---------- 효과 ----------
@@ -271,6 +353,7 @@ function updateAxe() {
       }
     }
     axe.dist += AXV;
+    if (roomAt(axe.x, axe.y) !== cur) recall();
     if (axe.dist > 185) recall();
   } else if (axe.st === 'stuckE') {
     const e = axe.tgt;
@@ -405,14 +488,16 @@ function updatePlayer() {
 }
 function standingOnPlatform() {
   const ty = Math.floor((P.y + P.h + 1) / T);
-  return tile(Math.floor((P.x + 1) / T), ty) === '-' && tile(Math.floor((P.x + P.w - 1) / T), ty) !== '#';
+  return tile(Math.floor((P.x + 1) / T), ty) === '-' && !isSolid(tile(Math.floor((P.x + P.w - 1) / T), ty));
 }
 function swingBox() { return {x: P.face > 0 ? P.x + 2 : P.x + 4 - 27, y: P.y - 10, w: 27, h: 24}; }
 function startAtk(stage) { P.atk = {stage, t: 0, hits: new Set()}; }
 
 // ---------- 적 ----------
 function updateEnemies() {
+  const ro = roomOrigin(cur);
   for (const e of enemies) {
+    if (e.room !== cur) continue;
     if (e.hit) e.hit--;
     if (e.k === 'dummy') { e.wob *= .837; if (e.tt) e.tt--; else e.total = 0; continue; }
     if (axe.st === 'stuckE' && axe.tgt === e && e.stun < 5) e.stun = 5;
@@ -439,6 +524,9 @@ function updateEnemies() {
       }
       const r = move(e, true); if (r.hx) e.vx *= -.5; if (r.hy) e.vy *= -.5;
     }
+    if (e.x < ro.x + T) { e.x = ro.x + T; e.vx = Math.abs(e.vx); }
+    if (e.x + e.w > ro.x + (RW - 1) * T) { e.x = ro.x + (RW - 1) * T - e.w; e.vx = -Math.abs(e.vx); }
+    if (e.y < ro.y + T) { e.y = ro.y + T; e.vy = Math.abs(e.vy); }
     if (!e.stun && !P.dead && overlaps(P, e) && !P.pull && !P.slam) hurt(e.x + e.w / 2);
   }
   enemies = enemies.filter(e => e.hp > 0);
@@ -452,26 +540,35 @@ function updateEnemies() {
     if (!P.dead && b.x > P.x && b.x < P.x + P.w && b.y > P.y && b.y < P.y + P.h) { b.life = 0; hurt(b.x - b.vx); }
   }
   ebul = ebul.filter(b => b.life > 0);
-  if (++respawnT > 250) {
-    respawnT = 0;
-    const c = enemies.filter(e => e.k === 'c').length, dr = enemies.filter(e => e.k === 'd').length;
-    const spots = [[30, 22], [40, 17], [16, 13], [38, 5], [12, 6]];
-    const s = spots[Math.floor(Math.random() * spots.length)];
-    if (Math.hypot(s[0] * T - P.x, s[1] * T - P.y) > 60) { if (c < 3) spawn('c', s[0] * T, s[1] * T); else if (dr < 2) spawn('d', s[0] * T, s[1] * T); }
+  if (arenaOn && ROOMS[cur].arena && !enemies.some(e => e.room === cur)) {
+    arenaOn = false; setDoor('D', '.');
+    banner = {text: ROOMS.D.name + ' 정리 완료! 문이 열렸다', c: '#ffd34d', t: 150};
+    snd(520, .12, 'square', .07, 780); setTimeout(() => snd(780, .2, 'square', .07, 1040), 120);
   }
 }
 
 function update() {
   frame++;
+  if (banner && --banner.t <= 0) banner = null;
+  if (trans) {
+    trans.t++;
+    const q = Math.min(trans.t / trans.dur, 1), e = q < .5 ? 2 * q * q : 1 - (-2 * q + 2) ** 2 / 2;
+    cam.x = trans.from.x + (trans.to.x - trans.from.x) * e; cam.y = trans.from.y + (trans.to.y - trans.from.y) * e;
+    if (q >= 1) trans = null;
+    return;
+  }
   if (hitstop > 0) { hitstop--; return; }
   if (shake > 0) shake *= .84;
   if (P.dead) { if (--P.dead === 0) { const k = kills; reset(); kills = k; } }
-  else if (started) updatePlayer();
+  else if (started) {
+    updatePlayer();
+    const k = roomAt(P.x + 3, P.y + 5);
+    if (k && k !== cur) { enterRoom(k); return; }
+  }
   updateAxe();
   updateEnemies();
   for (const p of parts) { p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= .92; p.vy *= .92; p.life--; }
   parts = parts.filter(p => p.life > 0);
-  { const t = camTarget(); cam.x += (t.x - cam.x) * .12; cam.y += (t.y - cam.y) * .12; }
   for (const n of nums) { n.y -= .28; n.t--; }
   nums = nums.filter(n => n.t > 0);
   press.jump = press.atk = press.thr = 0;
@@ -488,19 +585,22 @@ function draw() {
   ctx.fillStyle = '#12181c'; ctx.fillRect(-8, -8, VW + 16, VH + 16);
   ctx.scale(Z, Z); ctx.translate(-Math.round(cam.x * Z) / Z, -Math.round(cam.y * Z) / Z);
   ctx.fillStyle = '#161e23';
-  for (let x = 0; x < VW; x += 32) ctx.fillRect(x, 0, 1, VH);
-  for (let y = 0; y < VH; y += 40) ctx.fillRect(0, y, VW, 1);
+  for (let x = 0; x < COLS * T; x += 32) ctx.fillRect(x, 0, 1, ROWS * T);
+  for (let y = 0; y < ROWS * T; y += 40) ctx.fillRect(0, y, COLS * T, 1);
   for (const w of windows) {
     ctx.fillStyle = '#3a4a52'; ctx.fillRect(w.x * T - 2, w.y * T - 2, w.w * T + 4, w.h * T + 4);
     ctx.fillStyle = '#04070a'; ctx.fillRect(w.x * T, w.y * T, w.w * T, w.h * T);
     for (const s of stars) {
-      const sx = (s.x + frame * .04 * (s.b + .2)) % VW;
+      const sx = (s.x + frame * .04 * (s.b + .2)) % (COLS * T);
       if (sx > w.x * T && sx < (w.x + w.w) * T && s.y > w.y * T && s.y < (w.y + w.h) * T) { ctx.fillStyle = s.b > .7 ? '#e8eef0' : '#5f7680'; ctx.fillRect(sx | 0, s.y | 0, 1, 1); }
     }
   }
   for (let ty = 0; ty < ROWS; ty++) for (let tx = 0; tx < COLS; tx++) {
     const c = grid[ty][tx], x = tx * T, y = ty * T;
-    if (c === '#') {
+    if (c === 'X') {
+      ctx.fillStyle = '#3a1a17'; ctx.fillRect(x, y, T, T);
+      for (let k = 0; k < T; k += 4) { ctx.fillStyle = ((ty * 2 + k / 4) % 2) ? '#ff5233' : '#1d272d'; ctx.fillRect(x + 2, y + k, 4, 4); }
+    } else if (c === '#') {
       ctx.fillStyle = '#26323a'; ctx.fillRect(x, y, T, T);
       ctx.fillStyle = '#1d272d'; ctx.fillRect(x, y, 1, T); ctx.fillRect(x, y + T - 1, T, 1);
       if (tile(tx, ty - 1) !== '#') { ctx.fillStyle = '#56676f'; ctx.fillRect(x, y, T, 1); }
@@ -513,6 +613,7 @@ function draw() {
   }
 
   for (const e of enemies) {
+    if (e.room !== cur && !(trans && e.room === trans.prev)) continue;
     const fl = e.hit ? '#ffffff' : null;
     if (e.k === 'dummy') {
       ctx.save(); ctx.translate(e.x + 4, e.y + 14); ctx.rotate(e.wob * .03); spr(DUMMY, DUP, -4, -14, false, fl); ctx.restore();
@@ -580,7 +681,16 @@ function hud() {
   for (let i = 0; i < 5; i++) { ctx.fillStyle = i < P.hp ? '#c0393f' : '#3a1a17'; ctx.fillRect(12 + i * 8, 19, 6, 6); }
   const st = {hand: '도끼: 손', fly: '도끼: 날아가는 중', stuck: '도끼: 박힘 · 우클릭으로 끌려가기', stuckE: '도끼: 적에게 박힘 · 우클릭으로 날아가기', ret: '도끼: 돌아오는 중'}[axe.st];
   txt(st, 12, 28, axe.st === 'stuck' || axe.st === 'stuckE' ? '#5aa9ff' : '#9aa8ad');
-  txt('처치 ' + kills, VW - 12, 19, '#9aa8ad', 'right');
+  txt(ROOMS[cur].name, VW / 2, 12, '#e8eef0', 'center');
+  { const x0 = VW - 12 - 3 * 14, y0 = 12;
+    for (const k in ROOMS) {
+      const r = ROOMS[k], x = x0 + r.gx * 14, y = y0 + r.gy * 9;
+      ctx.fillStyle = '#05080a'; ctx.fillRect(x - 1, y - 1, 14, 9);
+      ctx.fillStyle = k === cur ? '#ffd34d' : visited.has(k) ? '#56676f' : '#1d272d'; ctx.fillRect(x, y, 12, 7);
+      if (r.arena && arenaOn) { ctx.fillStyle = '#ff5233'; ctx.fillRect(x + 5, y + 2, 2, 3); }
+    } }
+  txt('처치 ' + kills, VW - 12, 34, '#9aa8ad', 'right');
+  if (banner) txt(banner.text, VW / 2, 58, banner.c, 'center');
   { const rdy = !P.slamCd, x = 12, y = 42;
     txt('내려찍기', x, y, rdy ? '#ffd34d' : '#56676f', 'left', F7);
     ctx.fillStyle = '#05080a'; ctx.fillRect(x + 36, y + 2, 32, 5);
@@ -608,7 +718,7 @@ addEventListener('keydown', e => {
     if (e.code === 'Space' || e.code === 'KeyK') press.jump = 1;
     if (e.code === 'KeyJ') press.atk = 1;
     if (e.code === 'KeyL') press.thr = 1;
-    if (e.code === 'KeyR') { reset(); kills = 0; Object.assign(cam, camTarget()); }
+    if (e.code === 'KeyR') { reset(); kills = 0; }
   }
   keys[e.code] = true;
 });
@@ -635,7 +745,7 @@ const ro = new ResizeObserver(fit); ro.observe(screen); addEventListener('resize
 const spd = document.getElementById('spd'), ospd = document.getElementById('ospd');
 spd.addEventListener('input', () => { speed = +spd.value; ospd.textContent = '×' + speed.toFixed(2); });
 function start() {
-  reset(); fit(); Object.assign(cam, camTarget());
+  reset(); fit();
   let last = performance.now(), acc = 0;
   const loop = t => {
     acc += Math.min(t - last, 100); last = t;
