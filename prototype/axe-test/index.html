@@ -41,7 +41,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
   <p class="sub">우주함장 팬게임 · 조작감 프로토타입 #2 · 키보드와 마우스로 플레이</p>
   <div class="screen" id="screen"><canvas id="cv" width="384" height="216" tabindex="0" aria-label="게임 화면"></canvas></div>
   <div class="tune">
-    <label for="spd">게임 속도 <input id="spd" type="range" min="0.5" max="1.3" step="0.05" value="0.8"><output id="ospd">×0.80</output></label>
+    <label for="spd">게임 속도 <input id="spd" type="range" min="0.5" max="1.3" step="0.05" value="1"><output id="ospd">×1.00</output></label>
     <span>속도가 맞지 않으면 슬라이더로 바꿔보고, 편한 값을 알려주세요.</span>
   </div>
   <div class="info">
@@ -152,8 +152,8 @@ const press = {jump: 0, atk: 0, thr: 0};
 let started = false, frame = 0, shake = 0, hitstop = 0, kills = 0;
 let P, axe, enemies, ebul, parts, nums, respawnT;
 const Z = 2, cam = {x: 0, y: 0};
-const SAFE = 30, SLAM_CD = 60, AXV = 3.9, ACT0 = 5, ACT1 = 12;
-let speed = 0.8;
+const SAFE = 38, SLAM_CD = 60, AXV = 3.12, ACT0 = 6, ACT1 = 15;
+let speed = 1;
 const mouse = {sx: VW / 2, sy: VH / 2, seen: false};
 const mouseWorld = () => ({x: cam.x + mouse.sx / Z, y: cam.y + mouse.sy / Z});
 function camTarget() { return {x: Math.min(Math.max(P.x + 3 + P.face * 18 - VW / Z / 2, 0), VW - VW / Z), y: Math.min(Math.max(P.y + 2 - VH / Z / 2, 0), VH - VH / Z)}; }
@@ -167,8 +167,8 @@ function reset() {
   spawn('c', 30 * T, 22 * T); spawn('c', 40 * T, 17 * T); spawn('c', 16 * T, 13 * T); spawn('d', 33 * T, 4 * T);
 }
 function spawn(k, x, y) {
-  if (k === 'c') enemies.push({k, x, y, w: 10, h: 7, vx: .5 * (Math.random() < .5 ? -1 : 1), vy: 0, hp: 8, hit: 0, stun: 0, face: 1});
-  else enemies.push({k, x, y, w: 9, h: 7, vx: 0, vy: 0, hp: 6, hit: 0, stun: 0, t: 120, ph: Math.random() * 6});
+  if (k === 'c') enemies.push({k, x, y, w: 10, h: 7, vx: .4 * (Math.random() < .5 ? -1 : 1), vy: 0, hp: 8, hit: 0, stun: 0, face: 1});
+  else enemies.push({k, x, y, w: 9, h: 7, vx: 0, vy: 0, hp: 6, hit: 0, stun: 0, t: 150, ph: Math.random() * 6});
 }
 
 // ---------- 충돌 ----------
@@ -207,20 +207,20 @@ function burst(x, y, n, cols, sp, grav) {
 }
 function damage(e, dmg, kx, ky, big) {
   if (e.hp <= 0) return;
-  e.hit = 6;
-  nums.push({x: e.x + e.w / 2 + (Math.random() - .5) * 6, y: e.y - 2, t: 40, s: String(dmg), big});
+  e.hit = 8;
+  nums.push({x: e.x + e.w / 2 + (Math.random() - .5) * 6, y: e.y - 2, t: 50, s: String(dmg), big});
   burst(e.x + e.w / 2, e.y + e.h / 2, big ? 14 : 7, ['#ffffff', '#ffd34d', '#c0393f'], big ? 2.4 : 1.6);
-  hitstop = Math.max(hitstop, big ? 6 : 3); shake = Math.max(shake, big ? 4 : 2); sHit();
-  if (e.k === 'dummy') { e.wob = 10 * Math.sign(kx || 1); e.total += dmg; e.tt = 90; return; }
-  e.hp -= dmg; e.vx = kx; e.vy = ky; e.stun = 14;
+  hitstop = Math.max(hitstop, big ? 8 : 4); shake = Math.max(shake, big ? 4 : 2); sHit();
+  if (e.k === 'dummy') { e.wob = 10 * Math.sign(kx || 1); e.total += dmg; e.tt = 113; return; }
+  e.hp -= dmg; e.vx = kx; e.vy = ky; e.stun = 18;
   if (e.hp <= 0) { kills++; burst(e.x + e.w / 2, e.y + e.h / 2, 22, e.k === 'c' ? ['#3f8f7a', '#1f4a40', '#ffd34d'] : ['#ff5233', '#8c3b30', '#ffd34d'], 2.2, .08); noise(.25, .25, 150); }
 }
 function hurt(sx) {
   if (P.inv || P.safe || P.pull || P.dead) return;
-  P.hp--; P.inv = 60; shake = 5; hitstop = 4;
-  P.vx = Math.sign(P.x - sx || 1) * 2.2; P.vy = -2.4; P.atk = null; P.pull = null; P.slam = false;
+  P.hp--; P.inv = 75; shake = 5; hitstop = 5;
+  P.vx = Math.sign(P.x - sx || 1) * 1.76; P.vy = -1.92; P.atk = null; P.pull = null; P.slam = false;
   snd(220, .22, 'square', .12, 70);
-  if (P.hp <= 0) { P.dead = 80; burst(P.x + 3, P.y + 5, 30, ['#e8eef0', '#c0393f', '#5aa9ff'], 2, .05); noise(.4, .3, 100); }
+  if (P.hp <= 0) { P.dead = 100; burst(P.x + 3, P.y + 5, 30, ['#e8eef0', '#c0393f', '#5aa9ff'], 2, .05); noise(.4, .3, 100); }
 }
 
 // ---------- 도끼 ----------
@@ -239,7 +239,7 @@ function throwAxe() {
 }
 function recall() {
   if (axe.st === 'hand' || axe.st === 'ret') return;
-  axe.st = 'ret'; axe.tgt = null; axe.hitSet = new Set(); axe.retV = 1.8;
+  axe.st = 'ret'; axe.tgt = null; axe.hitSet = new Set(); axe.retV = 1.44;
   snd(900, .06, 'square', .04, 1400);
 }
 function startPull() {
@@ -251,7 +251,7 @@ function startPull() {
 }
 function updateAxe() {
   if (axe.st === 'hand') return;
-  axe.spin += .32;
+  axe.spin += .256;
   if (axe.st === 'fly') {
     for (let i = 0; i < 2; i++) {
       axe.x += axe.vx / 2; axe.y += axe.vy / 2;
@@ -265,7 +265,7 @@ function updateAxe() {
         if (e.hp <= 0 || axe.hitSet.has(e)) continue;
         if (axe.x > e.x - 2 && axe.x < e.x + e.w + 2 && axe.y > e.y - 2 && axe.y < e.y + e.h + 2) {
           axe.hitSet.add(e);
-          damage(e, 2, Math.sign(axe.vx) * 1.2, -1);
+          damage(e, 2, Math.sign(axe.vx) * .96, -.8);
           if (e.k !== 'dummy' && e.hp > 0 || e.k === 'dummy') { axe.st = 'stuckE'; axe.tgt = e; axe.ox = axe.x - e.x; axe.oy = axe.y - e.y; axe.ang = Math.atan2(axe.vy, axe.vx); sTunk(); return; }
         }
       }
@@ -278,12 +278,12 @@ function updateAxe() {
     axe.x = e.x + Math.min(Math.max(axe.ox, 0), e.w); axe.y = e.y + Math.min(Math.max(axe.oy, 0), e.h);
   } else if (axe.st === 'ret') {
     const h = hand(), dx = h.x - axe.x, dy = h.y - axe.y, d = Math.hypot(dx, dy);
-    axe.retV = Math.min(axe.retV + .25, 5.2);
+    axe.retV = Math.min(axe.retV + .16, 4.16);
     if (d < axe.retV + 2) { axe.st = 'hand'; snd(1200, .05, 'square', .04); return; }
     axe.x += dx / d * axe.retV; axe.y += dy / d * axe.retV;
     for (const e of enemies) {
       if (e.hp <= 0 || axe.hitSet.has(e)) continue;
-      if (axe.x > e.x - 3 && axe.x < e.x + e.w + 3 && axe.y > e.y - 3 && axe.y < e.y + e.h + 3) { axe.hitSet.add(e); damage(e, 2, dx / d * 1.5, -1.2); }
+      if (axe.x > e.x - 3 && axe.x < e.x + e.w + 3 && axe.y > e.y - 3 && axe.y < e.y + e.h + 3) { axe.hitSet.add(e); damage(e, 2, dx / d * 1.2, -.96); }
     }
   }
   if (axe.st === 'stuck' || axe.st === 'stuckE') {
@@ -301,7 +301,7 @@ function updatePlayer() {
   if (P.inv) P.inv--;
   if (P.safe) P.safe--;
   if (P.slamCd) P.slamCd--;
-  if (press.jump) P.jbuf = 7; else if (P.jbuf) P.jbuf--;
+  if (press.jump) P.jbuf = 9; else if (P.jbuf) P.jbuf--;
 
   // 끌려가기
   if (P.pull) {
@@ -310,22 +310,22 @@ function updatePlayer() {
     if (P.pull) {
       const cx = P.x + 3, cy = P.y + 5, dx = pl.tx - cx, dy = pl.ty - cy, d = Math.hypot(dx, dy);
       pl.t++;
-      const sp = Math.min(4.4, 1.4 + pl.t * .25);
+      const sp = Math.min(3.52, 1.12 + pl.t * .16);
       P.vx = dx / d * sp; P.vy = dy / d * sp;
       if (frame % 2 === 0) parts.push({x: cx, y: cy, vx: 0, vy: 0, life: 10, c: '#5aa9ff', g: 0});
-      if (P.jbuf) { P.jbuf = 0; P.pull = null; P.safe = SAFE; P.vy = Math.min(P.vy, 0) - 2.2; recall(); sWhoosh(); }
-      else if (d < 9 || pl.t > 100) {
+      if (P.jbuf) { P.jbuf = 0; P.pull = null; P.safe = SAFE; P.vy = Math.min(P.vy, 0) - 1.76; recall(); sWhoosh(); }
+      else if (d < 9 || pl.t > 125) {
         if (pl.enemy) {
-          damage(pl.enemy, 4, Math.sign(dx || P.face) * 3, -2.5, true);
-          P.vx = -Math.sign(dx || P.face) * 1.2; P.vy = -2.8; P.face = Math.sign(dx || P.face);
-        } else { P.vx *= .55; P.vy = Math.min(P.vy * .5, -1.8); }
-        P.pull = null; P.safe = SAFE; P.coyote = 8; recall(); axe.st = 'hand';
+          damage(pl.enemy, 4, Math.sign(dx || P.face) * 2.4, -2, true);
+          P.vx = -Math.sign(dx || P.face) * .96; P.vy = -2.24; P.face = Math.sign(dx || P.face);
+        } else { P.vx *= .55; P.vy = Math.min(P.vy * .5, -1.44); }
+        P.pull = null; P.safe = SAFE; P.coyote = 10; recall(); axe.st = 'hand';
       }
     }
     const r = move(P, true);
     if (P.pull && (r.hx || r.hy)) {
       const cx = P.x + 3, cy = P.y + 5;
-      if (Math.hypot(P.pull.tx - cx, P.pull.ty - cy) < 16) { P.pull = null; P.safe = SAFE; P.coyote = 8; P.vy = -1.8; axe.st = 'hand'; }
+      if (Math.hypot(P.pull.tx - cx, P.pull.ty - cy) < 16) { P.pull = null; P.safe = SAFE; P.coyote = 10; P.vy = -1.44; axe.st = 'hand'; }
     }
     P.ground = false;
     return;
@@ -334,7 +334,7 @@ function updatePlayer() {
   // 공격 입력
   if (press.atk) {
     if (axe.st !== 'hand') recall();
-    else if (!P.ground && down && !P.slam && !P.slamCd) { P.atk = null; P.again = false; P.slam = true; P.slamId = (P.slamId || 0) + 1; P.vx = 0; P.vy = -1.2; sWhoosh(); }
+    else if (!P.ground && down && !P.slam && !P.slamCd) { P.atk = null; P.again = false; P.slam = true; P.slamId = (P.slamId || 0) + 1; P.vx = 0; P.vy = -.96; sWhoosh(); }
     else if (!P.atk && !P.slam) startAtk(1);
     else if (P.atk && P.atk.stage === 2 && P.atk.t >= ACT0) P.again = true;
   }
@@ -347,22 +347,22 @@ function updatePlayer() {
   // 공격 진행
   if (P.atk) {
     const a = P.atk; a.t++;
-    if (a.t === ACT0) { sWhoosh(a.stage === 2); if (P.ground) P.vx += P.face * (a.stage === 2 ? 1.0 : .7); }
+    if (a.t === ACT0) { sWhoosh(a.stage === 2); if (P.ground) P.vx += P.face * (a.stage === 2 ? .8 : .56); }
     if (a.t >= ACT0 && a.t <= ACT1) {
       const hb = swingBox();
       for (const e of enemies) {
         if (e.hp <= 0 || a.hits.has(e) || !overlaps(hb, e)) continue;
         a.hits.add(e);
-        damage(e, 2, P.face * (a.stage === 2 ? 2.6 : 1.2), a.stage === 2 ? -2 : -1, a.stage === 2);
+        damage(e, 2, P.face * (a.stage === 2 ? 2.08 : .96), a.stage === 2 ? -1.6 : -.8, a.stage === 2);
       }
     }
     if (a.stage === 1 && a.t >= ACT1 + 2) startAtk(2);
-    else if (a.stage === 2 && a.t >= 30) { P.atk = null; if (P.again) { P.again = false; startAtk(1); } }
+    else if (a.stage === 2 && a.t >= 38) { P.atk = null; if (P.again) { P.again = false; startAtk(1); } }
   }
 
   // 내려찍기
   if (P.slam) {
-    P.vy = Math.min(P.vy + .5, 5.2); P.vx = 0;
+    P.vy = Math.min(P.vy + .32, 4.16); P.vx = 0;
   }
   if (P.slamRec) P.slamRec--;
 
@@ -371,21 +371,21 @@ function updatePlayer() {
   const swinging = P.atk && P.atk.t >= ACT0 && P.atk.t <= ACT1;
   if (!P.slam) {
     if (ix && !swinging) P.face = ix;
-    const max = P.atk && P.ground ? 1.0 : 1.35;
+    const max = P.atk && P.ground ? .8 : 1.08;
     if (P.ground) {
-      if (ix && !busy) { P.vx += ix * .28; if (Math.abs(P.vx) > max) P.vx = Math.sign(P.vx) * Math.max(max, Math.abs(P.vx) * .9); }
-      else P.vx *= .55;
+      if (ix && !busy) { P.vx += ix * .18; if (Math.abs(P.vx) > max) P.vx = Math.sign(P.vx) * Math.max(max, Math.abs(P.vx) * .919); }
+      else P.vx *= .62;
     } else {
-      if (ix && (Math.abs(P.vx) < max || Math.sign(P.vx) !== ix)) P.vx += ix * .18;
-      if (Math.abs(P.vx) > max) P.vx *= .985;
+      if (ix && (Math.abs(P.vx) < max || Math.sign(P.vx) !== ix)) P.vx += ix * .115;
+      if (Math.abs(P.vx) > max) P.vx *= .988;
     }
-    let g = P.vy < 0 ? .17 : .25;
-    if (jumpHeld && Math.abs(P.vy) < .5) g = .11;
-    if (P.atk && !P.ground && P.atk.t >= ACT0 && P.atk.t <= ACT1) { g = .08; if (P.vy > 1) P.vy *= .8; }
-    P.vy = Math.min(P.vy + g, 3.8);
-    if (P.ground) P.coyote = 6; else if (P.coyote) P.coyote--;
-    if (P.jbuf && P.coyote && !(down && P.ground && standingOnPlatform())) { P.vy = -3.6; P.coyote = 0; P.jbuf = 0; snd(380, .08, 'square', .04, 640); burst(P.x + 3, P.y + 10, 4, ['#6b7c84'], .8); }
-    if (!jumpHeld && P.vy < -.8) P.vy *= .8;
+    let g = P.vy < 0 ? .109 : .16;
+    if (jumpHeld && Math.abs(P.vy) < .4) g = .07;
+    if (P.atk && !P.ground && P.atk.t >= ACT0 && P.atk.t <= ACT1) { g = .051; if (P.vy > .8) P.vy *= .837; }
+    P.vy = Math.min(P.vy + g, 3.04);
+    if (P.ground) P.coyote = 8; else if (P.coyote) P.coyote--;
+    if (P.jbuf && P.coyote && !(down && P.ground && standingOnPlatform())) { P.vy = -2.88; P.coyote = 0; P.jbuf = 0; snd(380, .08, 'square', .04, 640); burst(P.x + 3, P.y + 10, 4, ['#6b7c84'], .8); }
+    if (!jumpHeld && P.vy < -.64) P.vy *= .837;
   }
   const dropping = down && P.jbuf && P.ground && standingOnPlatform();
   if (dropping) { P.jbuf = 0; P.y += 2; }
@@ -394,13 +394,13 @@ function updatePlayer() {
   if (r.hx) P.vx = 0;
   if (r.hy) P.vy = 0;
   P.ground = r.ground;
-  if (P.slam) for (const e of enemies) if (e.hp > 0 && e.slamHit !== P.slamId && overlaps({x: P.x - 2, y: P.y, w: P.w + 4, h: P.h + 2}, e)) { e.slamHit = P.slamId; damage(e, 2, P.face, 1); }
+  if (P.slam) for (const e of enemies) if (e.hp > 0 && e.slamHit !== P.slamId && overlaps({x: P.x - 2, y: P.y, w: P.w + 4, h: P.h + 2}, e)) { e.slamHit = P.slamId; damage(e, 2, P.face * .8, .8); }
   if (P.slam && P.ground) {
-    P.slam = false; P.slamRec = 10; P.slamCd = SLAM_CD; P.safe = Math.max(P.safe, 12);
-    shake = 6; hitstop = 4; noise(.25, .3, 120); snd(90, .25, 'square', .1, 40);
+    P.slam = false; P.slamRec = 13; P.slamCd = SLAM_CD; P.safe = Math.max(P.safe, 15);
+    shake = 6; hitstop = 5; noise(.25, .3, 120); snd(90, .25, 'square', .1, 40);
     burst(P.x + 3, P.y + 10, 16, ['#9aa8ad', '#ffd34d', '#e8eef0'], 2.4, .12);
     const sw = {x: P.x - 26, y: P.y - 6, w: 58, h: 18};
-    for (const e of enemies) if (e.hp > 0 && overlaps(sw, e)) damage(e, 2, Math.sign(e.x - P.x || 1) * 2.2, -3.2, true);
+    for (const e of enemies) if (e.hp > 0 && overlaps(sw, e)) damage(e, 2, Math.sign(e.x - P.x || 1) * 1.76, -2.56, true);
   } else if (P.ground && !wasGround && !P.slam) burst(P.x + 3, P.y + 10, 3, ['#6b7c84'], .6);
 }
 function standingOnPlatform() {
@@ -414,28 +414,28 @@ function startAtk(stage) { P.atk = {stage, t: 0, hits: new Set()}; }
 function updateEnemies() {
   for (const e of enemies) {
     if (e.hit) e.hit--;
-    if (e.k === 'dummy') { e.wob *= .8; if (e.tt) e.tt--; else e.total = 0; continue; }
-    if (axe.st === 'stuckE' && axe.tgt === e && e.stun < 4) e.stun = 4;
+    if (e.k === 'dummy') { e.wob *= .837; if (e.tt) e.tt--; else e.total = 0; continue; }
+    if (axe.st === 'stuckE' && axe.tgt === e && e.stun < 5) e.stun = 5;
     const dx = P.x + 3 - (e.x + e.w / 2), dy = P.y + 5 - (e.y + e.h / 2), d = Math.hypot(dx, dy) || 1;
     if (e.k === 'c') {
-      if (e.stun) { e.stun--; e.vx *= .9; }
+      if (e.stun) { e.stun--; e.vx *= .919; }
       else {
         if (!groundAhead(e, Math.sign(e.vx)) ) e.vx = -e.vx;
-        const sp = Math.abs(dx) < 70 && Math.abs(dy) < 20 ? .55 : .3;
+        const sp = Math.abs(dx) < 70 && Math.abs(dy) < 20 ? .44 : .24;
         e.vx = Math.sign(e.vx || 1) * sp;
         if (Math.abs(dx) < 70 && Math.abs(dy) < 20 && Math.sign(dx) !== Math.sign(e.vx) && groundAhead(e, Math.sign(dx))) e.vx = -e.vx;
       }
-      e.vy = Math.min(e.vy + .3, 5);
+      e.vy = Math.min(e.vy + .192, 4);
       const r = move(e, false); if (r.hx) e.vx = -e.vx; if (r.hy) e.vy = 0;
       e.face = Math.sign(e.vx) || e.face;
     } else {
-      e.ph += .05;
-      if (e.stun) { e.stun--; e.vx *= .9; e.vy *= .9; }
+      e.ph += .04;
+      if (e.stun) { e.stun--; e.vx *= .919; e.vy *= .919; }
       else {
-        const want = d > 70 ? .04 : d < 45 ? -.04 : 0;
-        e.vx += dx / d * want; e.vy += dy / d * want + Math.sin(e.ph) * .012;
-        e.vx *= .97; e.vy *= .97;
-        if (--e.t <= 0 && d < 220 && !P.dead) { ebul.push({x: e.x + 4.5, y: e.y + 3.5, vx: dx / d * 1.05, vy: dy / d * 1.05, life: 300}); e.t = 120 + Math.random() * 80; snd(330, .1, 'triangle', .05, 200); }
+        const want = d > 70 ? .0256 : d < 45 ? -.0256 : 0;
+        e.vx += dx / d * want; e.vy += dy / d * want + Math.sin(e.ph) * .0077;
+        e.vx *= .976; e.vy *= .976;
+        if (--e.t <= 0 && d < 220 && !P.dead) { ebul.push({x: e.x + 4.5, y: e.y + 3.5, vx: dx / d * .84, vy: dy / d * .84, life: 375}); e.t = 150 + Math.random() * 100; snd(330, .1, 'triangle', .05, 200); }
       }
       const r = move(e, true); if (r.hx) e.vx *= -.5; if (r.hy) e.vy *= -.5;
     }
@@ -452,7 +452,7 @@ function updateEnemies() {
     if (!P.dead && b.x > P.x && b.x < P.x + P.w && b.y > P.y && b.y < P.y + P.h) { b.life = 0; hurt(b.x - b.vx); }
   }
   ebul = ebul.filter(b => b.life > 0);
-  if (++respawnT > 200) {
+  if (++respawnT > 250) {
     respawnT = 0;
     const c = enemies.filter(e => e.k === 'c').length, dr = enemies.filter(e => e.k === 'd').length;
     const spots = [[30, 22], [40, 17], [16, 13], [38, 5], [12, 6]];
@@ -472,7 +472,7 @@ function update() {
   for (const p of parts) { p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= .92; p.vy *= .92; p.life--; }
   parts = parts.filter(p => p.life > 0);
   { const t = camTarget(); cam.x += (t.x - cam.x) * .12; cam.y += (t.y - cam.y) * .12; }
-  for (const n of nums) { n.y -= .35; n.t--; }
+  for (const n of nums) { n.y -= .28; n.t--; }
   nums = nums.filter(n => n.t > 0);
   press.jump = press.atk = press.thr = 0;
 }
@@ -519,7 +519,7 @@ function draw() {
       txt('훈련용', e.x + 4, e.y - 11, '#9aa8ad', 'center', F7);
       if (e.total) txt('합계 ' + e.total, e.x + 4, e.y - 21, '#ffd34d', 'center', F7);
     } else if (e.k === 'c') spr(CRAWL, CRP, e.x, e.y, e.face < 0, fl);
-    else spr(DRONE, e.t < 24 && frame % 6 < 3 ? {...DRP, e: '#ffffff'} : DRP, e.x, e.y + Math.sin(e.ph * 2) * .8, false, fl);
+    else spr(DRONE, e.t < 30 && frame % 6 < 3 ? {...DRP, e: '#ffffff'} : DRP, e.x, e.y + Math.sin(e.ph * 2) * .8, false, fl);
   }
   for (const b of ebul) { ctx.fillStyle = '#ff5233'; ctx.fillRect(b.x - 1 | 0, b.y - 1 | 0, 3, 3); ctx.fillStyle = '#ffd0c4'; ctx.fillRect(b.x | 0, b.y | 0, 1, 1); }
 
