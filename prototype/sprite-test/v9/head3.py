@@ -28,6 +28,6 @@ HEAD3 = [
 ".oHHo.oTGhHhsCcCssssssCCsshGo",
 ".oooo.oTGhHhppSsssssmssSpshGo",
 "......oTGhHhSssssssssssssShGo",
-".....oTGhhhhooooSSSSSSSooohGo",
+".....oTGhhhhoookkkkknkkooohGo",
 ]
 for i,r in enumerate(HEAD3): assert len(r)<=36,(i,len(r))
