@@ -102,3 +102,38 @@ C = scene(tiles24(), 2, body, 2, 'C  map redrawn at char density (24px tiles)')
 out = Image.new('RGB', (A.width * 3 + 40, A.height), (30, 34, 38))
 for i, s in enumerate((A, B, C)): out.paste(s, (i * (A.width + 20), 0))
 out.save('density_compare.png'); print(out.size)
+
+# ---- 중간안: 캐릭터 2/3 손그림 + 맵 16픽셀 타일 ----
+def tiles16():
+    S = 16
+    im = Image.new('RGBA', (TW * S, TH * S), hx('#12181c')); d = ImageDraw.Draw(im)
+    for x in range(0, TW * S, 64): d.line([x, 0, x, TH * S], fill=hx('#161e23'))
+    for y in range(0, TH * S, 80): d.line([0, y, TW * S, y], fill=hx('#161e23'))
+    for ty, row in enumerate(MAP):
+        for tx, c in enumerate(row):
+            x, y = tx * S, ty * S
+            if c == '#':
+                top = ty == 0 or MAP[ty - 1][tx] != '#'
+                d.rectangle([x, y, x + S - 1, y + S - 1], fill=hx('#26323a'))
+                d.line([x + 1, y + 1, x + S - 2, y + 1], fill=hx('#34444c')); d.line([x + 1, y + 1, x + 1, y + S - 2], fill=hx('#34444c'))
+                d.line([x, y, x, y + S - 1], fill=hx('#1d272d')); d.line([x, y + S - 1, x + S - 1, y + S - 1], fill=hx('#1d272d'))
+                for rx, ry in ((3, 3), (S - 4, 3), (3, S - 4), (S - 4, S - 4)): d.point((x + rx, y + ry), fill=hx('#56676f'))
+                if (tx + ty) % 3 == 0:
+                    for k in range(2): d.line([x + 5, y + 6 + k * 3, x + 10, y + 6 + k * 3], fill=hx('#1f2a30'))
+                if top:
+                    d.rectangle([x, y, x + S - 1, y + 1], fill=hx('#56676f')); d.line([x, y, x + S - 1, y], fill=hx('#8a989e'))
+            elif c == '-':
+                d.rectangle([x, y, x + S - 1, y + 5], fill=hx('#8a989e'))
+                d.line([x, y, x + S - 1, y], fill=hx('#c7d0d3'))
+                d.line([x, y + 5, x + S - 1, y + 5], fill=hx('#56676f')); d.line([x, y + 6, x + S - 1, y + 6], fill=hx('#2b3840'))
+                lx = x + (4 if tx % 2 else 10); d.rectangle([lx, y + 3, lx + 2, y + 3], fill=hx('#ffd34d'))
+    return im
+
+import importlib.util
+exec(open('view_mid.py').read().split("if __name__")[0])
+midc = img(MID)
+D = scene(tiles16(), 3, midc, 3, 'D  middle: char redrawn at 2/3, map 16px tiles')
+out = Image.new('RGB', (A.width * 3 + 40, A.height), (30, 34, 38))
+for i, s in enumerate((A, D, C)): out.paste(s, (i * (A.width + 20), 0))
+out.save('density_compare_mid.png'); print(out.size)
+big = Image.open('/tmp/claude-0/s/911643975442/scratchpad/mid.png'); big.save('mid_vs_full.png')
