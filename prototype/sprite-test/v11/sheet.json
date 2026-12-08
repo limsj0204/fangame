@@ -10,7 +10,7 @@
  "anims": {
   "idle": {
    "row": 0,
-   "frames": 4,
+   "frames": 3,
    "fps": 6
   },
   "run": {
@@ -65,7 +65,7 @@
   },
   "idle_e": {
    "row": 11,
-   "frames": 4,
+   "frames": 3,
    "fps": 6
   },
   "run_e": {

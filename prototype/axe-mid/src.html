@@ -758,7 +758,7 @@ function swingAngle(a) {
   const p = Math.min(Math.max((a.t - ACT0 + 1) / (ACT1 - ACT0 - 1), 0), 1), e = 1 - (1 - p) ** 3;
   return a.stage === 1 ? -2.3 + e * 3.3 : 1.0 - e * 3.1;
 }
-const IDLE_SEQ = [0, 0, 1, 2, 2, 1, 0, 0, 0, 3, 0, 0];
+const IDLE_SEQ = [0, 0, 1, 1, 0, 0, 1, 1, 0, 2, 1, 1];   // 대기: 위 → 아래 숨쉬기, 가끔 눈 깜빡임 (한 칸 = 16프레임)
 function playerAnim() {
   const e = axe.st !== 'hand' ? '_e' : '';
   if (P.inv >= 44) return ['hurt', 0];
@@ -774,7 +774,7 @@ function playerAnim() {
   if (!P.ground) return P.vy < 0 ? ['jump' + e, P.vy < -1.8 ? 0 : 1] : ['fall' + e, P.vy < 1.5 ? 0 : 1];
   if (P.landT && (Math.abs(P.vx) < .3 || P.landT > 5)) return ['land' + e, P.landT > 4 ? 0 : 1];
   if (Math.abs(P.vx) > .3) return ['run' + e, Math.floor(P.runD / 5) % 6];
-  return ['idle' + e, IDLE_SEQ[Math.floor(frame / 10) % IDLE_SEQ.length]];
+  return ['idle' + e, IDLE_SEQ[Math.floor(frame / 16) % IDLE_SEQ.length]];
 }
 function draw() {
   ctx.setTransform(RES, 0, 0, RES, 0, 0); ctx.imageSmoothingEnabled = false;

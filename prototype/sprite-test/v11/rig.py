@@ -94,6 +94,13 @@ def ring(cv, cx, cy):     # 어깨 민트 고리(작은 크기: 1칸)
     X, Y = sx(cx), sy(cy)
     cv.sput(X, Y, 'h')
 
+# 대기: 숨쉬듯 위아래로 1칸 (위 → 아래, 눈 깜빡임은 위 자세에서)
+_IDLE = dict(armB=103, armF=48, axe=58, flip=True)
+_legs = R['legs']; _pose = R['pose']
+R['ANIMS']['idle'] = [_pose(**_IDLE, **_legs((14, 48), (22, 48))),
+                      _pose(by=1, **_IDLE, **_legs((14, 48), (22, 48), 1)),
+                      _pose(eyes='closed', **_IDLE, **_legs((14, 48), (22, 48)))]
+R['ANIMS']['idle_e'] = [dict(p, axeOn=False) for p in R['ANIMS']['idle']]
 R['Canvas'] = SCanvas; R['draw_head'] = draw_head; R['draw_torso'] = draw_torso; R['ring'] = ring
 ANIMS, FPS, render, draw_axe = R['ANIMS'], R['FPS'], R['render'], R['draw_axe']
 
