@@ -48,8 +48,9 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
     <div><h2>조작</h2><ul>
       <li><kbd>A</kbd> <kbd>D</kbd> 또는 <kbd>←</kbd> <kbd>→</kbd> 이동</li>
       <li><kbd>Space</kbd> 또는 <kbd>K</kbd> 점프 · <kbd>S</kbd>+점프 발판 내려가기</li>
-      <li>좌클릭 또는 <kbd>J</kbd>: 휙휙 2연타 (바라보는 방향, 휘두르면서 이동 가능)</li>
-      <li>공중에서 <kbd>S</kbd>+좌클릭 내려찍기 (내려가는 동안 몸통 충돌 무시)</li>
+      <li>좌클릭 또는 <kbd>J</kbd> 한 번: 휙휙 2연타 자동 (바라보는 방향, 휘두르면서 이동 가능)</li>
+      <li>2타 중에 다시 누르면 이어서 한 번 더</li>
+      <li>공중에서 <kbd>S</kbd>+좌클릭 내려찍기 (휘두르는 도중에도 가능, 내려가는 동안 몸통 충돌 무시)</li>
       <li>우클릭 또는 <kbd>L</kbd>: 마우스 방향으로 도끼 던지기</li>
       <li><kbd>R</kbd> 처음부터</li>
     </ul></div>
@@ -159,7 +160,7 @@ function camTarget() { return {x: Math.min(Math.max(P.x + 3 + P.face * 18 - VW /
 
 function reset() {
   P = {x: 3 * T, y: 24 * T - 10, w: 6, h: 10, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, jbuf: 0,
-       hp: 5, inv: 0, safe: 0, dead: 0, atk: null, queued: false, slam: false, slamRec: 0, pull: null, airAtk: 0};
+       hp: 5, inv: 0, safe: 0, dead: 0, atk: null, again: false, slam: false, slamRec: 0, pull: null, airAtk: 0};
   axe = {st: 'hand', x: 0, y: 0, vx: 0, vy: 0, spin: 0, dist: 0, ang: 0, tgt: null, ox: 0, oy: 0, hitSet: new Set()};
   enemies = []; ebul = []; parts = []; nums = []; respawnT = 0;
   enemies.push({k: 'dummy', x: 7 * T, y: 24 * T - 14, w: 8, h: 14, vx: 0, vy: 0, hp: 1e9, hit: 0, wob: 0, total: 0, tt: 0});
@@ -332,9 +333,9 @@ function updatePlayer() {
   // 공격 입력
   if (press.atk) {
     if (axe.st !== 'hand') recall();
-    else if (!P.ground && down && !P.slam && !P.atk) { P.slam = true; P.slamId = (P.slamId || 0) + 1; P.vx = 0; P.vy = -1.2; sWhoosh(); }
+    else if (!P.ground && down && !P.slam) { P.atk = null; P.again = false; P.slam = true; P.slamId = (P.slamId || 0) + 1; P.vx = 0; P.vy = -1.2; sWhoosh(); }
     else if (!P.atk && !P.slam) startAtk(1);
-    else if (P.atk && P.atk.stage === 1 && P.atk.t >= ACT0) P.queued = true;
+    else if (P.atk && P.atk.stage === 2 && P.atk.t >= ACT0) P.again = true;
   }
   if (press.thr) {
     if (axe.st === 'hand' && !P.slam) throwAxe();
@@ -354,8 +355,8 @@ function updatePlayer() {
         damage(e, 2, P.face * (a.stage === 2 ? 2.6 : 1.2), a.stage === 2 ? -2 : -1, a.stage === 2);
       }
     }
-    if (a.stage === 1 && P.queued && a.t >= ACT1 + 2) startAtk(2);
-    else if (a.t >= (a.stage === 1 ? 23 : 30)) P.atk = null;
+    if (a.stage === 1 && a.t >= ACT1 + 2) startAtk(2);
+    else if (a.stage === 2 && a.t >= 30) { P.atk = null; if (P.again) { P.again = false; startAtk(1); } }
   }
 
   // 내려찍기
@@ -405,7 +406,7 @@ function standingOnPlatform() {
   const ty = Math.floor((P.y + P.h + 1) / T);
   return tile(Math.floor((P.x + 1) / T), ty) === '-' && tile(Math.floor((P.x + P.w - 1) / T), ty) !== '#';
 }
-function startAtk(stage) { P.atk = {stage, t: 0, hits: new Set()}; P.queued = false; }
+function startAtk(stage) { P.atk = {stage, t: 0, hits: new Set()}; }
 
 // ---------- 적 ----------
 function updateEnemies() {
@@ -460,7 +461,7 @@ function updateEnemies() {
 
 function update() {
   frame++;
-  if (hitstop > 0) { hitstop--; press.jump = press.atk = press.thr = 0; return; }
+  if (hitstop > 0) { hitstop--; return; }
   if (shake > 0) shake *= .84;
   if (P.dead) { if (--P.dead === 0) { const k = kills; reset(); kills = k; } }
   else if (started) updatePlayer();
@@ -581,7 +582,7 @@ function hud() {
   if (!started) {
     ctx.fillStyle = 'rgba(5,8,10,.8)'; ctx.fillRect(0, 74, VW, 66);
     txt('클릭하거나 아무 키나 눌러서 시작', VW / 2, 82, '#ffd34d', 'center');
-    txt('좌클릭 휙휙 2연타 · 우클릭 마우스 방향으로 던지기', VW / 2, 100, '#e8eef0', 'center');
+    txt('좌클릭 한 번에 휙휙 2연타 · 우클릭 마우스 방향으로 던지기', VW / 2, 100, '#e8eef0', 'center');
     txt('박히면 우클릭으로 날아가기 · A D 이동 · Space 점프 · 공중 S+클릭 내려찍기', VW / 2, 116, '#9aa8ad', 'center');
   }
   if (P.dead) txt('함장 일지, 마지막 기록…', VW / 2, VH / 2 - 6, '#ff5233', 'center');
