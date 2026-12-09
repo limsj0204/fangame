@@ -25,14 +25,15 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;max-w
 .pad{display:none;justify-content:space-between;align-items:flex-end;gap:12px;margin-top:10px;user-select:none;-webkit-user-select:none;touch-action:none}
 .pad .grp{display:grid;gap:8px}
 .pad .dir{grid-template-columns:repeat(3,58px);grid-template-rows:repeat(2,52px)}
-.pad .act{grid-template-columns:repeat(2,72px);grid-template-rows:repeat(2,52px)}
+.pad .act{grid-template-columns:repeat(2,72px);grid-template-rows:32px repeat(2,52px)}
 .pad button{font:700 14px Galmuri11,sans-serif;color:var(--ink);background:#1b252b;border:2px solid #3a4a52;border-radius:10px;touch-action:none;-webkit-tap-highlight-color:transparent;padding:0}
 .pad button.on{background:#ffd34d;color:#0b0f12;border-color:#ffd34d}
 .pad .up{grid-column:2;grid-row:1}.pad .lt{grid-column:1;grid-row:2}.pad .dn{grid-column:2;grid-row:2}.pad .rt{grid-column:3;grid-row:2}
-.pad .jmp{grid-column:2;grid-row:2;background:#27445a;border-color:#5aa9ff}
-.pad .atk{grid-column:1;grid-row:2;background:#4a2326;border-color:#c0393f}
-.pad .thr{grid-column:2;grid-row:1;background:#2b3a2f;border-color:#3f8f7a}
+.pad .jmp{grid-column:2;grid-row:3;background:#27445a;border-color:#5aa9ff}
+.pad .atk{grid-column:1;grid-row:2/4;background:#4a2326;border-color:#c0393f}
+.pad .thr{grid-column:2;grid-row:2;background:#2b3a2f;border-color:#3f8f7a}
 .pad .rst{grid-column:1;grid-row:1;font-size:12px}
+.pad .wpn{grid-column:2;grid-row:1;font-size:12px}
 body.touch .pad{display:flex}
 body.touch .tune,body.touch .info{display:none}
 body.touch .touchnote{display:block!important}
@@ -42,7 +43,7 @@ body.touch .touchnote{display:block!important}
   body.touch .stage{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:10px;height:calc(100dvh - 12px)}
   body.touch .pad{display:contents}
   body.touch .pad .dir{order:0;grid-template-columns:repeat(3,50px);grid-template-rows:repeat(2,50px);align-self:end;margin-bottom:8px}
-  body.touch .pad .act{order:2;grid-template-columns:repeat(2,62px);grid-template-rows:repeat(2,54px);align-self:end;margin-bottom:8px}
+  body.touch .pad .act{order:2;grid-template-columns:repeat(2,62px);grid-template-rows:30px repeat(2,54px);align-self:end;margin-bottom:8px}
   body.touch .screen{order:1;padding:3px;border-width:3px;box-shadow:none}
 }
 .info{display:grid;grid-template-columns:repeat(auto-fit,minmax(16em,1fr));gap:12px;margin-top:14px}
@@ -73,6 +74,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
     </div>
     <div class="grp act">
       <button class="rst" data-k="KeyR">처음부터</button>
+      <button class="wpn" data-k="KeyQ">도끼</button>
       <button class="thr" data-k="KeyL">던지기</button>
       <button class="atk" data-k="KeyJ">공격</button>
       <button class="jmp" data-k="Space">점프</button>
@@ -92,6 +94,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
       <li>2타 중에 다시 누르면 이어서 한 번 더</li>
       <li>공중에서 <kbd>S</kbd>+좌클릭 내려찍기 (쿨타임 1초, 휘두르는 도중에도 가능, 내려가는 동안 몸통 충돌 무시)</li>
       <li>우클릭 또는 <kbd>L</kbd>: 마우스 방향으로 도끼 던지기</li>
+      <li><kbd>1</kbd>~<kbd>4</kbd> 또는 <kbd>Q</kbd>: 기본 도끼 바꾸기 (선원 도끼 · 양손도끼 · 대도끼 · 마법도끼)</li>
       <li><kbd>R</kbd> 처음부터</li>
       <li>휴대폰·태블릿: 화면 아래 버튼 + 화면 탭으로 던지기</li>
     </ul></div>
@@ -383,10 +386,10 @@ const sTunk = () => snd(700, .08, 'triangle', .1, 180);
 const keys = {};
 const press = {jump: 0, atk: 0, thr: 0};
 let started = false, frame = 0, shake = 0, hitstop = 0, kills = 0;
-let P, axe, enemies, ebul, parts, nums;
+let P, axe, enemies, ebul, pbul, parts, nums, wpn = 0;
 let cur = 'A', trans = null, visited = new Set(), cleared = new Set(), arenaOn = false, banner = null;
 const Z = 2, cam = {x: 0, y: 0};
-const SAFE = 30, SLAM_CD = 60, THR_CD = 45, AXV = 3.9, ACT0 = 4, ACT1 = 9;
+const SAFE = 30, SLAM_CD = 60, THR_CD = 45, AXV = 3.9;
 let speed = 1;
 const mouse = {sx: VW / 2, sy: VH / 2, seen: false};
 const mouseWorld = () => ({x: cam.x + mouse.sx / Z, y: cam.y + mouse.sy / Z});
@@ -395,7 +398,7 @@ function reset() {
   P = {x: 3 * T, y: (RH + 13) * T - 16, w: 10, h: 16, thrT: 0, thrCd: 0, thrBuf: 0, runD: 0, landT: 0, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, jbuf: 0,
        hp: 5, inv: 0, safe: 0, slamCd: 0, dead: 0, atk: null, again: false, slam: false, slamRec: 0, pull: null, airAtk: 0};
   axe = {st: 'hand', x: 0, y: 0, vx: 0, vy: 0, spin: 0, dist: 0, ang: 0, tgt: null, ox: 0, oy: 0, hitSet: new Set()};
-  enemies = []; ebul = []; parts = []; nums = [];
+  enemies = []; ebul = []; pbul = []; parts = []; nums = [];
   enemies.push({k: 'dummy', room: 'A', x: 7 * T, y: (RH + 13) * T - 14, w: 8, h: 14, vx: 0, vy: 0, hp: 1e9, hit: 0, wob: 0, total: 0, tt: 0});
   cur = 'A'; trans = null; visited = new Set(['A']); cleared = new Set(); arenaOn = false; banner = null;
   setDoor('D', '.');
@@ -408,7 +411,7 @@ function spawn(k, x, y, room) {
 function enterRoom(k) {
   const prev = cur;
   cur = k; visited.add(k);
-  axe.st = 'hand'; P.pull = null; ebul = []; parts = [];
+  axe.st = 'hand'; P.pull = null; ebul = []; pbul = []; parts = [];
   P.safe = Math.max(P.safe, 60);
   const r = ROOMS[k], o = roomOrigin(k);
   if (r.spawns.length && !cleared.has(k) && !enemies.some(e => e.room === k)) {
@@ -597,7 +600,7 @@ function updatePlayer() {
     if (axe.st !== 'hand') recall();
     else if (!P.ground && down && !P.slam && !P.slamCd) { P.atk = null; P.again = false; P.slam = true; P.slamId = (P.slamId || 0) + 1; P.vx = 0; P.vy = -1.2; sWhoosh(); }
     else if (!P.atk && !P.slam) startAtk(1);
-    else if (P.atk && P.atk.stage === 2 && P.atk.t >= ACT0) P.again = true;
+    else if (P.atk && P.atk.t >= curHit().a0) P.again = true;
   }
   if (press.thr && axe.st === 'hand' && P.thrCd) { P.thrBuf = 10; press.thr = 0; }   // 쿨타임 끝나기 직전 입력은 기억했다가 던짐
   if (P.thrBuf) { P.thrBuf--; if (!P.thrCd && axe.st === 'hand' && !P.slam) { P.thrBuf = 0; press.thr = 1; } }
@@ -609,19 +612,30 @@ function updatePlayer() {
 
   // 공격 진행
   if (P.atk) {
-    const a = P.atk; a.t++;
-    if (a.t === ACT0) { sWhoosh(a.stage === 2); if (P.ground) P.vx += P.face * (a.stage === 2 ? 1.0 : .7); }
-    if (a.t >= ACT0 && a.t <= ACT1) {
-      const hb = swingBox();
+    const a = P.atk, h = curHit(), W = WEAPONS[wpn]; a.t++;
+    if (h.heavy && a.t < h.a0) {   // 대도끼 모으기: 거의 멈추고, 끝 무렵 번쩍
+      if (P.ground) P.vx *= .7;
+      if (a.t === h.a0 - 6) snd(260, .12, 'triangle', .06, 520);
+    }
+    if (a.t === h.a0) {
+      if (h.bolt) castBolt(h);
+      else { sWhoosh(h.big); if (P.ground) P.vx += P.face * h.lunge; if (h.heavy) noise(.18, .22, 700); }
+    }
+    if (!h.bolt && a.t >= h.a0 && a.t <= h.a1) {
+      const hb = swingBox(h);
       for (const e of enemies) {
         if (e.hp <= 0 || a.hits.has(e) || !overlaps(hb, e)) continue;
         a.hits.add(e);
-        const [kx, ky] = KB[P.ground ? 'ground' : 'air'][a.stage];
-        damage(e, 2, P.face * kx, ky, a.stage === 2);
+        const [kx, ky] = h.kb[P.ground ? 'ground' : 'air'];
+        damage(e, h.dmg, P.face * kx, ky, h.big);
+        if (h.heavy) { hitstop = Math.max(hitstop, 6); shake = Math.max(shake, 7); noise(.2, .3, 90); }
       }
     }
-    if (a.stage === 1 && a.t >= ACT1 + 1) startAtk(2);
-    else if (a.stage === 2 && a.t >= 21) { P.atk = null; if (P.again) { P.again = false; startAtk(1); } }
+    if (a.t >= h.end) {
+      const next = a.stage % W.hits.length + 1;
+      if (h.auto) startAtk(next);
+      else { P.atk = null; if (P.again) { P.again = false; startAtk(next); } }
+    }
   }
 
   // 내려찍기
@@ -632,10 +646,10 @@ function updatePlayer() {
 
   // 이동
   const busy = P.slamRec;
-  const swinging = P.atk && P.atk.t >= ACT0 && P.atk.t <= ACT1;
+  const swinging = P.atk && P.atk.t >= curHit().a0 && P.atk.t <= curHit().a1;
   if (!P.slam) {
     if (ix && !swinging) P.face = ix;
-    const max = P.atk && P.ground ? 1.0 : 1.35;
+    const max = P.atk && P.ground ? (curHit().heavy && P.atk.t < curHit().a1 ? .35 : 1.0) : 1.35;
     if (P.ground) {
       if (ix && !busy) { P.vx += ix * .28; if (Math.abs(P.vx) > max) P.vx = Math.sign(P.vx) * Math.max(max, Math.abs(P.vx) * .9); }
       else P.vx *= .55;
@@ -645,10 +659,10 @@ function updatePlayer() {
     }
     let g = P.vy < 0 ? .17 : .25;
     if (jumpHeld && Math.abs(P.vy) < .5) g = .11;
-    if (P.atk && !P.ground && P.atk.t >= ACT0 && P.atk.t <= ACT1) { g = .08; if (P.vy > 1) P.vy *= .8; }
+    if (swinging && !P.ground) { g = .08; if (P.vy > 1) P.vy *= .8; }
     P.vy = Math.min(P.vy + g, 3.8);
     if (P.ground) P.coyote = 6; else if (P.coyote) P.coyote--;
-    if (P.jbuf && P.coyote && !(down && P.ground && standingOnPlatform())) { if (P.atk && P.atk.t > ACT1) { P.atk = null; P.again = false; }   // 휘두른 뒤 빈틈은 점프로 끊을 수 있음(띄우고 따라가기)
+    if (P.jbuf && P.coyote && !(down && P.ground && standingOnPlatform())) { if (P.atk && P.atk.t > curHit().a1) { P.atk = null; P.again = false; }   // 휘두른 뒤 빈틈은 점프로 끊을 수 있음(띄우고 따라가기)
       P.vy = -3.6; P.coyote = 0; P.jbuf = 0; snd(380, .08, 'square', .04, 640); burst(P.x + P.w / 2, P.y + P.h, 4, ['#6b7c84'], .8); }
     if (!jumpHeld && P.vy < -.8) P.vy *= .8;
   }
@@ -676,11 +690,60 @@ function standingOnPlatform() {
   const ty = Math.floor((P.y + P.h + 1) / T);
   return tile(Math.floor((P.x + 1) / T), ty) === '-' && !isSolid(tile(Math.floor((P.x + P.w - 1) / T), ty));
 }
-const REACH = 18, REACH_UP = 22;   // 공격 판정: 캐릭터 중심에서 앞으로 18, 발에서 위로 22 (그림은 11까지, 나머지는 화면 잔상으로 보여 줌)
-// 휘두르기 밀어내기 [앞, 위]. 공중에선 덜 밀어서 공중 연타·띄우기 추격이 이어지게
-const KB = {ground: {1: [1.2, -1], 2: [1.4, -3.2]}, air: {1: [.5, -1.6], 2: [.9, -2.2]}};
-function swingBox() { const cx = P.x + P.w / 2, w = REACH + 2; return {x: P.face > 0 ? cx - 2 : cx + 2 - w, y: P.y + P.h - REACH_UP, w, h: REACH_UP + 2}; }
-function startAtk(stage) { P.atk = {stage, t: 0, hits: new Set()}; }
+// ---------- 기본 도끼 4종 ----------
+// 타격 하나: a0~a1 판정 프레임, end 길이, auto 면 입력 없이 다음 타로(아니면 도중에 다시 눌러야 이어짐),
+// kb 밀어내기 [앞, 위](공중에선 덜 밀어서 공중 연타가 이어지게), reach·up 판정 크기(캐릭터 중심에서 앞, 발에서 위),
+// arc 잔상 각도(0 앞, 90 아래), lunge 땅에서 내딛기, r3 회수 그림 3→4 바뀌는 프레임, anim 쓸 그림
+const KB_LIGHT = {ground: [.5, -.6], air: [.2, -1.5]};
+const WEAPONS = [
+  {name: '선원 도끼', desc: '균형형 · 한 번에 휙휙 2연타', col: ['#f7fbfb', '#c8f5f1', '#8fe0dc'], hits: [
+    {anim: 'attack1', a0: 4, a1: 9, end: 10, auto: true, dmg: 2, kb: {ground: [1.2, -1], air: [.5, -1.6]}, reach: 18, up: 22, arc: [-45, 65], lunge: .7},
+    {anim: 'attack2', a0: 4, a1: 9, r3: 15, end: 21, dmg: 2, big: true, kb: {ground: [1.4, -3.2], air: [.9, -2.2]}, reach: 18, up: 22, arc: [80, -70], lunge: 1}]},
+  {name: '양손도끼', desc: '빠른 4연타 · 짧은 사거리 · 누를 때마다 2타씩', col: ['#fff8e6', '#ffe08a', '#d9a24a'], hits: [
+    {anim: 'attack1', a0: 2, a1: 5, end: 6, auto: true, dmg: 1, kb: KB_LIGHT, reach: 14, up: 19, arc: [-40, 60], lunge: .5},
+    {anim: 'attack2', a0: 2, a1: 5, r3: 8, end: 11, dmg: 1, kb: KB_LIGHT, reach: 14, up: 19, arc: [70, -60], lunge: .5},
+    {anim: 'attack1', a0: 2, a1: 5, end: 6, auto: true, dmg: 2, kb: KB_LIGHT, reach: 14, up: 19, arc: [-40, 60], lunge: .6},
+    {anim: 'attack2', a0: 3, a1: 7, r3: 12, end: 17, dmg: 2, big: true, kb: {ground: [1.6, -2.8], air: [1, -2]}, reach: 16, up: 22, arc: [85, -75], lunge: 1.1}]},
+  {name: '대도끼', desc: '모아서 묵직한 1타 · 넓은 범위 · 크게 날림', col: ['#fff1e0', '#ffc07a', '#e07a3a'], hits: [
+    {anim: 'attack1', a0: 14, a1: 19, r3: 26, end: 34, dmg: 6, big: true, heavy: true, kb: {ground: [3, -2.4], air: [2.2, -2]}, reach: 26, up: 30, arc: [-85, 75], lunge: 1.4}]},
+  {name: '마법도끼', desc: '마우스 쪽으로 마법탄 · 근접 없음', col: ['#f3e8ff', '#c9a2ff', '#8a5ad8'], hits: [
+    {anim: 'throw', a0: 5, a1: 5, end: 18, dmg: 2, bolt: true, speed: 4.4, life: 48}]},
+];
+const curHit = () => WEAPONS[wpn].hits[P.atk.stage - 1];
+function swingBox(h) { const cx = P.x + P.w / 2, w = h.reach + 2; return {x: P.face > 0 ? cx - 2 : cx + 2 - w, y: P.y + P.h - h.up, w, h: h.up + 2}; }
+function startAtk(stage) {
+  P.atk = {stage, t: 0, hits: new Set()};
+  if (curHit().bolt && mouse.seen && !isTouch) P.face = mouseWorld().x >= P.x + P.w / 2 ? 1 : -1;
+}
+function setWeapon(i) {
+  if (i === wpn) return;
+  wpn = i; P.atk = null; P.again = false;
+  banner = {text: WEAPONS[i].name + ' · ' + WEAPONS[i].desc, c: WEAPONS[i].col[1], t: 120};
+  snd(660, .06, 'square', .05, 990);
+}
+// 마법탄: 손에서 마우스 쪽으로(터치·패드면 바라보는 방향, ▲▼로 대각선)
+function castBolt(h) {
+  const hd = hand(), mw = mouseWorld();
+  let dx = mw.x - hd.x, dy = mw.y - hd.y;
+  if (!mouse.seen || isTouch || Math.hypot(dx, dy) < 2) { const up = keys.KeyW || keys.ArrowUp, dn = keys.KeyS || keys.ArrowDown; dx = P.face; dy = up ? -1 : dn ? 1 : 0; }
+  const m = Math.hypot(dx, dy);
+  pbul.push({x: hd.x, y: hd.y - 2, vx: dx / m * h.speed, vy: dy / m * h.speed, life: h.life, dmg: h.dmg});
+  snd(880, .12, 'sine', .07, 1500); burst(hd.x, hd.y - 2, 5, WEAPONS[wpn].col, 1);
+}
+function updateBolts() {
+  for (const b of pbul) {
+    for (let i = 0; i < 2 && b.life > 0; i++) {
+      b.x += b.vx / 2; b.y += b.vy / 2;
+      if (solidAt(b.x, b.y)) { b.life = 0; burst(b.x, b.y, 6, ['#c9a2ff', '#f3e8ff'], 1.2); break; }
+      for (const e of enemies) {
+        if (e.hp <= 0 || e.room !== cur || !(b.x > e.x - 2 && b.x < e.x + e.w + 2 && b.y > e.y - 2 && b.y < e.y + e.h + 2)) continue;
+        damage(e, b.dmg, Math.sign(b.vx) * .8, -.8); b.life = 0; break;
+      }
+    }
+    if (--b.life > 0 && frame % 2 === 0) parts.push({x: b.x, y: b.y, vx: 0, vy: 0, life: 8, c: '#8a5ad8', g: 0});
+  }
+  pbul = pbul.filter(b => b.life > 0);
+}
 
 // ---------- 적 ----------
 function updateEnemies() {
@@ -723,8 +786,8 @@ function updateEnemies() {
   for (const b of ebul) {
     b.x += b.vx; b.y += b.vy; b.life--;
     if (solidAt(b.x, b.y)) b.life = 0;
-    if (P.atk && P.atk.t >= ACT0 && P.atk.t <= ACT1) {
-      const hb = swingBox();
+    if (P.atk && !curHit().bolt && P.atk.t >= curHit().a0 && P.atk.t <= curHit().a1) {
+      const hb = swingBox(curHit());
       if (b.x > hb.x && b.x < hb.x + hb.w && b.y > hb.y && b.y < hb.y + hb.h) { b.life = 0; burst(b.x, b.y, 6, ['#ffd34d', '#ffffff'], 1.5); snd(1400, .05, 'square', .05); continue; }
     }
     if (!P.dead && b.x > P.x && b.x < P.x + P.w && b.y > P.y && b.y < P.y + P.h) { b.life = 0; hurt(b.x - b.vx); }
@@ -759,6 +822,7 @@ function update() {
     if (k && k !== cur) { enterRoom(k); return; }
   }
   updateAxe();
+  updateBolts();
   updateEnemies();
   for (const p of parts) { p.vy += p.g; p.x += p.vx; p.y += p.vy; p.vx *= .92; p.vy *= .92; p.life--; }
   parts = parts.filter(p => p.life > 0);
@@ -768,16 +832,16 @@ function update() {
 }
 
 // ---------- 그리기 ----------
-// 휘두름 잔상: 판정 끝(REACH)까지 닿는 초승달. 1타는 앞위→앞아래, 2타는 앞아래→앞위
-const SW_ARC = {1: [-45, 65], 2: [80, -70]};
-function swingAngle(a) {
-  const p = Math.min(Math.max((a.t - ACT0 + 1) / 4, 0), 1), e = 1 - (1 - p) ** 3, [a0, a1] = SW_ARC[a.stage];
+// 휘두름 잔상: 판정 끝(reach)까지 닿는 초승달. 각도는 타격마다 arc(올려치기는 아래→위)
+function swingAngle(a, h) {
+  const p = Math.min(Math.max((a.t - h.a0 + 1) / 4, 0), 1), e = 1 - (1 - p) ** 3, [a0, a1] = h.arc;
   return a0 + (a1 - a0) * e;
 }
 function drawSwingArc(cx, by) {
-  const a = P.atk; if (!a || a.t < ACT0 || a.t > ACT1 + 3) return;
-  const [a0] = SW_ARC[a.stage], cur = swingAngle(a), dir = Math.sign(cur - a0), fade = a.t > ACT1 ? 1 - (a.t - ACT1) / 4 : 1;
-  const px = cx + P.face * 3, py = by - 7, r0 = REACH - 10, r1 = REACH - 2.5;
+  const a = P.atk; if (!a) return;
+  const h = curHit(), col = WEAPONS[wpn].col; if (h.bolt || a.t < h.a0 || a.t > h.a1 + 3) return;
+  const [a0] = h.arc, cur = swingAngle(a, h), dir = Math.sign(cur - a0), fade = a.t > h.a1 ? 1 - (a.t - h.a1) / 4 : 1;
+  const px = cx + P.face * 3, py = by - 7, r0 = h.reach - (h.heavy ? 14 : 10), r1 = h.reach - 2.5;
   for (let j = -2 * r1; j <= 2 * r1; j++) for (let i = 0; i <= 2 * r1; i++) {
     const dx = i / 2 + .25, dy = j / 2 + .25, d = Math.hypot(dx, dy);
     if (d < r0 || d > r1 || py + dy > by + 1) continue;
@@ -786,7 +850,7 @@ function drawSwingArc(cx, by) {
     const w = (d - r0) / (r1 - r0), q = back / 110;   // w: 0 안쪽 → 1 바깥 날 끝
     if (w < q * 1.1) continue;   // 지나온 쪽일수록 바깥 날 쪽만 남아 가늘어짐
     ctx.globalAlpha = fade * (1 - q * .75) * (w < .35 ? .45 : 1);
-    ctx.fillStyle = w > .7 ? '#f7fbfb' : w > .35 && q < .5 ? '#c8f5f1' : '#8fe0dc';
+    ctx.fillStyle = w > .7 ? col[0] : w > .35 && q < .5 ? col[1] : col[2];
     ctx.fillRect(Math.round((px + P.face * dx) * 2) / 2 - (P.face < 0 ? .5 : 0), Math.round((py + dy) * 2) / 2, .5, .5);
   }
   ctx.globalAlpha = 1;
@@ -799,9 +863,9 @@ function playerAnim() {
   if (P.slam) return ['slam', P.vy < 0 ? 0 : 1];
   if (P.slamRec) return ['slam', 2];
   if (P.atk) {
-    const t = P.atk.t;
-    if (P.atk.stage === 1) return ['attack1', t < ACT0 ? 0 : t <= ACT0 + 1 ? 1 : t <= ACT1 ? 2 : 3];
-    return ['attack2', t < ACT0 ? 0 : t <= ACT0 + 1 ? 1 : t <= ACT1 ? 2 : t <= 15 ? 3 : 4];
+    const t = P.atk.t, h = curHit();
+    if (h.anim === 'throw') return ['throw', t < h.a0 ? 0 : t <= h.a0 + 4 ? 1 : 2];
+    return [h.anim, t < h.a0 ? 0 : t <= h.a0 + 1 ? 1 : t <= h.a1 ? 2 : h.r3 == null || t <= h.r3 ? 3 : 4];
   }
   if (P.thrT) return ['throw', P.thrT > 5 ? 1 : 2];
   if (!P.ground) return P.vy < 0 ? ['jump' + e, P.vy < -1.8 ? 0 : 1] : ['fall' + e, P.vy < 1.5 ? 0 : 1];
@@ -865,6 +929,11 @@ function draw() {
     ctx.fillStyle = '#ff5233'; ctx.fillRect(bx - 1, by2 - 1, 2, 2); ctx.fillStyle = '#ffd0c4'; ctx.fillRect(bx - .5, by2 - .5, .5, .5);
   }
 
+  for (const b of pbul) {
+    const bx = Math.round(b.x * 2) / 2, by2 = Math.round(b.y * 2) / 2;
+    ctx.fillStyle = '#3b2160'; ctx.fillRect(bx - 1.5, by2 - 1, 3, 2); ctx.fillRect(bx - 1, by2 - 1.5, 2, 3);
+    ctx.fillStyle = '#c9a2ff'; ctx.fillRect(bx - 1, by2 - 1, 2, 2); ctx.fillStyle = '#ffffff'; ctx.fillRect(bx - .5, by2 - .5, 1, 1);
+  }
   // 사슬
   if (axe.st !== 'hand' && !P.dead) {
     const h = hand(), dx = axe.x - h.x, dy = axe.y - h.y, d = Math.hypot(dx, dy), n = Math.floor(d / 1.5);
@@ -872,7 +941,8 @@ function draw() {
   }
   // 플레이어
   if (!P.dead && !(P.inv && P.inv < 44 && frame % 4 < 2)) {
-    const [an, fr] = playerAnim(), cx = wallNudge(P.x + P.w / 2), by = P.y + P.h, glow = P.pull || (P.safe && frame % 6 < 3);
+    const [an, fr] = playerAnim(), cx = wallNudge(P.x + P.w / 2), by = P.y + P.h, charge = P.atk && curHit().heavy && P.atk.t >= curHit().a0 - 6 && P.atk.t < curHit().a0,
+      glow = P.pull || (P.safe && frame % 6 < 3) || (charge && frame % 4 < 2);
     if (P.pull) { ctx.globalAlpha = .3; drawChar(an, fr, cx - P.vx * 2, by - P.vy * 2, P.face, true); ctx.globalAlpha = 1; }
     drawSwingArc(cx, by);
     drawChar(an, fr, cx, by, P.face, glow);
@@ -913,16 +983,19 @@ function hud() {
       if (r.arena && arenaOn) { ctx.fillStyle = '#ff5233'; ctx.fillRect(x + 5, y + 2, 2, 3); }
     } }
   txt('처치 ' + kills, VW - 12, 34, '#9aa8ad', 'right');
+  { const W = WEAPONS[wpn]; txt((isTouch ? '' : '[' + (wpn + 1) + '] ') + W.name, 12, 54, W.col[1]);
+    txt(isTouch ? '도끼 버튼: 바꾸기' : '1~4 · Q: 도끼 바꾸기', 12, 66, '#56676f', 'left', F7); }
   if (banner) txt(banner.text, VW / 2, 58, banner.c, 'center');
   { const rdy = !P.slamCd, x = 12, y = 42;
     txt('내려찍기', x, y, rdy ? '#ffd34d' : '#56676f', 'left', F7);
     ctx.fillStyle = '#05080a'; ctx.fillRect(x + 36, y + 2, 32, 5);
     ctx.fillStyle = rdy ? '#ffd34d' : '#56676f'; ctx.fillRect(x + 37, y + 3, Math.round(30 * (1 - P.slamCd / SLAM_CD)), 3); }
   if (!started) {
-    ctx.fillStyle = 'rgba(5,8,10,.8)'; ctx.fillRect(0, 74, VW, 66);
+    ctx.fillStyle = 'rgba(5,8,10,.8)'; ctx.fillRect(0, 74, VW, 70);
     txt(isTouch ? '화면을 터치해서 시작' : '클릭하거나 아무 키나 눌러서 시작', VW / 2, 82, '#ffd34d', 'center');
     txt(isTouch ? '공격 버튼 한 번에 휙휙 2연타 · 화면 탭으로 그쪽에 던지기' : '좌클릭 한 번에 휙휙 2연타 · 우클릭 마우스 방향으로 던지기', VW / 2, 100, '#e8eef0', 'center');
     txt(isTouch ? '박히면 다시 탭해서 날아가기 · 공중에서 ▼+공격 내려찍기' : '박히면 우클릭으로 날아가기 · A D 이동 · Space 점프 · 공중 S+클릭 내려찍기', VW / 2, 116, '#9aa8ad', 'center');
+    txt(isTouch ? '도끼 버튼으로 기본 도끼 4종 바꾸기' : '숫자 1~4 또는 Q로 기본 도끼 4종 바꾸기', VW / 2, 128, '#ffd34d', 'center', F7);
   }
   if (P.dead) txt('함장 일지, 마지막 기록…', VW / 2, VH / 2 - 6, '#ff5233', 'center');
 }
@@ -944,6 +1017,8 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyJ') press.atk = 1;
     if (e.code === 'KeyL') press.thr = 1;
     if (e.code === 'KeyR') { reset(); kills = 0; }
+    if (/^Digit[1-4]$/.test(e.code)) setWeapon(+e.code[5] - 1);
+    if (e.code === 'KeyQ') setWeapon((wpn + 1) % WEAPONS.length);
   }
   keys[e.code] = true;
 });
@@ -969,6 +1044,7 @@ for (const b of document.querySelectorAll('#pad button')) {
     if (k === 'KeyJ') press.atk = 1;
     if (k === 'KeyL') { touchThrow = 'pad'; press.thr = 1; }
     if (k === 'KeyR') { reset(); kills = 0; }
+    if (k === 'KeyQ') setWeapon((wpn + 1) % WEAPONS.length);
   };
   const up = e => { e.preventDefault(); b.classList.remove('on'); keys[k] = false; };
   b.addEventListener('pointerdown', down);
