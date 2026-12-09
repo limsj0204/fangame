@@ -2,8 +2,7 @@
 const { open } = require('./lab');
 const T = 180;
 (async () => {
-  const cfgs = [['없음', null], ['던진 뒤 0.5초', { mode: 'throw', f: 30 }], ['던진 뒤 0.75초', { mode: 'throw', f: 45 }], ['던진 뒤 1초', { mode: 'throw', f: 60 }],
-    ['돌아온 뒤 0.25초', { mode: 'catch', f: 15 }], ['돌아온 뒤 0.5초', { mode: 'catch', f: 30 }], ['돌아온 뒤 0.75초', { mode: 'catch', f: 45 }]];
+  const cfgs = [['없음', { f: 0 }], ['돌아온 뒤 0.25초', { f: 15 }], ['돌아온 뒤 0.5초', { f: 30 }], ['돌아온 뒤 0.75초 (현재)', { f: 45 }], ['돌아온 뒤 1초', { f: 60 }]];
   const run = async (cd, dist, melee) => {
     const L = await open({ page: 'game_cd.html' }); await L.start();
     await L.p.evaluate(cd => { window.__CD = cd; }, cd);
@@ -23,7 +22,7 @@ const T = 180;
   };
   console.log('근접 1·2타 반복         ', (await run(null, 12, true)).toFixed(1), '/초');
   for (const [name, cd] of cfgs) {
-    const r = []; for (const dist of [30, 60, 100]) r.push((await run(cd, dist)).toFixed(1));
-    console.log(('던지기+회수, ' + name).padEnd(22), '거리30/60/100 →', r.join(' / '), '/초');
+    const r = []; for (const dist of [30, 60]) r.push((await run(cd, dist)).toFixed(1));
+    console.log(('던지기+회수, ' + name).padEnd(22), '거리30/60 →', r.join(' / '), '/초');
   }
 })();

@@ -386,13 +386,13 @@ let started = false, frame = 0, shake = 0, hitstop = 0, kills = 0;
 let P, axe, enemies, ebul, parts, nums;
 let cur = 'A', trans = null, visited = new Set(), cleared = new Set(), arenaOn = false, banner = null;
 const Z = 2, cam = {x: 0, y: 0};
-const SAFE = 30, SLAM_CD = 60, AXV = 3.9, ACT0 = 4, ACT1 = 9;
+const SAFE = 30, SLAM_CD = 60, THR_CD = 45, AXV = 3.9, ACT0 = 4, ACT1 = 9;
 let speed = 1;
 const mouse = {sx: VW / 2, sy: VH / 2, seen: false};
 const mouseWorld = () => ({x: cam.x + mouse.sx / Z, y: cam.y + mouse.sy / Z});
 
 function reset() {
-  P = {x: 3 * T, y: (RH + 13) * T - 16, w: 10, h: 16, thrT: 0, runD: 0, landT: 0, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, jbuf: 0,
+  P = {x: 3 * T, y: (RH + 13) * T - 16, w: 10, h: 16, thrT: 0, thrCd: 0, thrBuf: 0, runD: 0, landT: 0, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, jbuf: 0,
        hp: 5, inv: 0, safe: 0, slamCd: 0, dead: 0, atk: null, again: false, slam: false, slamRec: 0, pull: null, airAtk: 0};
   axe = {st: 'hand', x: 0, y: 0, vx: 0, vy: 0, spin: 0, dist: 0, ang: 0, tgt: null, ox: 0, oy: 0, hitSet: new Set()};
   enemies = []; ebul = []; parts = []; nums = [];
@@ -534,7 +534,7 @@ function updateAxe() {
   } else if (axe.st === 'ret') {
     const h = hand(), dx = h.x - axe.x, dy = h.y - axe.y, d = Math.hypot(dx, dy);
     axe.retV = Math.min(axe.retV + .25, 5.2);
-    if (d < axe.retV + 2) { axe.st = 'hand'; snd(1200, .05, 'square', .04); return; }
+    if (d < axe.retV + 2) { axe.st = 'hand'; P.thrCd = THR_CD; snd(1200, .05, 'square', .04); return; }   // 회수로 돌아오면 잠깐 못 던짐(던지고-회수 반복 방지). 끌려가기로 끝날 땐 없음
     axe.x += dx / d * axe.retV; axe.y += dy / d * axe.retV;
     for (const e of enemies) {
       if (e.hp <= 0 || axe.hitSet.has(e)) continue;
@@ -555,6 +555,7 @@ function updatePlayer() {
   const ix = (Rt ? 1 : 0) - (L ? 1 : 0);
   if (P.inv) P.inv--;
   if (P.thrT) P.thrT--;
+  if (P.thrCd && !--P.thrCd) snd(1500, .04, 'square', .03, 1900);
   if (P.landT) P.landT--;
   if (P.ground) P.runD += Math.abs(P.vx);
   if (P.safe) P.safe--;
@@ -598,6 +599,8 @@ function updatePlayer() {
     else if (!P.atk && !P.slam) startAtk(1);
     else if (P.atk && P.atk.stage === 2 && P.atk.t >= ACT0) P.again = true;
   }
+  if (press.thr && axe.st === 'hand' && P.thrCd) { P.thrBuf = 10; press.thr = 0; }   // 쿨타임 끝나기 직전 입력은 기억했다가 던짐
+  if (P.thrBuf) { P.thrBuf--; if (!P.thrCd && axe.st === 'hand' && !P.slam) { P.thrBuf = 0; press.thr = 1; } }
   if (press.thr) {
     if (axe.st === 'hand' && !P.slam) throwAxe();
     else if (axe.st === 'fly') recall();
@@ -871,7 +874,11 @@ function hud() {
   }
   for (let i = 0; i < 5; i++) { ctx.fillStyle = i < P.hp ? '#c0393f' : '#3a1a17'; ctx.fillRect(12 + i * 8, 19, 6, 6); }
   const st = {hand: '도끼: 손', fly: '도끼: 날아가는 중', stuck: '도끼: 박힘 · 우클릭으로 끌려가기', stuckE: '도끼: 적에게 박힘 · 우클릭으로 날아가기', ret: '도끼: 돌아오는 중'}[axe.st];
-  txt(st, 12, 28, axe.st === 'stuck' || axe.st === 'stuckE' ? '#5aa9ff' : '#9aa8ad');
+  if (axe.st === 'hand' && P.thrCd) {
+    txt('도끼: 준비 중', 12, 28, '#56676f'); const x = 12 + Math.ceil(ctx.measureText('도끼: 준비 중').width) + 5;
+    ctx.fillStyle = '#05080a'; ctx.fillRect(x, 30, 32, 5);
+    ctx.fillStyle = '#56676f'; ctx.fillRect(x + 1, 31, Math.round(30 * (1 - P.thrCd / THR_CD)), 3);
+  } else txt(st, 12, 28, axe.st === 'stuck' || axe.st === 'stuckE' ? '#5aa9ff' : '#9aa8ad');
   txt(ROOMS[cur].name, VW / 2, 12, '#e8eef0', 'center');
   { const x0 = VW - 12 - 3 * 14, y0 = 12;
     for (const k in ROOMS) {
