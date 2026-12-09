@@ -674,7 +674,8 @@ function standingOnPlatform() {
   const ty = Math.floor((P.y + P.h + 1) / T);
   return tile(Math.floor((P.x + 1) / T), ty) === '-' && !isSolid(tile(Math.floor((P.x + P.w - 1) / T), ty));
 }
-function swingBox() { return {x: P.face > 0 ? P.x + P.w / 2 - 2 : P.x + P.w / 2 + 2 - 26, y: P.y - 10, w: 26, h: 28}; }
+const REACH = 18, REACH_UP = 22;   // 공격 판정: 캐릭터 중심에서 앞으로 18, 발에서 위로 22 (그림은 11까지, 나머지는 화면 잔상으로 보여 줌)
+function swingBox() { const cx = P.x + P.w / 2, w = REACH + 2; return {x: P.face > 0 ? cx - 2 : cx + 2 - w, y: P.y + P.h - REACH_UP, w, h: REACH_UP + 2}; }
 function startAtk(stage) { P.atk = {stage, t: 0, hits: new Set()}; }
 
 // ---------- 적 ----------
@@ -763,9 +764,28 @@ function update() {
 }
 
 // ---------- 그리기 ----------
+// 휘두름 잔상: 판정 끝(REACH)까지 닿는 초승달. 1타는 앞위→앞아래, 2타는 앞아래→앞위
+const SW_ARC = {1: [-45, 65], 2: [80, -70]};
 function swingAngle(a) {
-  const p = Math.min(Math.max((a.t - ACT0 + 1) / (ACT1 - ACT0 - 1), 0), 1), e = 1 - (1 - p) ** 3;
-  return a.stage === 1 ? -2.3 + e * 3.3 : 1.0 - e * 3.1;
+  const p = Math.min(Math.max((a.t - ACT0 + 1) / 4, 0), 1), e = 1 - (1 - p) ** 3, [a0, a1] = SW_ARC[a.stage];
+  return a0 + (a1 - a0) * e;
+}
+function drawSwingArc(cx, by) {
+  const a = P.atk; if (!a || a.t < ACT0 || a.t > ACT1 + 3) return;
+  const [a0] = SW_ARC[a.stage], cur = swingAngle(a), dir = Math.sign(cur - a0), fade = a.t > ACT1 ? 1 - (a.t - ACT1) / 4 : 1;
+  const px = cx + P.face * 3, py = by - 7, r0 = REACH - 10, r1 = REACH - 2.5;
+  for (let j = -2 * r1; j <= 2 * r1; j++) for (let i = 0; i <= 2 * r1; i++) {
+    const dx = i / 2 + .25, dy = j / 2 + .25, d = Math.hypot(dx, dy);
+    if (d < r0 || d > r1 || py + dy > by + 1) continue;
+    const ang = Math.atan2(dy, dx) * 180 / Math.PI, back = (cur - ang) * dir;   // 0 = 도끼 머리, + = 지나온 쪽
+    if (back < 0 || back > 110 || (ang - a0) * dir < 0) continue;
+    const w = (d - r0) / (r1 - r0), q = back / 110;   // w: 0 안쪽 → 1 바깥 날 끝
+    if (w < q * 1.1) continue;   // 지나온 쪽일수록 바깥 날 쪽만 남아 가늘어짐
+    ctx.globalAlpha = fade * (1 - q * .75) * (w < .35 ? .45 : 1);
+    ctx.fillStyle = w > .7 ? '#f7fbfb' : w > .35 && q < .5 ? '#c8f5f1' : '#8fe0dc';
+    ctx.fillRect(Math.round((px + P.face * dx) * 2) / 2 - (P.face < 0 ? .5 : 0), Math.round((py + dy) * 2) / 2, .5, .5);
+  }
+  ctx.globalAlpha = 1;
 }
 const IDLE_SEQ = [0, 0, 1, 1, 0, 0, 1, 1, 0, 2, 1, 1];   // 대기: 위 → 아래 숨쉬기, 가끔 눈 깜빡임 (한 칸 = 16프레임)
 function playerAnim() {
@@ -850,6 +870,7 @@ function draw() {
   if (!P.dead && !(P.inv && P.inv < 44 && frame % 4 < 2)) {
     const [an, fr] = playerAnim(), cx = wallNudge(P.x + P.w / 2), by = P.y + P.h, glow = P.pull || (P.safe && frame % 6 < 3);
     if (P.pull) { ctx.globalAlpha = .3; drawChar(an, fr, cx - P.vx * 2, by - P.vy * 2, P.face, true); ctx.globalAlpha = 1; }
+    drawSwingArc(cx, by);
     drawChar(an, fr, cx, by, P.face, glow);
   }
   if (axe.st !== 'hand' && !P.dead) {
