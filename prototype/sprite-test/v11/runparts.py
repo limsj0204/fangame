@@ -19,7 +19,9 @@ class Layer:
 def leg(hip, knee, ankle, toe=1):
     """hip→knee 허벅지(살), knee→ankle 정강이(검은 양말 1, 금색 1, 나머지 흰 부츠), 발끝은 toe 방향"""
     L = Layer()
-    for (x, y) in _line(hip, knee): L.put(x, y, 's'); L.put(x + 1, y, 'S')
+    for j, (x, y) in enumerate(_line(hip, knee)):
+        if j == 0: L.put(x, y, 'v'); L.put(x + 1, y, 'W')      # 흰 반바지 끝단
+        else: L.put(x, y, 's'); L.put(x + 1, y, 'S')
     sh = _line(knee, ankle)
     for i, (x, y) in enumerate(sh):
         c = ('k', 'k') if i == 0 else ('Y', 'Y') if i == 1 else ('n' if i == 2 else 'v', 'W')

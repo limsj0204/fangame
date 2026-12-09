@@ -57,7 +57,16 @@ for k in [k for k in PATCH if k[0] == 'idle']: PATCH[('idle_e', k[1])] = no_axe(
 PRE = {}   # (동작, 프레임) → fn(cv): 줄 패치 전에 실행
 def idle_head():
     cv = render(ANIMS['idle'][0]); return [r[:] for r in cv.g]
+GROUND_CLIP = {('land', 0), ('land', 1), ('land_e', 0), ('land_e', 1), ('attack1', 4), ('attack2', 0), ('slam', 2)}
+def ground_clip(cv):
+    """땅에 선 프레임: 바닥(41줄) 아래로 내려간 망토·도끼를 자르고 잘린 자리에 밑 외곽선"""
+    for x in range(len(cv.g[0])):
+        if any(cv.g[y][x] != '.' for y in range(42, len(cv.g))) and cv.g[41][x] != '.': cv.g[41][x] = 'o'
+    for y in range(42, len(cv.g)): cv.g[y] = ['.'] * len(cv.g[y])
 def apply_patch(cv, name, i):
+    _apply_patch(cv, name, i)
+    if (name, i) in GROUND_CLIP: ground_clip(cv)
+def _apply_patch(cv, name, i):
     if (name, i) in PRE: PRE[(name, i)](cv)
     p = PATCH.get((name, i))
     if not p: return
@@ -279,5 +288,29 @@ def _run_legs(i):
         stamp(g, leg(*B)); stamp(g, leg(*A))
         for (x, y), c in g.items(): cv.g[y][x] = c
     return f
-for _i in range(6):
-    PRE[('run', _i)] = (lambda a, b: (lambda cv: (a(cv), b(cv))))(_run_pre(_i), _run_legs(_i))
+def _legs_pre(name, i, joints=None):
+    """렌더를 다리 없이 다시 그리고, 다리만 깨끗하게 얹음. joints 없으면 포즈의 다리 관절을 작은 칸으로 옮겨 씀"""
+    def f(cv):
+        nl = no_legs(name, i)
+        for y in range(len(cv.g)): cv.g[y] = nl.g[y][:]
+        if joints: A, B = joints
+        else:
+            P = ANIMS[name][i]; bx = P['bx']
+            def J(lg):
+                (hx, hy), (kx, ky), (fx, fy), _ = lg
+                c = lambda x, y: (int(round(x * K)) + SOX - 1, int(round(y * K)) + SOY)
+                return (c(hx + bx, hy), c(kx + bx * .5, ky), c(fx, fy))
+            A, B = J(P['legB']), J(P['legF'])          # A 가까운 다리(위에), B 먼 다리
+        g = {}; stamp(g, leg(*B)); stamp(g, leg(*A))
+        for (x, y), c in g.items(): cv.g[y][x] = c
+    return f
+def _run_joints(i):
+    A, B = RUN_LEGS[i % 3]
+    return (B, A) if i >= 3 else (A, B)
+for _n in ('run', 'run_e'):
+    for _i in range(6): PRE[(_n, _i)] = _legs_pre(_n, _i, _run_joints(_i))
+LEG_FRAMES = {'jump': 2, 'fall': 2, 'land': 2, 'jump_e': 2, 'fall_e': 2, 'land_e': 2, 'slam': 3, 'throw': 3, 'hurt': 1, 'pull': 1}
+for _n, _c in LEG_FRAMES.items():
+    for _i in range(_c): PRE[(_n, _i)] = _legs_pre(_n, _i)
+for _n in ('attack1', 'attack2'):
+    for _i in (0, 4): PRE[(_n, _i)] = _legs_pre(_n, _i)
