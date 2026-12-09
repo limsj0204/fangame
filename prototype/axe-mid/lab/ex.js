@@ -71,6 +71,18 @@ Object.assign(EXP, {
     await L.rclick(); await L.step(14); await L.tap('Space', 3); await L.step(50); },
   normalJump: async L => { await L.place(40, 200); await L.step(2); await L.down('KeyD'); await L.tap('Space', 16); await L.step(50); await L.up('KeyD'); },
 });
+Object.assign(EXP, {
+  // 갑각충에게 점프해 공중에서 계속 베기
+  airChainCrawler: async L => { await L.spawn('c', 70, FLOOR - 7); await L.place(48, 200); await L.step(2);
+    await L.down('Space'); await L.step(8); await L.up('Space');
+    for (let i = 0; i < 80; i++) { if (i % 8 === 0) await L.tap('KeyJ'); else await L.step(1); } },
+});
+Object.assign(EXP, {
+  // 땅 1·2타로 띄우고(2타) → 바로 점프해서 공중 1·2타
+  launchChase: async L => { await L.spawn('c', 66, FLOOR - 7); await L.place(50, 200); await L.step(2);
+    await L.tap('KeyJ'); await L.until(s => s.P.atk && s.P.atk.s === 2 && s.P.atk.t > 9, 40);
+    await L.down('KeyD'); await L.tap('Space', 3); await L.step(2); await L.tap('KeyJ'); await L.up('KeyD'); await L.step(40); },
+});
 (async () => {
   const names = process.argv.slice(2).length ? process.argv.slice(2) : Object.keys(EXP);
   for (const n of names) {
