@@ -66,7 +66,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
   <h1>도끼 테스트 룸</h1>
   <p class="sub">우주함장 팬게임 · 조작감 프로토타입 #3 · 중간 도트 시험(캐릭터 2/3 해상도 + 맵 2배 촘촘) · 키보드·마우스 또는 터치</p>
   <div class="stage">
-  <div class="screen" id="screen"><canvas id="cv" width="1152" height="648" tabindex="0" aria-label="게임 화면"></canvas></div>
+  <div class="screen" id="screen"><canvas id="cv" width="1440" height="810" tabindex="0" aria-label="게임 화면"></canvas></div>
   <div class="pad" id="pad">
     <div class="grp dir">
       <button class="up" data-k="KeyW" aria-label="위">▲</button>
@@ -85,7 +85,6 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
   </div>
   <p class="note touchnote" style="display:none">터치: 화면을 탭하면 그 방향으로 도끼를 던져요. 박힌 상태에서 다시 탭(또는 던지기)하면 끌려가요. 공중에서 ▼ 누른 채 공격 = 내려찍기. ▲/▼ 누른 채 던지기 = 위/아래 대각선. 가로로 돌리면 화면이 커져요.</p>
   <div class="tune">
-    <span id="res">화면 <button data-i="0">384×216</button><button data-i="1">480×270</button> <small>(V 키로도 바꿈)</small></span>
     <label for="spd">게임 속도 <input id="spd" type="range" min="0.5" max="1.3" step="0.05" value="1"><output id="ospd">×1.00</output></label>
     <span>속도가 맞지 않으면 슬라이더로 바꿔보고, 편한 값을 알려주세요.</span>
   </div>
@@ -125,9 +124,10 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
 const RES = 3;   // 캔버스 실제 해상도 = 화면 좌표 × 3 (스프라이트 1픽셀 = 캔버스 2픽셀)
-// 화면(도트 1칸 = 화면 1픽셀). 16:9 두 가지를 시험: 384×216(방이 화면보다 커서 카메라가 따라감) / 480×270(방 하나가 한 화면)
-const RESOS = [[384, 216], [480, 270]];
-let VW = 384, VH = 216;
+// 화면(도트 1칸 = 화면 1픽셀) 16:9 480×270. 1080p 에서 정확히 4배, 4K 에서 8배.
+// 384×216(카메라가 따라가는 큰 방)과 비교해서 정함: 방 하나(30×17칸)가 거의 한 화면
+const RESOS = [[480, 270], [384, 216]];
+let VW = 480, VH = 270;
 const T = 8, RW = 30, RH = 17, COLS = RW * 3, ROWS = RH * 2;   // 방 하나 30×17칸(타일 1칸 = 도트 16픽셀)
 const F9 = '10px Galmuri9, monospace', F7 = '8px Galmuri7, monospace';
 
@@ -1065,7 +1065,6 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyR') { reset(); kills = 0; }
     if (/^Digit[1-4]$/.test(e.code)) setWeapon(+e.code[5] - 1);
     if (e.code === 'KeyQ') setWeapon((wpn + 1) % WEAPONS.length);
-    if (e.code === 'KeyV') setRes(VW === RESOS[0][0] ? 1 : 0);
   }
   keys[e.code] = true;
 });
@@ -1121,7 +1120,7 @@ function setRes(i) {
 }
 document.querySelectorAll('#res button').forEach(b => b.addEventListener('click', () => { setRes(+b.dataset.i); cv.focus(); }));
 function start() {
-  setRes(/res=480/.test(location.search) ? 1 : 0);
+  setRes(/res=384/.test(location.search) ? 1 : 0);   // ?res=384 로 예전 비교용 화면
   reset(); fit();
   let last = performance.now(), acc = 0;
   const loop = t => {
