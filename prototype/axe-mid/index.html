@@ -573,17 +573,19 @@ function updatePlayer() {
       if (frame % 2 === 0) parts.push({x: cx, y: cy, vx: 0, vy: 0, life: 10, c: '#5aa9ff', g: 0});
       if (P.jbuf) { P.jbuf = 0; P.pull = null; P.safe = SAFE; P.vy = Math.min(P.vy, 0) - 2.2; recall(); sWhoosh(); }
       else if (d < 9 || pl.t > 100) {
-        if (pl.enemy) {
-          damage(pl.enemy, 4, Math.sign(dx || P.face) * 3, -2.5, true);
-          P.vx = -Math.sign(dx || P.face) * 1.2; P.vy = -2.8; P.face = Math.sign(dx || P.face);
-        } else { P.vx *= .55; P.vy = Math.min(P.vy * .5, -1.8); }
+        if (pl.enemy) pullHit(pl.enemy, dx);
+        else { P.vx *= .55; P.vy = Math.min(P.vy * .5, -1.8); }
         P.pull = null; P.safe = SAFE; P.coyote = 8; recall(); axe.st = 'hand';
       }
     }
     const r = move(P, true);
     if (P.pull && (r.hx || r.hy)) {
       const cx = P.x + P.w / 2, cy = P.y + P.h / 2;
-      if (Math.hypot(P.pull.tx - cx, P.pull.ty - cy) < 16) { P.pull = null; P.safe = SAFE; P.coyote = 8; P.vy = -1.8; axe.st = 'hand'; }
+      if (Math.hypot(P.pull.tx - cx, P.pull.ty - cy) < 16) {
+        // 바닥·벽에 닿아 멈춰도 적에게 끌려간 거면 끌어치기 판정 (땅 위 적에게 끌려가면 바닥에 먼저 닿아서 빠지던 문제)
+        if (P.pull.enemy) pullHit(P.pull.enemy, P.pull.tx - cx); else P.vy = -1.8;
+        P.pull = null; P.safe = SAFE; P.coyote = 8; axe.st = 'hand';
+      }
     }
     P.ground = false;
     return;
@@ -660,6 +662,10 @@ function updatePlayer() {
     const sw = {x: P.x - 26, y: P.y - 6, w: 58, h: 18};
     for (const e of enemies) if (e.hp > 0 && overlaps(sw, e)) damage(e, 2, Math.sign(e.x - P.x || 1) * 2.2, -3.2, true);
   } else if (P.ground && !wasGround && !P.slam) { burst(P.x + P.w / 2, P.y + P.h, 3, ['#6b7c84'], .6); if (vyIn > 1.2) P.landT = 8; }
+}
+function pullHit(e, dx) {
+  damage(e, 4, Math.sign(dx || P.face) * 3, -2.5, true);
+  P.vx = -Math.sign(dx || P.face) * 1.2; P.vy = -2.8; P.face = Math.sign(dx || P.face);
 }
 function standingOnPlatform() {
   const ty = Math.floor((P.y + P.h + 1) / T);
