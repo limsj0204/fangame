@@ -618,10 +618,10 @@ function updatePlayer() {
       if (a.t === h.a0 - 6) snd(260, .12, 'triangle', .06, 520);
     }
     if (a.t === h.a0) {
-      if (h.bolt) castBolt(h);
+      if (h.wave) { castWave(h); sWhoosh(false); }
       else { sWhoosh(h.big); if (P.ground) P.vx += P.face * h.lunge; if (h.heavy) noise(.18, .22, 700); }
     }
-    if (!h.bolt && a.t >= h.a0 && a.t <= h.a1) {
+    if (!h.wave && a.t >= h.a0 && a.t <= h.a1) {
       const hb = swingBox(h);
       for (const e of enemies) {
         if (e.hp <= 0 || a.hits.has(e) || !overlaps(hb, e)) continue;
@@ -706,14 +706,15 @@ const WEAPONS = [
     {anim: 'attack2', a0: 3, a1: 7, r3: 12, end: 17, dmg: 2, big: true, kb: {ground: [1.6, -2.8], air: [1, -2]}, reach: 16, up: 22, arc: [85, -75], lunge: 1.1}]},
   {name: '대도끼', desc: '모아서 묵직한 1타 · 넓은 범위 · 크게 날림', col: ['#fff1e0', '#ffc07a', '#e07a3a'], hits: [
     {anim: 'attack1', a0: 14, a1: 19, r3: 26, end: 34, dmg: 6, big: true, heavy: true, kb: {ground: [3, -2.4], air: [2.2, -2]}, reach: 26, up: 30, arc: [-85, 75], lunge: 1.4}]},
-  {name: '마법도끼', desc: '마우스 쪽으로 마법탄 · 근접 없음', col: ['#f3e8ff', '#c9a2ff', '#8a5ad8'], hits: [
-    {anim: 'throw', a0: 5, a1: 5, end: 18, dmg: 2, bolt: true, speed: 4.4, life: 48}]},
+  {name: '마법도끼', desc: '휘두르면 마우스 쪽으로 검기 · 적을 뚫고 지나감', col: ['#f3e8ff', '#c9a2ff', '#8a5ad8'], hits: [
+    {anim: 'attack1', a0: 4, a1: 8, end: 18, dmg: 2, wave: true, reach: 13, up: 18, arc: [-45, 65], speed: 3.4, life: 34},
+    {anim: 'attack2', a0: 4, a1: 8, r3: 13, end: 18, dmg: 2, wave: true, reach: 13, up: 18, arc: [80, -70], speed: 3.4, life: 34}]},
 ];
 const curHit = () => WEAPONS[wpn].hits[P.atk.stage - 1];
 function swingBox(h) { const cx = P.x + P.w / 2, w = h.reach + 2; return {x: P.face > 0 ? cx - 2 : cx + 2 - w, y: P.y + P.h - h.up, w, h: h.up + 2}; }
 function startAtk(stage) {
   P.atk = {stage, t: 0, hits: new Set()};
-  if (curHit().bolt && mouse.seen && !isTouch) P.face = mouseWorld().x >= P.x + P.w / 2 ? 1 : -1;
+  if (curHit().wave && mouse.seen && !isTouch) P.face = mouseWorld().x >= P.x + P.w / 2 ? 1 : -1;
 }
 function setWeapon(i) {
   if (i === wpn) return;
@@ -721,14 +722,15 @@ function setWeapon(i) {
   banner = {text: WEAPONS[i].name + ' · ' + WEAPONS[i].desc, c: WEAPONS[i].col[1], t: 120};
   snd(660, .06, 'square', .05, 990);
 }
-// 마법탄: 손에서 마우스 쪽으로(터치·패드면 바라보는 방향, ▲▼로 대각선)
-function castBolt(h) {
-  const hd = hand(), mw = mouseWorld();
-  let dx = mw.x - hd.x, dy = mw.y - hd.y;
+// 검기: 휘두른 손앞에서 마우스 쪽으로 날아가는 작은 초승달(터치·패드면 바라보는 방향, ▲▼로 대각선).
+// 적을 뚫고 지나가며 한 번씩 베고, 적 탄을 지움. 끝 무렵 옅어지며 사라짐
+function castWave(h) {
+  const hd = hand(), mw = mouseWorld(), oy = P.y + P.h - 9;
+  let dx = mw.x - hd.x, dy = mw.y - oy;
   if (!mouse.seen || isTouch || Math.hypot(dx, dy) < 2) { const up = keys.KeyW || keys.ArrowUp, dn = keys.KeyS || keys.ArrowDown; dx = P.face; dy = up ? -1 : dn ? 1 : 0; }
-  const m = Math.hypot(dx, dy);
-  pbul.push({x: hd.x, y: hd.y - 2, vx: dx / m * h.speed, vy: dy / m * h.speed, life: h.life, dmg: h.dmg});
-  snd(880, .12, 'sine', .07, 1500); burst(hd.x, hd.y - 2, 5, WEAPONS[wpn].col, 1);
+  const m = Math.hypot(dx, dy), ux = dx / m, uy = dy / m;
+  pbul.push({x: hd.x + ux * 5, y: oy + uy * 5, vx: ux * h.speed, vy: uy * h.speed, life: h.life, max: h.life, dmg: h.dmg, hit: new Set(), flip: h.arc[0] > h.arc[1]});
+  snd(980, .1, 'sine', .06, 1700);
 }
 function updateBolts() {
   for (const b of pbul) {
@@ -736,13 +738,31 @@ function updateBolts() {
       b.x += b.vx / 2; b.y += b.vy / 2;
       if (solidAt(b.x, b.y)) { b.life = 0; burst(b.x, b.y, 6, ['#c9a2ff', '#f3e8ff'], 1.2); break; }
       for (const e of enemies) {
-        if (e.hp <= 0 || e.room !== cur || !(b.x > e.x - 2 && b.x < e.x + e.w + 2 && b.y > e.y - 2 && b.y < e.y + e.h + 2)) continue;
-        damage(e, b.dmg, Math.sign(b.vx) * .8, -.8); b.life = 0; break;
+        if (e.hp <= 0 || e.room !== cur || b.hit.has(e) || !(b.x > e.x - 3 && b.x < e.x + e.w + 3 && b.y > e.y - 4 && b.y < e.y + e.h + 4)) continue;
+        b.hit.add(e); damage(e, b.dmg, Math.sign(b.vx) * .8, -.8);
       }
+      for (const q of ebul) if (Math.abs(q.x - b.x) < 5 && Math.abs(q.y - b.y) < 6) { q.life = 0; burst(q.x, q.y, 5, ['#c9a2ff', '#ffffff'], 1.3); }
     }
-    if (--b.life > 0 && frame % 2 === 0) parts.push({x: b.x, y: b.y, vx: 0, vy: 0, life: 8, c: '#8a5ad8', g: 0});
+    b.life--;
   }
   pbul = pbul.filter(b => b.life > 0);
+}
+// 검기 그리기: 진행 방향으로 볼록한 초승달(반지름 5.5, 두께 2.5), 반 픽셀 격자
+function drawWave(b) {
+  const ang = Math.atan2(b.vy, b.vx), ca = Math.cos(ang), sa = Math.sin(ang), fade = Math.min(1, b.life / 10);
+  const cx = b.x - ca * 3.5, cy = b.y - sa * 3.5;
+  for (let j = -12; j <= 12; j++) for (let i = -12; i <= 12; i++) {
+    const px = cx + i / 2 + .25, py = cy + j / 2 + .25, rx = px - cx, ry = py - cy, d = Math.hypot(rx, ry);
+    if (d < 3 || d > 5.5) continue;
+    const along = (rx * ca + ry * sa) / d, side = (ry * ca - rx * sa) / d * (b.flip ? -1 : 1);
+    if (along < .2) continue;
+    const w = (d - 3) / 2.5, tip = 1 - along;   // tip: 끝으로 갈수록 가늘게
+    if (w < tip * 1.4 - .1 || (side > 0 && w < tip * 2)) continue;
+    ctx.globalAlpha = fade * (w > .55 ? 1 : .75);
+    ctx.fillStyle = w > .7 ? '#ffffff' : w > .4 ? '#c9a2ff' : '#8a5ad8';
+    ctx.fillRect(Math.round(px * 2) / 2, Math.round(py * 2) / 2, .5, .5);
+  }
+  ctx.globalAlpha = 1;
 }
 
 // ---------- 적 ----------
@@ -786,7 +806,7 @@ function updateEnemies() {
   for (const b of ebul) {
     b.x += b.vx; b.y += b.vy; b.life--;
     if (solidAt(b.x, b.y)) b.life = 0;
-    if (P.atk && !curHit().bolt && P.atk.t >= curHit().a0 && P.atk.t <= curHit().a1) {
+    if (P.atk && !curHit().wave && P.atk.t >= curHit().a0 && P.atk.t <= curHit().a1) {
       const hb = swingBox(curHit());
       if (b.x > hb.x && b.x < hb.x + hb.w && b.y > hb.y && b.y < hb.y + hb.h) { b.life = 0; burst(b.x, b.y, 6, ['#ffd34d', '#ffffff'], 1.5); snd(1400, .05, 'square', .05); continue; }
     }
@@ -839,7 +859,7 @@ function swingAngle(a, h) {
 }
 function drawSwingArc(cx, by) {
   const a = P.atk; if (!a) return;
-  const h = curHit(), col = WEAPONS[wpn].col; if (h.bolt || a.t < h.a0 || a.t > h.a1 + 3) return;
+  const h = curHit(), col = WEAPONS[wpn].col; if (a.t < h.a0 || a.t > h.a1 + 3) return;
   const [a0] = h.arc, cur = swingAngle(a, h), dir = Math.sign(cur - a0), fade = a.t > h.a1 ? 1 - (a.t - h.a1) / 4 : 1;
   const px = cx + P.face * 3, py = by - 7, r0 = h.reach - (h.heavy ? 14 : 10), r1 = h.reach - 2.5;
   for (let j = -2 * r1; j <= 2 * r1; j++) for (let i = 0; i <= 2 * r1; i++) {
@@ -929,11 +949,7 @@ function draw() {
     ctx.fillStyle = '#ff5233'; ctx.fillRect(bx - 1, by2 - 1, 2, 2); ctx.fillStyle = '#ffd0c4'; ctx.fillRect(bx - .5, by2 - .5, .5, .5);
   }
 
-  for (const b of pbul) {
-    const bx = Math.round(b.x * 2) / 2, by2 = Math.round(b.y * 2) / 2;
-    ctx.fillStyle = '#3b2160'; ctx.fillRect(bx - 1.5, by2 - 1, 3, 2); ctx.fillRect(bx - 1, by2 - 1.5, 2, 3);
-    ctx.fillStyle = '#c9a2ff'; ctx.fillRect(bx - 1, by2 - 1, 2, 2); ctx.fillStyle = '#ffffff'; ctx.fillRect(bx - .5, by2 - .5, 1, 1);
-  }
+  for (const b of pbul) drawWave(b);
   // 사슬
   if (axe.st !== 'hand' && !P.dead) {
     const h = hand(), dx = axe.x - h.x, dy = axe.y - h.y, d = Math.hypot(dx, dy), n = Math.floor(d / 1.5);
