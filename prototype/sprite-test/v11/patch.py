@@ -251,3 +251,33 @@ PATCH[('attack1', 3)] = frame(no_smear(_A1F2), 30, 44)
 PATCH[('attack2', 3)] = frame([(y + 1, x, t) for y, x, t in no_smear(_A2F2) if y + 1 <= 32] +
                               [(y, x, t) for y, x, t in no_smear(_A2F1) if y >= 33], 27, 44)
 PRE[('attack2', 3)] = lambda cv: _a2f2_head(cv, -1, 0)
+
+# ---------- 달리기 6프레임: 윗몸·팔·도끼·망토는 렌더 그대로, 다리만 손으로 다시 ----------
+exec(open(os.path.join(HERE, 'runparts.py')).read())
+def no_legs(name, i):
+    keep = R['draw_leg']; R['draw_leg'] = lambda *a, **k: None
+    try: cv = render(ANIMS[name][i])
+    finally: R['draw_leg'] = keep
+    return cv
+def _run_pre(i):
+    def f(cv):
+        nl = no_legs('run', i)
+        for y in range(len(cv.g)): cv.g[y] = nl.g[y][:]
+    return f
+for _i in range(6): PRE[('run', _i)] = _run_pre(_i)
+# 다리 관절(칸 좌표): (가까운 다리, 먼 다리) 각각 hip, knee, ankle. 3~5 프레임은 둘을 바꿈
+RUN_LEGS = [
+    (((30, 34), (32, 36), (33, 40)), ((27, 34), (26, 36), (23, 39))),   # 0 앞발 내딛고 뒷발 차고 나감
+    (((29, 35), (30, 37), (29, 40)), ((27, 35), (25, 37), (22, 37))),   # 1 낮게: 디딘 발은 몸 아래, 뒷발은 뒤로 접힘
+    (((28, 33), (28, 36), (27, 40)), ((30, 33), (33, 34), (33, 37))),   # 2 높게: 디딘 발 밀고 반대 무릎 앞으로
+]
+def _run_legs(i):
+    def f(cv):
+        A, B = RUN_LEGS[i % 3]
+        if i >= 3: A, B = B, A
+        g = {}
+        stamp(g, leg(*B)); stamp(g, leg(*A))
+        for (x, y), c in g.items(): cv.g[y][x] = c
+    return f
+for _i in range(6):
+    PRE[('run', _i)] = (lambda a, b: (lambda cv: (a(cv), b(cv))))(_run_pre(_i), _run_legs(_i))
