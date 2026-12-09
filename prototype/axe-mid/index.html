@@ -94,7 +94,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
       <li>2타 중에 다시 누르면 이어서 한 번 더</li>
       <li>공중에서 <kbd>S</kbd>+좌클릭 내려찍기 (쿨타임 1초, 휘두르는 도중에도 가능, 내려가는 동안 몸통 충돌 무시)</li>
       <li>우클릭 또는 <kbd>L</kbd>: 마우스 방향으로 도끼 던지기</li>
-      <li><kbd>1</kbd>~<kbd>4</kbd> 또는 <kbd>Q</kbd>: 기본 도끼 바꾸기 (선원 도끼 · 양손도끼 · 대도끼 · 마법도끼)</li>
+      <li><kbd>1</kbd>~<kbd>4</kbd> 또는 <kbd>Q</kbd>: 기본 도끼 바꾸기 (선원 도끼 · 손도끼 · 대도끼 · 마법도끼)</li>
       <li><kbd>R</kbd> 처음부터</li>
       <li>휴대폰·태블릿: 화면 아래 버튼 + 화면 탭으로 던지기</li>
     </ul></div>
@@ -699,7 +699,7 @@ const WEAPONS = [
   {name: '선원 도끼', desc: '균형형 · 한 번에 휙휙 2연타', col: ['#f7fbfb', '#c8f5f1', '#8fe0dc'], hits: [
     {anim: 'attack1', a0: 4, a1: 9, end: 10, auto: true, dmg: 2, kb: {ground: [1.2, -1], air: [.5, -1.6]}, reach: 18, up: 22, arc: [-45, 65], lunge: .7},
     {anim: 'attack2', a0: 4, a1: 9, r3: 15, end: 21, dmg: 2, big: true, kb: {ground: [1.4, -3.2], air: [.9, -2.2]}, reach: 18, up: 22, arc: [80, -70], lunge: 1}]},
-  {name: '양손도끼', desc: '빠른 4연타 · 짧은 사거리 · 누를 때마다 2타씩', col: ['#fff8e6', '#ffe08a', '#d9a24a'], hits: [
+  {name: '손도끼', desc: '빠른 4연타 · 짧은 사거리 · 누를 때마다 2타씩', col: ['#fff8e6', '#ffe08a', '#d9a24a'], hits: [
     {anim: 'attack1', a0: 2, a1: 5, end: 6, auto: true, dmg: 1, kb: KB_LIGHT, reach: 14, up: 19, arc: [-40, 60], lunge: .5},
     {anim: 'attack2', a0: 2, a1: 5, r3: 8, end: 11, dmg: 1, kb: KB_LIGHT, reach: 14, up: 19, arc: [70, -60], lunge: .5},
     {anim: 'attack1', a0: 2, a1: 5, end: 6, auto: true, dmg: 2, kb: KB_LIGHT, reach: 14, up: 19, arc: [-40, 60], lunge: .6},

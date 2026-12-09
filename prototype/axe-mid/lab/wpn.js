@@ -2,7 +2,7 @@
 const { open } = require('./lab');
 const FLOOR = 216, T = 180, OUT = process.argv[2] || '/tmp';
 (async () => {
-  const names = ['선원 도끼', '양손도끼', '대도끼', '마법도끼'];
+  const names = ['선원 도끼', '손도끼', '대도끼', '마법도끼'];
   for (let w = 0; w < 4; w++) {
     const L = await open(); const errs = []; L.p.on('pageerror', e => errs.push(e.message));
     await L.start(); await L.tap('Digit' + (w + 1)); await L.step(2);
