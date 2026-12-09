@@ -390,7 +390,7 @@ let P, axe, enemies, ebul, pbul, parts, nums, wpn = 0;
 let cur = 'A', trans = null, visited = new Set(), cleared = new Set(), arenaOn = false, banner = null;
 const Z = 2, cam = {x: 0, y: 0};
 const SAFE = 30, SLAM_CD = 60, THR_CD = 45, AXV = 3.9;
-const RUN = 1.7, RUN_ACC = .45, RUN_ATK = 1.1;   // 달리기 최고 속도(4프레임 만에 도달), 땅에서 휘두르는 중 최고 속도
+const RUN = 1.7, RUN_ACC = .45, RUN_ATK = .45;   // 달리기 최고 속도(4프레임 만에 도달), 땅에서 휘두르는 중 최고 속도
 let speed = 1;
 const mouse = {sx: VW / 2, sy: VH / 2, seen: false};
 const mouseWorld = () => ({x: cam.x + mouse.sx / Z, y: cam.y + mouse.sy / Z});
