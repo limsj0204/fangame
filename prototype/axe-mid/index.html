@@ -412,6 +412,7 @@ function spawn(k, x, y, room) {
 function enterRoom(k) {
   const prev = cur;
   cur = k; visited.add(k);
+  if (axe.st !== 'hand') P.thrCd = THR_CD;
   axe.st = 'hand'; P.pull = null; ebul = []; pbul = []; parts = [];
   P.safe = Math.max(P.safe, 60);
   const r = ROOMS[k], o = roomOrigin(k);
@@ -538,7 +539,7 @@ function updateAxe() {
   } else if (axe.st === 'ret') {
     const h = hand(), dx = h.x - axe.x, dy = h.y - axe.y, d = Math.hypot(dx, dy);
     axe.retV = Math.min(axe.retV + .25, 5.2);
-    if (d < axe.retV + 2) { axe.st = 'hand'; P.thrCd = THR_CD; snd(1200, .05, 'square', .04); return; }   // 회수로 돌아오면 잠깐 못 던짐(던지고-회수 반복 방지). 끌려가기로 끝날 땐 없음
+    if (d < axe.retV + 2) { axe.st = 'hand'; P.thrCd = THR_CD; snd(1200, .05, 'square', .04); return; }   // 도끼가 손에 돌아오면 어떻게 왔든(회수·끌려가기·방 이동) 잠깐 못 던짐
     axe.x += dx / d * axe.retV; axe.y += dy / d * axe.retV;
     for (const e of enemies) {
       if (e.hp <= 0 || axe.hitSet.has(e)) continue;
@@ -580,7 +581,7 @@ function updatePlayer() {
       else if (d < 9 || pl.t > 100) {
         if (pl.enemy) pullHit(pl.enemy, dx);
         else { P.vx *= .55; P.vy = Math.min(P.vy * .5, -1.8); }
-        P.pull = null; P.safe = SAFE; P.coyote = 8; recall(); axe.st = 'hand';
+        P.pull = null; P.safe = SAFE; P.coyote = 8; recall(); axe.st = 'hand'; P.thrCd = THR_CD;
       }
     }
     const r = move(P, true);
@@ -589,7 +590,7 @@ function updatePlayer() {
       if (Math.hypot(P.pull.tx - cx, P.pull.ty - cy) < 16) {
         // 바닥·벽에 닿아 멈춰도 적에게 끌려간 거면 끌어치기 판정 (땅 위 적에게 끌려가면 바닥에 먼저 닿아서 빠지던 문제)
         if (P.pull.enemy) pullHit(P.pull.enemy, P.pull.tx - cx); else P.vy = -1.8;
-        P.pull = null; P.safe = SAFE; P.coyote = 8; axe.st = 'hand';
+        P.pull = null; P.safe = SAFE; P.coyote = 8; axe.st = 'hand'; P.thrCd = THR_CD;
       }
     }
     P.ground = false;
