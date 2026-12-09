@@ -6,3 +6,4 @@
     node ex.js               # 모든 실험 실행: 프레임별 피해·처치 시점 출력
     node ex.js slamThenCombo # 실험 하나만
     node show.js             # 콤보 시연 프레임을 fr/ 에 저장 (영상 만들기용)
+    node cd2.js              # 던지기 쿨타임 후보별 초당 피해(허수아비)
