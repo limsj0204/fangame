@@ -120,8 +120,11 @@ R['draw_backhair'] = draw_backhair
 R['Canvas'] = SCanvas; R['draw_head'] = draw_head; R['draw_torso'] = draw_torso; R['ring'] = ring
 ANIMS, FPS, render, draw_axe = R['ANIMS'], R['FPS'], R['render'], R['draw_axe']
 
+exec(open(os.path.join(HERE, 'patch.py')).read())
+def render_p(name, i, p):
+    cv = render(p); apply_patch(cv, name, i); return cv
 if __name__ == '__main__':
-    frames = {n: [render(p).img() for p in ps] for n, ps in ANIMS.items()}
+    frames = {n: [render_p(n, i, p).img() for i, p in enumerate(ps)] for n, ps in ANIMS.items()}
     idle = frames['idle'][0]; bb = idle.getbbox()
     FOOT = (sx(17), bb[3])
     cols = max(len(v) for v in frames.values())
