@@ -691,7 +691,7 @@ const mouseWorld = () => ({x: cam.x + mouse.sx / Z, y: cam.y + mouse.sy / Z});
 let mode = 'train', run = null, ui = null, drops = [];
 let god = /god/.test(location.search);   // 무적 모드(진행 확인용): 안 맞고, 주는 피해 5배. 시작 화면에서 G 또는 탭으로 켬
 const CHAPTERS = [
-  {name: '격납고 구역', rooms: ['격납고', '화물칸', '정비 통로', '탄약고', '하역장'], boss: '철갑 모체'},
+  {name: '격납고 구역', rooms: ['격납고', '화물칸', '정비 통로', '탄약고', '하역장'], boss: '철갑 젤리 여왕'},
   {name: '기관 구역', rooms: ['기관실', '연료 탱크', '냉각실', '배관 통로', '발전실'], boss: '폭주 기관 수호기'},
   {name: '함교 구역', rooms: ['함교 복도', '통신실', '함장실 앞', '관측실', '전략실'], boss: '침입자 사령관'},
 ];
@@ -876,13 +876,13 @@ function tryGenMap(ch, mi) {
 // 방 주제: 방마다 한 가지 몬스터 위주로 채워서 방별로 특색이 있게. 바로 앞 전투방과 같은 주제는 피함
 //   자리 글자: f 바닥 · h 매달림 · o 궤도 · q 둥지. need: 그 주제에 필요한 자리 수
 const THEMES = {
-  swarm: {name: '유충 떼', need: {f: 3}},
-  shell: {name: '껍질벌레 굴', need: {f: 3}},
+  swarm: {name: '말랑이 떼', need: {f: 3}},
+  shell: {name: '단단이 굴', need: {f: 3}},
   drop: {name: '매달이 천장', need: {h: 2}},
   jelly: {name: '해파리 떼', need: {o: 2}},
-  nest: {name: '포자 둥지', need: {q: 1}},
+  nest: {name: '젤리 통 창고', need: {q: 1}},
   thief: {name: '도둑 소굴', need: {f: 3}},
-  burrow: {name: '굴착충 바닥', need: {f: 3}},
+  burrow: {name: '두더지 굴', need: {f: 3}},
   bloat: {name: '부풀이 무리', need: {f: 3}},
   mix: {name: '뒤섞인 무리', need: {}},
   // 2챕터 기관 구역: 폭주한 정비 로봇
@@ -922,13 +922,13 @@ function fillSlots(map, theme, mi, ch = 0) {
   for (const k in at) for (let i = at[k].length - 1; i > 0; i--) { const j = Math.floor(mrnd() * (i + 1)); [at[k][i], at[k][j]] = [at[k][j], at[k][i]]; }
   const set = (list, f) => list.forEach(([i, j], n) => { map[j][i] = f(n, i, j); });
   const half = n => n % 2 === 0 ? 'c' : '.';
-  if (theme === 'swarm') set(at.f, (n, i, j) => { if (map[j][i + 1] === '.' && n < 4) map[j][i + 1] = 'c'; return 'c'; });   // 유충 둘씩
-  else if (theme === 'shell') { const nk = mi ? 3 : 2; set(at.f, n => n < nk ? 'k' : n === nk ? 'c' : '.'); }   // 껍질벌레 2~3 + 유충 하나
+  if (theme === 'swarm') set(at.f, (n, i, j) => { if (map[j][i + 1] === '.' && n < 4) map[j][i + 1] = 'c'; return 'c'; });   // 말랑이 둘씩
+  else if (theme === 'shell') { const nk = mi ? 3 : 2; set(at.f, n => n < nk ? 'k' : n === nk ? 'c' : '.'); }   // 단단이 2~3 + 말랑이 하나
   else if (theme === 'drop') { set(at.h, () => 'm'); set(at.f, half); }
   else if (theme === 'jelly') { set(at.o, () => 'j'); set(at.f, half); }
   else if (theme === 'thief') set(at.f, n => n < (mi ? 3 : 2) ? 'r' : half(n));
   else if (theme === 'burrow') { const ng = mi ? 3 : 2; set(at.f, n => n < ng ? 'g' : n === ng ? 'c' : '.'); }
-  else if (theme === 'bloat') set(at.f, (n, i, j) => { if (n >= 3 && map[j][i + 1] === '.') map[j][i + 1] = 'c'; return n < 3 ? 'u' : 'c'; });   // 부풀이 셋 + 유충(터뜨려서 같이 잡기)
+  else if (theme === 'bloat') set(at.f, (n, i, j) => { if (n >= 3 && map[j][i + 1] === '.') map[j][i + 1] = 'c'; return n < 3 ? 'u' : 'c'; });   // 부풀이 셋 + 말랑이(터뜨려서 같이 잡기)
   else if (theme === 'nest') { set(at.q, () => 'n'); set(at.f, n => n === 0 && mi >= 2 ? 'k' : half(n)); }
   else if (ch > 0) fillSlots2(at, set, map, theme, mi);
   else {   // 뒤섞인 무리: 예전처럼 골고루
@@ -1050,7 +1050,7 @@ function onRoomClear(k) {
 function dropCells(e) {
   if (mode !== 'run') return;
   let n = e.child ? (Math.random() < .4 ? 1 : 0) : Math.round(({...MOB_CELLS, B: 20, d: 3, k: 4, m: 2, j: 3, n: 5, r: 3, g: 4, u: 3}[e.k] ?? 2) * DIFF[run.ch].cells) + (Math.random() < .3 ? 1 : 0) + (has('recycle') ? 1 : 0);
-  if (e.loot) { n += e.loot + 3; banner = {text: '훔친 연료 셀 ' + e.loot + '개 + 덤 3개를 되찾았다!', c: '#ffd34d', t: 120}; }   // 연료 도둑   // 주머니가 뽑은 유충은 거의 안 줌
+  if (e.loot) { n += e.loot + 3; banner = {text: '훔친 연료 셀 ' + e.loot + '개 + 덤 3개를 되찾았다!', c: '#ffd34d', t: 120}; }   // 연료 도둑   // 주머니가 뽑은 말랑이은 거의 안 줌
   for (let i = 0; i < n; i++) drops.push({x: e.x + e.w / 2, y: e.y + e.h / 2, vx: (Math.random() - .5) * 2.4, vy: -1 - Math.random() * 1.6, t: 0});
 }
 function updateDrops() {
@@ -1152,7 +1152,7 @@ function reset() {
   setDoor('D', '.');
   Object.assign(cam, camFor('A', P.x + P.w / 2, P.y + P.h / 2));
 }
-// 자리 글자가 그대로 오면 기본 몬스터로: f 유충 · h 천장 매달이 · o 포자 해파리 · q 포자 주머니
+// 자리 글자가 그대로 오면 기본 몬스터로: f 말랑이 · h 천장 매달이 · o 포자 해파리 · q 젤리 통
 function spawn(k, x, y, room) {
   k = {f: 'c', h: 'm', o: 'j', q: 'n'}[k] || k;
   if (k === 'B') k = BOSS_K[mode === 'run' ? run.ch : 0];   // 챕터 보스
@@ -1160,20 +1160,20 @@ function spawn(k, x, y, room) {
   let e;
   if (MOB_HP[k]) { e = spawnMob(k, b, x, y, D); e.hp = MOB_HP[k]; }
   else if (k === 'c') e = {...b, x: x - 3, w: 14, h: 7, vx: .5 * rs, hp: 80};
-  else if (k === 'B') e = {...b, y: y - 8, w: 22, h: 15, hp: 700, face: -1, t: 150, adds: false, air: false};   // 거대 포자충: 큰 유충
-  else if (k === 'k') e = {...b, y: y + T - 9, w: 14, h: 9, hp: 150, face: rs, st: 'walk', t: 0, cd: 60, turn: 0};   // 껍질벌레
+  else if (k === 'B') e = {...b, y: y - 8, w: 22, h: 15, hp: 700, face: -1, t: 150, adds: false, air: false};   // 거대 포자충: 큰 말랑이
+  else if (k === 'k') e = {...b, y: y + T - 9, w: 14, h: 9, hp: 150, face: rs, st: 'walk', t: 0, cd: 60, turn: 0};   // 단단이
   else if (k === 'm') {   // 천장 매달이: 위쪽 천장·발판 밑에 붙음
     let ty = Math.floor(y / T); const tx = Math.floor((x + 4) / T);
     while (ty > 0 && !'#-='.includes(tile(tx, ty - 1))) ty--;
     e = {...b, x: x - .5, y: ty * T - (tile(tx, ty - 1) === '-' ? 4.5 : 0), w: 9, h: 7, hp: 70, st: 'hang', t: 0, idle: Math.random() * 200};   // 발판은 얇게 그려져서 위로 붙임
   }
   else if (k === 'j') e = {...b, w: 10, h: 6, hp: 60, cx: x + T / 2, cy: y + T / 2, rx: 26, ry: 8, a: Math.random() * 6.28, dir: rs, ph: 0, ox: 0, oy: 0, t: 90 + Math.random() * 90};   // 포자 해파리: 타원 궤도
-  else if (k === 'n') e = {...b, x: x - 2, y: y + T - 9, w: 12, h: 9, hp: 170, t: 150, ph: 0};   // 포자 주머니: 유충을 뽑음
-  else if (k === 'r') e = {...b, y: y + T - 6, w: 9, h: 6, hp: 50, st: 'seek', dir: rs, cd: 30, cd2: 0, t: 0, loot: 0};   // 연료 도둑
-  else if (k === 'g') e = {...b, y: y + T - 7, w: 11, h: 7, hp: 110, st: 'under', under: true, fy: y + T - 7, dir: rs, t: 60};   // 굴착충: 땅속에서 시작
+  else if (k === 'n') e = {...b, x: x - 2, y: y + T - 9, w: 12, h: 9, hp: 170, t: 150, ph: 0};   // 젤리 통: 말랑이을 뽑음
+  else if (k === 'r') e = {...b, y: y + T - 9, w: 10, h: 9, hp: 50, st: 'seek', dir: rs, cd: 30, cd2: 0, t: 0, loot: 0};   // 연료 도둑
+  else if (k === 'g') e = {...b, y: y + T - 7, w: 11, h: 7, hp: 110, st: 'under', under: true, fy: y + T - 7, dir: rs, t: 60};   // 두더지: 땅속에서 시작
   else if (k === 'u') e = {...b, y: y + T - 9, w: 10, h: 9, hp: 90, sw: .15, dir: rs};   // 부풀이: sw 부푼 정도(가만히 .15, 깨면 .75)
   else e = {...b, w: 9, h: 7, hp: 60, t: 120, ph: Math.random() * 6};
-  if (k === 'c') for (const d of [0, 3, -3, 6, -6]) { e.x += d; if (!overlapSolid(e)) break; e.x -= d; }   // 유충은 한 칸보다 길어서 벽에 박히지 않게
+  if (k === 'c') for (const d of [0, 3, -3, 6, -6]) { e.x += d; if (!overlapSolid(e)) break; e.x -= d; }   // 말랑이은 한 칸보다 길어서 벽에 박히지 않게
   if (k === 'g') e.y = e.fy + 99999;   // 땅속: 판정이 안 닿게 멀리
   if (k === 'j') { e.x = e.cx + Math.cos(e.a) * e.rx - e.w / 2; e.y = e.cy + Math.sin(e.a) * e.ry - e.h / 2; }
   e.hp = Math.round(e.hp * D.hp); e.max = e.hp; e.dmg = k === 'B' || e.boss ? D.dmg + 6 : D.dmg;
@@ -1258,7 +1258,7 @@ function damage(e, coef, kx, ky, big, forceCrit) {
   if (e.hp <= 0) return;
   if (e.k === 'u') e.awake = true;
   const r = calcDmg(coef, forceCrit || has('exec') && e.k !== 'dummy' && e.hp <= e.max * .3);
-  // 껍질벌레: 앞에서 친 건 껍질이 막음(피해 20%). 위에서·뒤에서·전기만 있는 타격·멍한 동안은 그대로
+  // 단단이: 앞에서 친 건 껍질이 막음(피해 20%). 위에서·뒤에서·전기만 있는 타격·멍한 동안은 그대로
   const shell = e.k === 'k' && e.st !== 'daze' && kx && Math.sign(kx) === -e.face && P.y + P.h > e.y + 3 && !(typeof coef === 'object' && coef.e && !coef.p && !coef.z);
   if (shell) { r.n = Math.max(1, Math.round(r.n * .2)); r.crit = false; r.col = '#8a989e'; }
   const gm = mobGuard(e, kx, big);
@@ -1554,7 +1554,7 @@ function updatePlayer() {
     for (const dx of [-1, 1]) for (let i = 1; i <= 5; i++) parts.push({x: P.x + P.w / 2 + dx * i * 7, y: P.y + P.h - 1, vx: dx * .6, vy: -.8 - Math.random(), life: 14 + i * 2, c: i % 2 ? '#ffc07a' : '#9aa8ad', g: .08});
     const sw = {x: P.x + P.w / 2 - S.w / 2, y: P.y - 8, w: S.w, h: 20};
     breakCrates(sw);
-    for (const e of enemies) if (e.under && e.room === cur && Math.abs(e.x + e.w / 2 - P.x - P.w / 2) < S.w / 2 + 4 && Math.abs(e.fy + e.h - P.y - P.h) < 10) {   // 땅속 굴착충을 끌어냄
+    for (const e of enemies) if (e.under && e.room === cur && Math.abs(e.x + e.w / 2 - P.x - P.w / 2) < S.w / 2 + 4 && Math.abs(e.fy + e.h - P.y - P.h) < 10) {   // 땅속 두더지을 끌어냄
       e.under = false; e.y = e.fy; e.st = 'exposed'; e.t = 130; burst(e.x + e.w / 2, e.y + e.h, 12, ['#9a7a42', '#ffd34d'], 2, .1);
     }
     for (const e of enemies) if (e.hp > 0 && overlaps(sw, e)) { damage(e, upCoef(S.dmg, 'shock'), Math.sign(e.x - P.x || 1) * 2.4, -3.8, true); if (curUpg() && curUpg().burn) addBurn(e, curUpg().burn); }
@@ -1769,7 +1769,7 @@ function updateEnemies() {
       e.vy = Math.min(e.vy + .3, 5);
       const r = move(e, false); if (r.hx) { e.dir = -e.dir; e.vx = -e.vx; e.tc = 24; } if (r.hy) e.vy = 0;
       e.face = e.dir;
-    } else if (e.k === 'k') {   // 껍질벌레: 천천히 돌아섬 → 앞에 있으면 웅크렸다 돌진 → 벽에 박거나 멈추면 멍함(껍질 열림)
+    } else if (e.k === 'k') {   // 단단이: 천천히 돌아섬 → 앞에 있으면 웅크렸다 돌진 → 벽에 박거나 멈추면 멍함(껍질 열림)
       if (e.stun) { e.stun--; e.vx *= .85; }
       else if (e.st === 'daze') { e.vx *= .85; if (--e.t <= 0) { e.st = 'walk'; e.cd = 50; } }
       else if (e.st === 'wind') { e.vx = 0; if (--e.t <= 0) { e.st = 'rush'; e.t = 48; snd(120, .2, 'sawtooth', .07, 260); } }
@@ -1856,7 +1856,7 @@ function updateEnemies() {
       e.vy = Math.min(e.vy + .25, 5);
       const r = move(e, false); e.ground = r.ground; if (r.hy) e.vy = 0;
       e.face = Math.sign(e.vx) || e.face;
-    } else if (e.k === 'g') {   // 굴착충: 땅속(판정 없음)으로 다가와 발밑에서 튀어 오름 → 땅 위에서 잠깐 무방비 → 다시 파고듦
+    } else if (e.k === 'g') {   // 두더지: 땅속(판정 없음)으로 다가와 발밑에서 튀어 오름 → 땅 위에서 잠깐 무방비 → 다시 파고듦
       if (e.under) {
         const pdx = P.x + P.w / 2 - (e.x + e.w / 2), same = Math.abs(P.y + P.h - (e.fy + e.h)) < 12;
         if (e.t > 0) e.t--;
@@ -1894,7 +1894,7 @@ function updateEnemies() {
         e.face = e.dir;
         const nw = 10 + e.sw * 5, nh = 9 + e.sw * 4; e.x -= (nw - e.w) / 2; e.y -= nh - e.h; e.w = nw; e.h = nh;
       }
-    } else if (e.k === 'n') {   // 포자 주머니: 움직이지 않고 4초쯤마다 유충을 뱉음(자기 새끼 둘까지)
+    } else if (e.k === 'n') {   // 젤리 통: 움직이지 않고 4초쯤마다 말랑이을 뱉음(자기 새끼 둘까지)
       e.ph += .06; e.vx = 0;
       if (--e.t <= 0) {
         e.t = 230 + Math.random() * 60;

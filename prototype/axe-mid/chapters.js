@@ -2,10 +2,10 @@
 // 몬스터 글자(맵 자리 → spawn)
 //   2챕터 기관 구역(연료가 끊겨 폭주한 정비 로봇): b 꼬마 정비봇 · w 용접 로봇 · t 경비 포탑 · y 집게 크레인(천장) · p 수리 도크(정비봇을 내보냄)
 //   3챕터 함교 구역(고향을 공격한 침입자): v 침입자 병사 · i 방패병 · l 저격병 · x 그림자 암살자 · s 차원문(병사를 불러냄)
-//   보스(맵의 B): Q 철갑 모체(1챕터) · M 폭주 기관 수호기(2챕터) · K 침입자 사령관(3챕터)
+//   보스(맵의 B): Q 철갑 젤리 여왕(1챕터) · M 폭주 기관 수호기(2챕터) · K 침입자 사령관(3챕터)
 // 함정(맵 글자): V 증기 분출구 · L 레이저 격벽 · < > 컨베이어 벨트(바닥 타일). 함정은 방을 정리하면 꺼짐
 const BOSS_K = ['Q', 'M', 'K'];
-const BOSS_NAME = {Q: '철갑 모체', M: '폭주 기관 수호기', K: '침입자 사령관'};
+const BOSS_NAME = {Q: '철갑 젤리 여왕', M: '폭주 기관 수호기', K: '침입자 사령관'};
 const MOB_CELLS = {b: 2, w: 4, t: 4, y: 3, p: 5, v: 3, i: 5, l: 4, x: 4, s: 6, Q: 20, M: 20, K: 20, egg: 0, kc: 0};
 const NO_KB = new Set(['t', 'p', 's', 'y', 'Q', 'M', 'K', 'egg']);   // 맞아도 안 밀림
 const OL = '#0a0c0e';   // 그림 테두리(맞아서 하얗게 번쩍일 때도 남김)
@@ -61,7 +61,7 @@ function spawnMob(k, b, x, y, D) {
     case 's': return {...b, x: x - 3, y: y + T - 18, w: 14, h: 18, t: 90, ph: 0};
     case 'egg': return {...b, w: 7, h: 7, t: 150};
     case 'kc': return {...b, y: y - 22, w: 12, h: 22, st: 'wind', t: 30, life: 520};
-    case 'Q': return {...b, x: x - 16, y: y + T - 22, w: 34, h: 22, face: -1, st: 'idle', t: 80, n: 0, boss: true};
+    case 'Q': return {...b, x: x - 15, y: y + T - 24, w: 30, h: 24, face: -1, st: 'idle', t: 80, n: 0, boss: true};
     case 'M': return {...b, x: x - 12, y: y + T - 30, w: 26, h: 30, face: -1, st: 'idle', t: 70, n: 0, heat: 0, boss: true};
     case 'K': return {...b, x: x - 6, y: y + T - 22, w: 12, h: 22, face: -1, st: 'idle', t: 70, n: 0, boss: true};
   }
@@ -283,7 +283,7 @@ function updateMob(e, dx, dy, d) {
     if (e.flash) e.flash--;
     return true;
   }
-  case 'egg': {   // 철갑 모체의 알: 2.5초 뒤 유충으로 깨어남(먼저 깨부수면 끝)
+  case 'egg': {   // 철갑 젤리 여왕의 알: 2.5초 뒤 말랑이으로 깨어남(먼저 깨부수면 끝)
     grav(e, .2); if (e.ground) e.vx *= .8;
     if (--e.t <= 0) { const c = spawn('c', e.x - 1, e.y, cur); c.child = true; c.stun = 10; e.hp = 0; e.gone = true; burst(e.x + 3, e.y + 3, 8, ['#e8f0c8', '#8fb83a'], 1.2); }
     return true;
@@ -303,15 +303,15 @@ function updateMob(e, dx, dy, d) {
   return false;
 }
 
-// ---------- 보스 1: 철갑 모체 ----------
-// 돌진(앞 껍질은 피해 25%) → 벽에 박으면 낙석 + 기절(껍질이 열려 피해 160%) · 알 뱉기(깨어나면 유충) · 체력 절반부터 벽에 한 번 튕겨 되돌진 · 덮치기
+// ---------- 보스 1: 철갑 젤리 여왕 ----------
+// 돌진(앞 껍질은 피해 25%) → 벽에 박으면 낙석 + 기절(껍질이 열려 피해 160%) · 알 뱉기(깨어나면 말랑이) · 체력 절반부터 벽에 한 번 튕겨 되돌진 · 덮치기
 function rocks(n, dmg) {
   const o = roomOrigin(cur), w = roomSize(cur).w;
   for (let i = 0; i < n; i++) { const x = i === 0 && !P.dead ? P.x + P.w / 2 + (Math.random() - .5) * 20 : o.x + T * 2 + Math.random() * (w - T * 4); haz.push({k: 'rock', x, y: o.y + T + 2, warn: 40 + i * 7, dmg}); }
 }
 function updateQueen(e, dx, dy, D) {
   const ph2 = e.hp < e.max * .5;
-  if (ph2 && !e.ph2) { e.ph2 = true; e.st = 'roar'; e.t = 50; banner = {text: '철갑 모체의 껍질이 갈라졌다! 더 사나워진다', c: '#ff5233', t: 120}; shake = 8; snd(90, .5, 'sawtooth', .1, 50); }
+  if (ph2 && !e.ph2) { e.ph2 = true; e.st = 'roar'; e.t = 50; banner = {text: '철갑 젤리 여왕의 갑옷이 갈라졌다! 더 사나워진다', c: '#ff5233', t: 120}; shake = 8; snd(90, .5, 'sawtooth', .1, 50); }
   const r = grav(e, .25);
   switch (e.st) {
   case 'idle':
@@ -710,7 +710,7 @@ function drawQueen(e, cx, by, f, fl) {
   const st = e.st, wind = st === 'wind' || st === 'crouch';
   const p = st === 'stun' ? 'stun' : wind || st === 'air' ? 'wind' : st === 'spit' && e.t < 22 ? 'spit' : st === 'charge' ? 'ab'[alt(2, 3)] : Math.abs(e.vx) > .05 ? 'ab'[alt(2, 9)] : 'a';
   ms('Q', p, cx + (wind ? Math.sin(frame * .8) * .5 : 0), by + 1, f, fl);
-  if (st === 'stun') dizzy(cx + (f ? -14 : 14), e.y - 6, 3, 6);
+  if (st === 'stun') dizzy(cx, e.y - 10, 3, 7);
 }
 function drawMech(e, cx, by, f, fl) {
   const st = e.st, heat = st === 'heat';

@@ -9,14 +9,14 @@ from PIL import Image
 from specs import MOBS
 here = os.path.dirname(os.path.abspath(__file__))
 OL = np.array([10, 12, 14])
-# 고른 모델(시안 둘 중): {'c': 'flare', 'k': 'flare', 'm': 'sunburst', 'j': 'flare', 'n': 'flare', 'r': 'flare', 'g': 'flare', 'u': 'flare', 'egg': 'flare', 'b': 'flare', 'w': 'sunburst', 't': 'sunburst', 'y': 'flare', 'p': 'sunburst', 'v': 'sunburst', 'i': 'sunburst', 'l': 'sunburst', 'x': 'sunburst', 's': 'sunburst', 'Q': 'sunburst', 'M': 'sunburst', 'K': 'sunburst'}
+# 고른 모델(시안 둘 중) - 1챕터(귀여운 버전): c k j n r g u egg flare, m Q sunburst / 2·3챕터: b y flare, 나머지 sunburst
 # 게임에서 쓰는 자세 이름(시트 순서대로)
 NAMES = {'c': 'a b', 'k': 'walk wind rush daze', 'm': 'hang sit hop', 'j': 'a b puff', 'n': 'idle swell spit', 'r': 'a b flee',
          'g': 'leap tired dig', 'u': 'small big boom', 'egg': 'egg crack', 'b': 'a b hop', 'w': 'idle wind fire', 't': 'scan alert',
          'y': 'shut open', 'p': 'shut open', 'v': 'a b aim', 'i': 'guard bash broken', 'l': 'idle aim', 'x': 'stalk slash dizzy',
          's': 'idle on', 'Q': 'a b wind stun spit', 'M': 'a b aim pods heat stomp', 'K': 'idle raise dash plunge rest'}
 # 자세별 키 덮어쓰기(도트). 나머지는 시트 첫 자세 기준 같은 배율
-HOVR = {'u': [14, 26, 26], 'x': [None, None, 34], 'egg': [14, 15]}
+HOVR = {'u': [14, 26, 26], 'x': [None, None, 34], 'egg': [10, 11]}
 ANCHOR = {'m.hang': 'top', 'y.shut': 'top', 'y.open': 'top', 'j.a': 'top', 'j.b': 'top', 'j.puff': 'top'}
 
 
