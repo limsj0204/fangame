@@ -152,8 +152,8 @@ add('shelfM', mirror(g), d, 'combat', win=[[4, 2, 6, 3]], w=1)
 
 # 중층 격납고(가로 2칸): 긴 위층 갑판, 양 끝 계단과 가운데 틈으로 오르내림
 g, d = room(2, 1)
-box(g, 10, 10, 8, 26); box(g, 10, 10, 33, 51)
-box(g, 13, 15, 4, 6); box(g, 13, 15, 53, 55)
+box(g, 10, 10, 9, 26); box(g, 10, 10, 33, 50)          # 계단 상자와 갑판 사이 틈 3칸(캐릭터가 점프해서 상자에 오를 머리 공간)
+box(g, 13, 15, 3, 5); box(g, 13, 15, 54, 56)
 plat(g, 13, 27, 32)
 plat(g, 7, 19, 24); plat(g, 7, 35, 40); plat(g, 4, 12, 17); plat(g, 4, 42, 47)
 box(g, 9, 9, 10, 11, '='); box(g, 15, 15, 21, 21, '='); box(g, 9, 9, 48, 48, '=')
@@ -240,7 +240,8 @@ def check(name, t, crates):
             if y + 2 < H and G[y + 1][x] == '-':          # ↓+점프로 발판 아래로(맨 아래 통과 발판은 방 밖이라 제외)
                 nxt.append(fall(x, y + 1))
             for up in range(1, 4):
-                if any(solid(x, y - k) for k in range(1, up + 2)):
+                # 캐릭터 폭은 한 칸 넘음(10/8): 올라가는 길이 이웃 칸까지 두 칸, 내릴 높이보다 한 칸 더 위까지 비어 있어야(머리 박고 못 넘어감)
+                if not any(all(not solid(cx, y - k) for cx in (x, x + o) for k in range(1, up + 3)) for o in (-1, 1)):
                     break
                 for dx in range(-6, 7):
                     tx, ty = x + dx, y - up
