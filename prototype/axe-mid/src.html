@@ -537,6 +537,7 @@ function calcDmg(coef, forceCrit) {
   }
   const crit = !!forceCrit || Math.random() * 100 < stat('crit');
   if (crit) n *= stat('critDmg') / 100;
+  if (god) n *= 5;
   return {n: Math.max(1, Math.round(n)), col: ELC[best], crit};
 }
 const RUN = 1.7, RUN_ACC = .45, RUN_ATK = .45;   // 달리기 최고 속도(4프레임 만에 도달), 땅에서 휘두르는 중 최고 속도
@@ -548,6 +549,7 @@ const mouseWorld = () => ({x: cam.x + mouse.sx / Z, y: cam.y + mouse.sy / Z});
 // 프롤로그 → 챕터 3개. 챕터마다 맵 3개 + 보스 맵. 맵 = 방 6~9개를 왼쪽에서 오른쪽으로 이은 것(세로 통로로 오르내림)
 // 전투방 2개를 정리할 때마다 유물 3개 중 하나(리롤권으로 다시). 1챕터 맵 2 끝에 모루(강화 한 번), 맵 3 끝에 상점
 let mode = 'train', run = null, ui = null, drops = [];
+let god = /god/.test(location.search);   // 무적 모드(진행 확인용): 안 맞고, 주는 피해 5배. 시작 화면에서 G 또는 탭으로 켬
 const CHAPTERS = [
   {name: '격납고 구역', rooms: ['격납고', '화물칸', '정비 통로', '탄약고', '하역장'], boss: '거대 포자충'},
   {name: '기관 구역', rooms: ['기관실', '연료 탱크', '냉각실', '배관 통로', '발전실'], boss: '폭주 경비 로봇'},
@@ -743,13 +745,15 @@ function uiReroll() {
 function uiKey(code) {
   if (ui.k === 'over' || ui.k === 'win') { if (code !== 'Escape') { run = null; ui = {k: 'title'}; mode = 'train'; buildWorld(TRAIN_ROOMS); reset(); } return; }
   if (/^Digit[1-4]$/.test(code)) return uiChoose(+code[5] - 1);
-  if (ui.k === 'title' && code === 'KeyT') { ui = null; banner = {text: '훈련실 · 1~4 도끼 바꾸기 · U 강화 갈래 · 칩으로 능력치 · Esc 처음 화면', c: '#ffd34d', t: 200}; }
+  if (ui.k === 'title' && code === 'KeyG') { god = !god; snd(god ? 880 : 330, .08, 'square', .05); }
+  else if (ui.k === 'title' && code === 'KeyT') { ui = null; banner = {text: '훈련실 · 1~4 도끼 바꾸기 · U 강화 갈래 · 칩으로 능력치 · Esc 처음 화면', c: '#ffd34d', t: 200}; }
   else if (ui.k === 'relic' && code === 'KeyE') uiReroll();
   else if (ui.k === 'anvil' && (code === 'Escape' || code === 'KeyX')) ui = null;
 }
 function uiClick(x, y) {
   if (ui.k === 'over' || ui.k === 'win') return uiKey('Enter');
   for (const c of uiCards()) if (x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h) return uiChoose(c.i);
+  if (ui.k === 'title' && y >= 214 && y < 236) { god = !god; snd(god ? 880 : 330, .08, 'square', .05); return; }
   if (y > 196 && y < 214) {   // 카드 아래 단추줄
     if (ui.k === 'relic') uiReroll();
     else if (ui.k === 'anvil') ui = null;
@@ -868,7 +872,7 @@ function damage(e, coef, kx, ky, big, forceCrit) {
 }
 // 적에게 닿거나 탄에 맞음: 기본 20. 방어도로 줄고, 보호막이 먼저 받음
 function hurt(sx, base = mode === 'run' ? DIFF[run.ch].dmg : 20) {
-  if (P.inv || P.safe || P.pull || P.dash || P.dead) return;
+  if (P.inv || P.safe || P.pull || P.dash || P.dead || god) return;
   const u = curUpg(), guard = u && u.guard && P.atk && curHit().heavy && P.atk.t < curHit().a1;   // 방벽 대도끼: 모으는 중
   let n = base * 100 / (100 + stat('armor')) * (guard ? .5 : 1);
   n = Math.max(1, Math.round(n));
@@ -1591,6 +1595,7 @@ function hud() {
     ctx.fillStyle = '#56676f'; ctx.fillRect(x + 1, 31, Math.round(30 * (1 - P.thrCd / THR_CD)), 3);
   } else txt(st, 12, 28, axe.st === 'stuck' || axe.st === 'stuckE' ? '#5aa9ff' : '#9aa8ad');
   txt((mode === 'run' ? mapLabel() + '  ' : '') + ROOMS[cur].name, VW / 2, 12, '#e8eef0', 'center');
+  if (god) txt('무적 모드', 12, 64, '#7aff9a', 'left', F7);
   { const B = enemies.find(e => e.k === 'B' && e.room === cur && e.hp > 0);   // 보스 체력
     if (B) { const w = 180, x = (VW - w) / 2; ctx.fillStyle = '#05080a'; ctx.fillRect(x - 1, 24, w + 2, 6); ctx.fillStyle = '#3a1a17'; ctx.fillRect(x, 25, w, 4);
       ctx.fillStyle = '#ff5233'; ctx.fillRect(x, 25, Math.round(w * B.hp / B.max), 4); } }
@@ -1651,6 +1656,7 @@ function drawUI() {
     txt('들고 갈 도끼를 고르세요', VW / 2, 56, '#e8eef0', 'center', F7);
     cs.forEach(c => { const W = WEAPONS[c.i]; drawCard(c, W.name, W.col[1], W.desc, '', K(c.i)); });
     txt(isTouch ? '▶ 훈련실 (여기를 탭)' : '[T] 훈련실', VW / 2, 200, '#9aa8ad', 'center', F7);
+    txt((isTouch ? '' : '[G] ') + '무적 모드: ' + (god ? '켜짐 (안 맞고 피해 5배)' : '꺼짐') + (isTouch ? '  ← 여기를 탭' : ''), VW / 2, 222, god ? '#7aff9a' : '#56676f', 'center', F7);
   } else if (ui.k === 'relic') {
     txt('유물 선택', VW / 2, 30, '#ffd34d', 'center', 'bold 12px Galmuri11, monospace');
     txt('하나를 골라 가져가세요', VW / 2, 50, '#9aa8ad', 'center', F7);
