@@ -891,7 +891,14 @@ function relicOffer(n) {
   for (const sp of SUPPLIES) if (out.length < n) out.push(sp.id);
   return out;
 }
-function openRelicChoice() { const o = relicOffer(has('nut') ? 4 : 3); if (o.length) ui = {k: 'relic', opts: o, at: performance.now()}; }
+// 유물 선택창: 열릴 때 최대 체력의 heal 만큼 회복(전투방 25%, 보스 50%). left: 이번에 고를 개수(보스는 2개)
+const RELIC_HEAL = .25, BOSS_HEAL = .5;
+function openRelicChoice(heal = RELIC_HEAL, left = 1) {
+  const o = relicOffer(has('nut') ? 4 : 3); if (!o.length) return;
+  const n = P.dead ? 0 : Math.min(stat('hp') - P.hp, Math.round(stat('hp') * heal));
+  if (n > 0) { P.hp += n; nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: '+' + n, c: '#7aff9a'}); }
+  ui = {k: 'relic', opts: o, at: performance.now(), heal: n, left, total: left};
+}
 const UI_LOCK = 700;   // 선택창이 열린 직후 입력을 무시하는 시간(ms)
 const uiLocked = () => ui && ui.at && performance.now() - ui.at < UI_LOCK;
 function gainRelic(id) {
@@ -904,7 +911,7 @@ function onRoomClear(k) {
   if (mode !== 'run') return;
   const r = ROOMS[k];
   if (r.kind === 'combat' && ++run.combats % 2 === 0) openRelicChoice();
-  if (r.kind === 'boss') { for (const o of objs) if (o.k === 'H') o.hidden = false; openRelicChoice(); banner = {text: CHAPTERS[run.ch].boss + ' 처치! 승강구가 열렸다', c: '#ffd34d', t: 180}; }
+  if (r.kind === 'boss') { for (const o of objs) if (o.k === 'H') o.hidden = false; openRelicChoice(BOSS_HEAL, 2); banner = {text: CHAPTERS[run.ch].boss + ' 처치! 승강구가 열렸다', c: '#ffd34d', t: 180}; }
 }
 // 연료 셀: 처치하면 튀어나왔다가 잠시 뒤 캐릭터에게 빨려 옴
 function dropCells(e) {
@@ -964,7 +971,7 @@ function uiCards() {
 function uiChoose(i) {
   if (!ui) return;
   if (ui.k === 'title') { if (i < 4) startRun(i); return; }
-  if (ui.k === 'relic') { const id = ui.opts[i]; if (!id) return; ui = null; gainRelic(id); return; }
+  if (ui.k === 'relic') { const id = ui.opts[i]; if (!id) return; const left = ui.left; ui = null; gainRelic(id); if (left > 1) { const o = relicOffer(has('nut') ? 4 : 3); if (o.length) ui = {k: 'relic', opts: o, at: performance.now(), heal: 0, left: left - 1, total: 2}; } return; }
   if (ui.k === 'anvil') { if (i > 1) return; upg[wpn] = i + 1; run.anvil = true; ui = null; const u = curUpg();
     banner = {text: '강화: ' + u.name + ' · ' + u.desc, c: ST_COL[u.el], t: 220}; snd(330, .2, 'square', .08, 990); shake = 4; }
 }
@@ -2190,7 +2197,8 @@ function drawUI() {
     txt((isTouch ? '' : '[G] ') + '무적 모드: ' + (god ? '켜짐 (안 맞고 피해 5배)' : '꺼짐') + (isTouch ? '  ← 여기를 탭' : ''), VW / 2, 222, god ? '#7aff9a' : '#56676f', 'center', F7);
   } else if (ui.k === 'relic') {
     txt('유물 선택', VW / 2, 30, '#ffd34d', 'center', 'bold 12px Galmuri11, monospace');
-    txt('하나를 골라 가져가세요', VW / 2, 50, '#9aa8ad', 'center', F7);
+    txt(ui.total > 1 ? '보스 보상: 두 개를 골라요 (' + (ui.total - ui.left + 1) + ' / ' + ui.total + ')' : '하나를 골라 가져가세요', VW / 2, 50, ui.total > 1 ? '#ffd34d' : '#9aa8ad', 'center', F7);
+    if (ui.heal) txt('체력 +' + ui.heal + ' 회복', VW / 2, 18, '#7aff9a', 'center', F7);
     const tagName = {p: '물리', e: '전기', z: '플라즈마', crit: '치명타', armor: '방어', hp: '생존', util: '보조'};
     if (uiLocked()) { ctx.globalAlpha = .45; const q = (performance.now() - ui.at) / UI_LOCK; ctx.fillStyle = '#ffd34d'; ctx.fillRect(VW / 2 - 40, 58, Math.round(80 * q), 1); }   // 잠깐 못 고름(흐리게 + 차오르는 줄)
     cs.forEach(c => { const r = RELIC[ui.opts[c.i]]; drawCard(c, r.name, TAGC[r.tag], r.desc, r.supply ? '보급품' : tagName[r.tag], K(c.i)); });
@@ -2308,7 +2316,7 @@ function start() {
   requestAnimationFrame(loop);
 }
 // 자동 플레이 녹화용 읽기 창구 (게임 동작에는 영향 없음)
-window.__G = {stat, curUpg, startRun, nextMap, loadMapFor: (ch, mi) => loadMap(ch, mi), openRelic: () => openRelicChoice(), get run() { return run; }, get ui() { return ui; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, get grid() { return grid; }, spawn: (k, x, y) => spawn(k, x, y, cur), setWeapon, get booms() { return booms; }, uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }};
+window.__G = {stat, curUpg, startRun, nextMap, loadMapFor: (ch, mi) => loadMap(ch, mi), openRelic: (h, l) => openRelicChoice(h, l), get run() { return run; }, get ui() { return ui; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, get grid() { return grid; }, spawn: (k, x, y) => spawn(k, x, y, cur), setWeapon, get booms() { return booms; }, uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }};
 const fontsReady = document.fonts?.load ? Promise.all([document.fonts.load(F9), document.fonts.load(F7)]).catch(() => {}) : Promise.resolve();
 fontsReady.then(start, start);
 }
