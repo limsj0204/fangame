@@ -65,54 +65,59 @@ def put(g, marks):
         g[r][c] = ch
 
 
-def add(name, g, doors, kind, wu=1, hu=1, win=(), w=1):
+def add(name, g, doors, kind, wu=1, hu=1, win=(), w=1, ch=None):
     T[name] = {'w': wu, 'h': hu, 'kind': kind, 'wt': w, 'doors': doors, 'win': list(win), 'map': [''.join(r) for r in g]}
+    if ch is not None:
+        T[name]['ch'] = ch
 
 
-# ---- 전투방 1×1 ----
+# ---- 전투방 ----
+# 자리 글자: f 바닥·발판(유충·껍질벌레), h 매달림(천장·발판 밑, 천장 매달이), o 궤도 가운데(포자 해파리), q 둥지(포자 주머니)
+# 화물 상자 '=': 단단하지만 도끼로 부서짐. 상자가 있든 없든 모든 문이 이어져야 함
 g, d = room(1, 1)
 plat(g, 13, 4, 9); plat(g, 13, 20, 25); plat(g, 10, 11, 18); plat(g, 7, 4, 9); plat(g, 7, 20, 25); plat(g, 4, 12, 17)
-put(g, [('c', 7, 15), ('c', 22, 15), ('c', 14, 9), ('d', 6, 4), ('d', 23, 4)])
+box(g, 15, 15, 10, 11, '='); box(g, 14, 15, 18, 18, '=')
+put(g, [('f', 7, 15), ('f', 22, 15), ('f', 14, 9), ('h', 15, 11), ('h', 24, 1), ('o', 6, 10)])
 add('hall', g, d, 'combat', win=[[3, 2, 5, 2], [22, 2, 5, 2]], w=3)
 
 g, d = room(1, 1)
 box(g, 13, 15, 6, 9); box(g, 13, 15, 20, 23)
 plat(g, 10, 11, 18); plat(g, 7, 3, 8); plat(g, 7, 21, 26); plat(g, 4, 12, 17)
-put(g, [('c', 4, 15), ('c', 25, 15), ('c', 15, 15), ('d', 5, 3), ('d', 24, 3)])
+box(g, 12, 12, 20, 20, '=')
+put(g, [('f', 4, 15), ('f', 25, 15), ('f', 15, 15), ('f', 8, 12), ('h', 5, 8), ('h', 24, 8), ('o', 15, 6)])
 add('pillar', g, d, 'combat', win=[[3, 2, 4, 2], [23, 2, 4, 2]], w=3)
 
 g, d = room(1, 1)
 climb(g)
 box(g, 14, 15, 21, 25); plat(g, 10, 20, 25)
-put(g, [('c', 6, 15), ('c', 11, 9), ('c', 23, 13), ('c', 18, 15), ('d', 24, 4)])
+box(g, 15, 15, 9, 10, '='); box(g, 14, 14, 10, 10, '=')
+put(g, [('f', 6, 15), ('f', 11, 9), ('f', 23, 13), ('f', 18, 15), ('o', 24, 5), ('h', 12, 11)])
 add('stairs', g, d, 'combat', win=[[3, 2, 6, 3]], w=2)
 add('stairsM', mirror(g), d, 'combat', win=[[21, 2, 6, 3]], w=2)
 
-# ---- 전투방 2×1 ----
 g, d = room(2, 1)
 box(g, 13, 15, 27, 32); plat(g, 10, 26, 33)
-for gg in (g,):
-    plat(gg, 13, 4, 9); plat(gg, 10, 10, 15); plat(gg, 7, 4, 9); plat(gg, 4, 12, 17); plat(gg, 7, 19, 23)
-    plat(gg, 13, 50, 55); plat(gg, 10, 44, 49); plat(gg, 7, 50, 55); plat(gg, 4, 42, 47); plat(gg, 7, 36, 40)
-put(g, [('c', 8, 15), ('c', 22, 15), ('c', 38, 15), ('c', 52, 15), ('c', 29, 12), ('d', 21, 3), ('d', 38, 3)])
+plat(g, 13, 4, 9); plat(g, 10, 10, 15); plat(g, 7, 4, 9); plat(g, 4, 12, 17); plat(g, 7, 19, 23)
+plat(g, 13, 50, 55); plat(g, 10, 44, 49); plat(g, 7, 50, 55); plat(g, 4, 42, 47); plat(g, 7, 36, 40)
+box(g, 14, 15, 24, 24, '='); box(g, 15, 15, 25, 25, '='); box(g, 15, 15, 34, 35, '=')
+put(g, [('f', 8, 15), ('f', 21, 15), ('f', 38, 15), ('f', 52, 15), ('q', 30, 12), ('o', 21, 10), ('o', 38, 10), ('h', 13, 11), ('h', 46, 11)])
 add('cargo', g, d, 'combat', 2, win=[[18, 1, 7, 2], [35, 1, 7, 2]], w=2)
 
 g, d = room(2, 1)
 box(g, 13, 15, 20, 23); box(g, 13, 15, 36, 39)
 plat(g, 10, 24, 35); plat(g, 7, 27, 32)
-climb(g); climb_r = None
+climb(g)
 plat(g, 13, 51, 56); plat(g, 10, 45, 50); plat(g, 7, 37, 42); plat(g, 4, 42, 47)
-put(g, [('c', 10, 15), ('c', 29, 15), ('c', 49, 15), ('c', 29, 9), ('c', 47, 9), ('d', 29, 4)])
+put(g, [('f', 10, 15), ('f', 29, 15), ('f', 49, 15), ('f', 29, 9), ('q', 47, 9), ('o', 29, 4), ('h', 30, 11), ('h', 19, 8)])
 add('hangar', g, d, 'combat', 2, win=[[5, 2, 5, 3], [50, 2, 5, 3]], w=2)
 
-# ---- 전투방 1×2 (세로로 긴 방) ----
 g, d = room(1, 2)
 box(g, 16, 16, 1, 6); box(g, 16, 16, 23, 28)            # 윗칸 바닥 양쪽 턱(L0·R0 문 앞)
 plat(g, 30, 4, 9); plat(g, 30, 20, 25); plat(g, 27, 11, 18)
 plat(g, 24, 4, 9); plat(g, 24, 20, 25); plat(g, 21, 11, 18)
 plat(g, 18, 7, 11); plat(g, 18, 18, 22)
 plat(g, 13, 8, 12); plat(g, 13, 17, 21); plat(g, 10, 11, 18); plat(g, 7, 4, 9); plat(g, 7, 20, 25); plat(g, 4, 12, 17)
-put(g, [('c', 6, 32), ('c', 23, 32), ('c', 14, 26), ('c', 3, 15), ('c', 26, 15), ('d', 6, 21), ('d', 23, 21), ('d', 14, 6)])
+put(g, [('f', 6, 32), ('f', 23, 32), ('f', 14, 26), ('f', 5, 15), ('f', 24, 15), ('o', 6, 21), ('o', 23, 21), ('h', 6, 8), ('h', 15, 28)])
 add('tower', g, d, 'combat', 1, 2, win=[[3, 3, 4, 3], [23, 3, 4, 3], [12, 19, 6, 3]], w=2)
 
 g, d = room(1, 2)
@@ -121,9 +126,27 @@ box(g, 30, 32, 19, 24)                                   # 아랫칸 오른쪽 �
 plat(g, 30, 4, 9); plat(g, 27, 11, 16); plat(g, 24, 18, 23); plat(g, 21, 10, 15); plat(g, 24, 3, 8)
 plat(g, 18, 18, 22); plat(g, 18, 6, 10)
 climb(g)
-put(g, [('c', 8, 32), ('c', 18, 32), ('c', 21, 29), ('c', 3, 15), ('c', 26, 15), ('d', 20, 21), ('d', 7, 3)])
+put(g, [('f', 8, 32), ('f', 16, 32), ('f', 21, 29), ('f', 5, 15), ('f', 24, 15), ('q', 4, 32), ('o', 20, 21), ('h', 5, 1), ('h', 13, 22)])
 add('well', g, d, 'combat', 1, 2, win=[[22, 19, 5, 3], [3, 3, 5, 2]], w=1)
 add('wellM', mirror(g), d, 'combat', 1, 2, win=[[3, 19, 5, 3], [22, 3, 5, 2]], w=1)
+
+# ---- 1챕터(격납고) 전용 ----
+# 화물칸: 상자 더미가 엄폐물·발판, 껍질벌레가 돌진하면 상자가 부서짐
+g, d = room(1, 1)
+climb(g)
+box(g, 14, 15, 9, 10, '='); box(g, 15, 15, 11, 11, '='); box(g, 13, 15, 22, 23, '='); box(g, 15, 15, 21, 21, '='); box(g, 15, 15, 24, 24, '=')
+plat(g, 10, 22, 26)
+put(g, [('k', 6, 15), ('f', 19, 15), ('f', 24, 9), ('h', 13, 11), ('o', 7, 8)])
+add('crates', g, d, 'combat', win=[[9, 2, 6, 2]], w=3, ch=[0])
+
+# 포자 둥지(가로 2칸): 발판 위 포자 주머니 둘, 천장에 매달이, 가운데 궤도 해파리
+g, d = room(2, 1)
+climb(g)
+plat(g, 10, 22, 27); plat(g, 13, 27, 32); plat(g, 10, 32, 37)
+plat(g, 13, 51, 56); plat(g, 10, 45, 50); plat(g, 7, 37, 42); plat(g, 4, 42, 47)
+box(g, 15, 15, 40, 41, '='); box(g, 14, 15, 19, 19, '=')
+put(g, [('n', 24, 9), ('n', 47, 9), ('f', 9, 15), ('f', 30, 15), ('f', 50, 15), ('h', 29, 1), ('h', 39, 8), ('o', 30, 7)])
+add('nest', g, d, 'combat', 2, win=[[5, 2, 5, 3], [27, 2, 6, 2], [50, 2, 5, 3]], w=2, ch=[0])
 
 # ---- 특수 방 ----
 g, d = room(1, 1)
@@ -153,12 +176,17 @@ add('boss', g, d, 'boss', 2, win=[[10, 2, 8, 3], [42, 2, 8, 3]])
 
 
 # ---------- 검사 ----------
-def check(name, t):
-    G = [list(r) for r in t['map']]
+MARK = 'cdBkmjnfhoqHASP'   # 표시 글자(검사·맵에서는 빈칸)
+
+
+def check(name, t, crates):
+    """crates: True 면 상자를 벽처럼, False 면 다 부순 상태로 검사"""
+    G = [[('.' if ch in MARK or (ch == '=' and not crates) else ch) for ch in r] for r in t['map']]
+    M = [list(r) for r in t['map']]
     H, W = len(G), len(G[0])
     assert H == t['h'] * RH and all(len(r) == W for r in G) and W == t['w'] * RW, name
-    solid = lambda x, y: x < 0 or y < 0 or x >= W or y >= H or G[y][x] == '#'
-    stand = lambda x, y: not solid(x, y) and not solid(x, y - 1) and y + 1 < H and G[y + 1][x] in '#-'
+    solid = lambda x, y: x < 0 or y < 0 or x >= W or y >= H or G[y][x] in '#='
+    stand = lambda x, y: not solid(x, y) and not solid(x, y - 1) and y + 1 < H and G[y + 1][x] in '#-='
     def fall(x, y):
         while y + 1 < H and not solid(x, y + 1) and G[y + 1][x] != '-':
             y += 1
@@ -204,26 +232,33 @@ def check(name, t):
             for k2 in t['doors']:
                 if k2 != k and k2 in arr and not leaves(k2, seen):
                     errs.append('%s → %s 못 감' % (k, k2))
-            for y, row in enumerate(G):
+            for y, row in enumerate(M):
                 for x, ch in enumerate(row):
                     if ch in 'HASP' and fall(x, y) not in seen:
                         errs.append('%s에서 %s(%d,%d) 못 닿음' % (k, ch, x, y))
     # 발판 아래 머리 공간: 발판 바로 아래 1~2칸에 서는 자리가 생기면 안 됨(키 2칸 + 여유)
     for y in range(1, H - 3):
         for x in range(W):
-            if G[y][x] == '-' and any(G[y + k][x] in '#-' for k in (1, 2)):
+            if G[y][x] == '-' and any(G[y + k][x] in '#-=' for k in (1, 2)):
                 errs.append('발판(%d,%d) 아래 머리 공간 부족' % (x, y))
-    # 물건은 문 구멍(13~16열) 위에 두지 않기
-    for y, row in enumerate(G):
+    for y, row in enumerate(M):
         for x, ch in enumerate(row):
             if ch in 'HASP' and (x % RW) in range(12, 18) and t['kind'] != 'boss':
-                errs.append('%s(%d,%d) 통과 발판 위' % (ch, x, y))
-    return sorted(set(errs))
-
+                errs.append('%s(%d,%d) 통과 발판 위' % (ch, x, y))     # 물건은 문 구멍(13~16열) 위에 두지 않기
+            if ch in 'fckqnB':                                          # 땅 몬스터: 문 바로 앞 아님, 설 곳 있음
+                if not fall(x, y): errs.append('%s(%d,%d) 설 곳 없음' % (ch, x, y))
+                if x < 4 or x > W - 5: errs.append('%s(%d,%d) 문에 너무 가까움' % (ch, x, y))
+            if ch in 'hm':                                              # 매달이: 위 10칸 안에 붙을 천장·발판
+                if not any(G[yy][x] in '#-=' for yy in range(max(0, y - 10), y)): errs.append('%s(%d,%d) 붙을 곳 없음' % (ch, x, y))
+            if ch in 'oj':                                              # 해파리: 궤도(가로 ±4, 세로 ±1) 비어 있고 아래 6칸 안에 설 곳
+                f = fall(x, y)
+                if not f or f[1] - y > 6: errs.append('%s(%d,%d) 너무 높음' % (ch, x, y))
+                if any(solid(xx, yy) for yy in range(y - 1, y + 2) for xx in range(x - 4, x + 5)): errs.append('%s(%d,%d) 궤도 막힘' % (ch, x, y))
+    return errs
 
 bad = 0
 for k, t in T.items():
-    e = check(k, t)
+    e = sorted(set(check(k, t, True) + ['(상자 부숨) ' + x for x in check(k, t, False)]))
     print('%-10s %dx%d %-6s %-28s %s' % (k, t['w'], t['h'], t['kind'], ','.join(t['doors']), '; '.join(e[:6]) + (' …' if len(e) > 6 else '') if e else 'ok'))
     bad += bool(e)
 if bad:
