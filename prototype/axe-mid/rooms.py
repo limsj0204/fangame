@@ -29,7 +29,7 @@ def plat(g, r, c0, c1):
 
 def room(wu, hu, slots=None):
     """테두리 벽 + 문 자리 전부 열린 빈 방. slots: 쓸 수 있는 문 이름(없으면 전부)"""
-    W, H = wu * RW, hu * RH
+    W, H = int(wu * RW), hu * RH   # 보스방은 1.5칸(45열)도 있음
     g = [['.'] * W for _ in range(H)]
     box(g, 0, 0, 0, W - 1); box(g, H - 1, H - 1, 0, W - 1)
     box(g, 0, H - 1, 0, 0); box(g, 0, H - 1, W - 1, W - 1)
@@ -37,7 +37,7 @@ def room(wu, hu, slots=None):
     for j in range(hu):
         d['L%d' % j] = [0, j * RH + 13, 3, 1, '.']
         d['R%d' % j] = [W - 1, j * RH + 13, 3, 1, '.']
-    for i in range(wu):
+    for i in range(int(wu)):
         d['T%d' % i] = [i * RW + 13, 0, 1, 4, '.']
         d['B%d' % i] = [i * RW + 13, H - 1, 1, 4, '-']
     if slots:
@@ -281,23 +281,30 @@ plat(g, 13, 21, 26); plat(g, 10, 15, 20); plat(g, 7, 7, 12); plat(g, 4, 12, 17)
 put(g, [('S', 4, 15), ('S', 8, 15), ('S', 19, 15), ('S', 24, 15)])
 add('shop', g, d, 'shop', win=[[20, 2, 7, 2]])
 
-# 보스방: 챕터마다(보스는 가운데, 처치하면 그 아래 승강구)
-# 1 철갑 모체: 돌진을 피할 양쪽 발판, 가운데 높은 발판
-g, d = room(2, 1, ['L0', 'R0'])
-plat(g, 12, 5, 11); plat(g, 12, 48, 54); plat(g, 9, 24, 35)
-put(g, [('B', 30, 13), ('H', 30, 15)])
-add('boss1', g, d, 'boss', 2, win=[[10, 2, 8, 3], [42, 2, 8, 3]])
-# 2 폭주 기관 수호기: 양쪽 바닥 벨트가 수호기 쪽으로 밀어 줌, 발판은 작게
-g, d = room(2, 1, ['L0', 'R0'])
-box(g, 16, 16, 2, 13, '>'); box(g, 16, 16, 46, 57, '<')
-plat(g, 11, 8, 12); plat(g, 11, 47, 51); plat(g, 7, 27, 32)
-put(g, [('B', 30, 13), ('H', 30, 15)])
-add('boss2', g, d, 'boss', 2, win=[[10, 2, 8, 3], [42, 2, 8, 3]])
-# 3 침입자 사령관: 넓은 함교, 양쪽 낮은 발판
-g, d = room(2, 1, ['L0', 'R0'])
-plat(g, 12, 7, 13); plat(g, 12, 46, 52); plat(g, 8, 17, 22); plat(g, 8, 37, 42)
-put(g, [('B', 30, 13), ('H', 30, 15)])
-add('boss3', g, d, 'boss', 2, win=[[24, 1, 12, 4]])
+# 보스방: 챕터마다(보스는 가운데, 처치하면 그 아래 승강구). 너비는 1.5칸이 기본(boss1),
+# 1칸(boss1w1) · 2칸(boss1w2) 도 만들어 둠: 훈련실 테스트 메뉴의 '보스방 너비'로 골라 봄
+def bossroom(n, wu):
+    W = int(wu * RW); m = W // 2; g, d = room(wu, 1, ['L0', 'R0'])
+    s = lambda c: round(c * W / 60)              # 60열 기준 자리를 이 너비에 맞춤
+    if n == 1:   # 철갑 젤리 여왕: 돌진을 피할 양쪽 발판, 가운데 높은 발판
+        plat(g, 12, s(5), s(11)); plat(g, 12, W - 1 - s(11), W - 1 - s(5)); plat(g, 9, m - s(6), m + s(5))
+        win = [[s(10), 2, s(8), 3], [W - s(18), 2, s(8), 3]]
+    elif n == 2:   # 폭주 기관 수호기: 양쪽 바닥 벨트가 수호기 쪽으로 밀어 줌, 발판은 작게
+        box(g, 16, 16, 2, s(13), '>'); box(g, 16, 16, W - 1 - s(13), W - 3, '<')
+        plat(g, 11, s(8), s(8) + 4); plat(g, 11, W - 1 - s(8) - 4, W - 1 - s(8)); plat(g, 7, m - 3, m + 2)
+        win = [[s(10), 2, s(8), 3], [W - s(18), 2, s(8), 3]]
+    else:   # 침입자 사령관: 넓은 함교, 양쪽 낮은 발판
+        plat(g, 12, s(7), s(13)); plat(g, 12, W - 1 - s(13), W - 1 - s(7))
+        if wu > 1: plat(g, 8, s(17), s(17) + 5); plat(g, 8, W - 1 - s(17) - 5, W - 1 - s(17))
+        else: plat(g, 8, m - 3, m + 2)
+        win = [[m - s(6), 1, s(12), 4]]
+    put(g, [('B', m, 13), ('H', m, 15)])
+    add('boss%d%s' % (n, {1.5: '', 1: 'w1', 2: 'w2'}[wu]), g, d, 'boss', wu, win=win)
+
+
+for n in (1, 2, 3):
+    for wu in (1.5, 1, 2):
+        bossroom(n, wu)
 
 
 # ---------- 검사 ----------
@@ -388,7 +395,7 @@ def check(name, t, crates):
 bad = 0
 for k, t in T.items():
     e = sorted(set(check(k, t, True) + ['(상자 부숨) ' + x for x in check(k, t, False)]))
-    print('%-10s %dx%d %-6s %-28s %s' % (k, t['w'], t['h'], t['kind'], ','.join(t['doors']), '; '.join(e[:6]) + (' …' if len(e) > 6 else '') if e else 'ok'))
+    print('%-10s %gx%d %-6s %-28s %s' % (k, t['w'], t['h'], t['kind'], ','.join(t['doors']), '; '.join(e[:6]) + (' …' if len(e) > 6 else '') if e else 'ok'))
     bad += bool(e)
 if bad:
     sys.exit(1)
