@@ -2174,12 +2174,12 @@ function draw() {
 // 글자: 실제 화면 픽셀 기준으로 도트 글꼴(갈무리 7·9·11·14)과 정수 배율을 골라 그림.
 // 원래 글꼴·크기 그대로, 글자 한 칸이 화면 픽셀 정수 배가 되게만 맞춤(번지거나 깨지지 않음)
 const PXD = {Galmuri7: 8, Galmuri9: 10, Galmuri11: 12, Galmuri14: 15}, pxfCache = new Map();
-let TXT_STROKE = 0;   // 0: 원래 글꼴(획 = 게임 도트 1칸). 1~3: 1920×1080 기준 획을 화면 몇 px로 할지(비슷한 크기의 더 촘촘한 글꼴로)
+let TXT_STROKE = 3;   // 0: 원래 글꼴(획 = 게임 도트 1칸). 1~3: 1920×1080 기준 획을 화면 몇 px로 할지(비슷한 크기의 더 촘촘한 글꼴로)
 function pxFont(font, k) {
   const key = font + '|' + k; let f = pxfCache.get(key); if (f) return f;
   const m = /(bold )?([\d.]+)px (Galmuri\d+)/.exec(font) || [0, '', 10, 'Galmuri9'], want = +m[2] * k;
   let d = PXD[m[3]] || 10, fam = m[3], n = Math.max(1, Math.round(want / d)); if (n > 1 && d * n > want * 1.2) n--;   // 너무 커지면 한 단계 작게
-  if (TXT_STROKE) { n = Math.max(1, Math.round(TXT_STROKE * k / 4)); let be = 1e9;
+  if (TXT_STROKE) { n = Math.max(1, Math.round(TXT_STROKE * k / 4 + .1)); /* 작은 창에선 가늘어지지 않게 반올림을 조금 굵은 쪽으로 */ let be = 1e9;
     for (const [fm, dd] of Object.entries(PXD)) { if (m[1] && fm !== 'Galmuri11') continue; const e = Math.abs(dd * n - want); if (e < be) { be = e; fam = fm; d = dd; } } }
   f = {css: (m[1] || '') + d * n / k + 'px ' + fam + ', monospace', px: n / k};
   pxfCache.set(key, f); return f;
