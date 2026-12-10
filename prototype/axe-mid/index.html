@@ -2174,11 +2174,14 @@ function draw() {
 // 글자: 실제 화면 픽셀 기준으로 도트 글꼴(갈무리 7·9·11·14)과 정수 배율을 골라 그림.
 // 원래 글꼴·크기 그대로, 글자 한 칸이 화면 픽셀 정수 배가 되게만 맞춤(번지거나 깨지지 않음)
 const PXD = {Galmuri7: 8, Galmuri9: 10, Galmuri11: 12, Galmuri14: 15}, pxfCache = new Map();
+let TXT_STROKE = 0;   // 0: 원래 글꼴(획 = 게임 도트 1칸). 1~3: 1920×1080 기준 획을 화면 몇 px로 할지(비슷한 크기의 더 촘촘한 글꼴로)
 function pxFont(font, k) {
   const key = font + '|' + k; let f = pxfCache.get(key); if (f) return f;
-  const m = /(bold )?([\d.]+)px (Galmuri\d+)/.exec(font) || [0, '', 10, 'Galmuri9'], d = PXD[m[3]] || 10, want = +m[2] * k;
-  let n = Math.max(1, Math.round(want / d)); if (n > 1 && d * n > want * 1.2) n--;   // 너무 커지면 한 단계 작게
-  f = {css: (m[1] || '') + d * n / k + 'px ' + m[3] + ', monospace', px: n / k};
+  const m = /(bold )?([\d.]+)px (Galmuri\d+)/.exec(font) || [0, '', 10, 'Galmuri9'], want = +m[2] * k;
+  let d = PXD[m[3]] || 10, fam = m[3], n = Math.max(1, Math.round(want / d)); if (n > 1 && d * n > want * 1.2) n--;   // 너무 커지면 한 단계 작게
+  if (TXT_STROKE) { n = Math.max(1, Math.round(TXT_STROKE * k / 4)); let be = 1e9;
+    for (const [fm, dd] of Object.entries(PXD)) { if (m[1] && fm !== 'Galmuri11') continue; const e = Math.abs(dd * n - want); if (e < be) { be = e; fam = fm; d = dd; } } }
+  f = {css: (m[1] || '') + d * n / k + 'px ' + fam + ', monospace', px: n / k};
   pxfCache.set(key, f); return f;
 }
 const setFont = font => { const f = pxFont(font || F9, ctx.getTransform().a); ctx.font = f.css; return f; };
@@ -2543,7 +2546,7 @@ function start() {
   requestAnimationFrame(loop);
 }
 // 자동 플레이 녹화용 읽기 창구 (게임 동작에는 영향 없음)
-window.__G = {damage, hurt, openBag, bagClose, bagClick, bagDrop, bagRecalc, RELIC, RELICS, TAGS, LINES, has, stat, curUpg, startRun, nextMap, loadMapFor: (ch, mi) => loadMap(ch, mi), openRelic: (h, l) => openRelicChoice(h, l), get run() { return run; }, get ui() { return ui; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, get grid() { return grid; }, spawn: (k, x, y) => spawn(k, x, y, cur), setWeapon, get booms() { return booms; }, uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }};
+window.__G = {damage, hurt, openBag, bagClose, bagClick, bagDrop, bagRecalc, RELIC, RELICS, TAGS, LINES, has, stat, curUpg, startRun, nextMap, loadMapFor: (ch, mi) => loadMap(ch, mi), openRelic: (h, l) => openRelicChoice(h, l), setTxtStroke: v => { TXT_STROKE = v; pxfCache.clear(); }, get run() { return run; }, get ui() { return ui; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, get grid() { return grid; }, spawn: (k, x, y) => spawn(k, x, y, cur), setWeapon, get booms() { return booms; }, uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }};
 const fontsReady = document.fonts?.load ? Promise.all([document.fonts.load(F9), document.fonts.load(F7)]).catch(() => {}) : Promise.resolve();
 fontsReady.then(start, start);
 }
