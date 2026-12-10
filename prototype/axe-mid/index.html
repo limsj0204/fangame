@@ -1091,7 +1091,7 @@ function burst(x, y, n, cols, sp, grav) {
 // 피해 숫자는 가장 큰 몫을 낸 속성 색. 치명타는 크게 + '!'
 function popNum(e, r, big) { nums.push({x: e.x + e.w / 2 + (Math.random() - .5) * 6, y: e.y - 2, t: 40, s: r.n + (r.crit ? '!' : ''), c: r.col, big: big || r.crit}); }
 const BOOM_R = 26;   // 부풀이 터지는 반지름
-function killed(e) { kills++; dropCells(e); if (e.k === 'u') booms.push({x: e.x + e.w / 2, y: e.y + e.h / 2, t: e.fuse || 24, dmg: Math.round(e.dmg * 1.5)}); if (has('vamp') && !P.dead) { P.hp = Math.min(stat('hp'), P.hp + 3); nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 30, s: '+3', c: '#7aff9a', small: true}); } burst(e.x + e.w / 2, e.y + e.h / 2, 22, e.k === 'c' || e.k === 'B' ? ['#3f8f7a', '#1f4a40', '#ffd34d'] : e.k === 'k' ? ['#c8a05a', '#3f8f7a', '#ffd34d'] : 'mjnru'.includes(e.k) ? ['#8fb83a', '#3a5418', '#d8f07a'] : e.k === 'g' ? ['#9a7a42', '#4a3818', '#ffd34d'] : ['#ff5233', '#8c3b30', '#ffd34d'], 2.2, .08); noise(.25, .25, 150); }
+function killed(e) { kills++; dropCells(e); if (e.k === 'u' && !e.fz) booms.push({x: e.x + e.w / 2, y: e.y + e.h / 2, t: e.fuse || 24, dmg: Math.round(e.dmg * 1.5)}); if (has('vamp') && !P.dead) { P.hp = Math.min(stat('hp'), P.hp + 3); nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 30, s: '+3', c: '#7aff9a', small: true}); } burst(e.x + e.w / 2, e.y + e.h / 2, 22, e.k === 'c' || e.k === 'B' ? ['#3f8f7a', '#1f4a40', '#ffd34d'] : e.k === 'k' ? ['#c8a05a', '#3f8f7a', '#ffd34d'] : 'mjnru'.includes(e.k) ? ['#8fb83a', '#3a5418', '#d8f07a'] : e.k === 'g' ? ['#9a7a42', '#4a3818', '#ffd34d'] : ['#ff5233', '#8c3b30', '#ffd34d'], 2.2, .08); noise(.25, .25, 150); }
 // 지속 피해(화상 등): 경직·밀림 없음
 function dot(e, n, col) {
   if (e.hp <= 0) return;
@@ -1704,17 +1704,19 @@ function updateEnemies() {
           if (r.hy) { if (r.ground && e.st === 'pop') { e.st = 'exposed'; e.t = 100; } e.vy = 0; }
         }
       }
-    } else if (e.k === 'u') {   // 부풀이: 느리게 다가오며 8초에 걸쳐 부풂 → 다 부풀면 터짐. 죽어도 0.4초 뒤 터짐(적도 맞음)
+    } else if (e.k === 'u') {   // 부풀이: 느리게 다가오며 8초에 걸쳐 부풂. 다 부풀면 조금 빨라지고, 가까이 오면 0.7초 깜빡이다 터짐. 죽어도 0.4초 뒤 터짐(적도 맞음)
       e.sw = Math.min(1, e.sw + 1 / 480);
       if (e.stun) {
         e.stun--; e.vx *= .96;
         if (Math.abs(e.vx) > 1.2) for (const o of enemies) if (o !== e && o.hp > 0 && o.room === cur && !o.under && overlaps(e, o)) { e.fuse = 4; e.hp = 0; killed(e); break; }   // 날아가다 적에 부딪히면 바로 터짐
-      } else { const dir = Math.abs(dx) > 6 ? Math.sign(dx) : e.dir; e.dir = dir; e.vx = groundAhead(e, dir) ? dir * .2 : 0; }
+      } else if (e.fz) e.vx = 0;   // 터지기 직전: 멈춰서 깜빡임
+      else { const dir = Math.abs(dx) > 6 ? Math.sign(dx) : e.dir; e.dir = dir; e.vx = groundAhead(e, dir) ? dir * (e.sw >= 1 ? .45 : .2) : 0; }
       if (e.hp > 0) {
         e.vy = Math.min(e.vy + .3, 5); const r = move(e, false); if (r.hy) e.vy = 0; if (r.hx) e.vx = -e.vx * .3;
         e.face = e.dir;
         const nw = 10 + e.sw * 5, nh = 9 + e.sw * 4; e.x -= (nw - e.w) / 2; e.y -= nh - e.h; e.w = nw; e.h = nh;
-        if (e.sw >= 1) { e.hp = 0; e.gone = true; booms.push({x: e.x + e.w / 2, y: e.y + e.h / 2, t: 1, dmg: Math.round(e.dmg * 1.5)}); }
+        if (e.sw >= 1 && !e.fz && !P.dead && Math.abs(dx) < 22 && Math.abs(P.y + P.h / 2 - (e.y + e.h / 2)) < 18) { e.fz = 42; booms.push({x: e.x + e.w / 2, y: e.y + e.h / 2, t: 42, dmg: Math.round(e.dmg * 1.5)}); snd(300, .25, 'sawtooth', .05, 900); }
+        if (e.fz && --e.fz <= 0) { e.hp = 0; e.gone = true; }   // 터짐 자체는 booms 가 처리(범위는 미리 깜빡여 보여줌)
       }
     } else if (e.k === 'n') {   // 포자 주머니: 움직이지 않고 4초쯤마다 유충을 뱉음(자기 새끼 둘까지)
       e.ph += .06; e.vx = 0;
@@ -1961,7 +1963,7 @@ function draw() {
       }
     }
     else if (e.k === 'u') {
-      const s0 = .5 + e.sw * .25, warn = e.sw > .8 && frame % (e.sw > .93 ? 4 : 10) < 2;
+      const s0 = .5 + e.sw * .25 + (e.fz ? Math.sin(frame * .8) * .02 : 0), warn = e.fz ? frame % 4 < 2 : e.sw >= 1 && frame % 14 < 2;
       spr(BLOAT, warn ? {...BLP, m: '#ff8a5a', M: '#ffd0b0'} : BLP, e.x + e.w / 2 - 10 * s0 + jx, e.y + e.h - 16 * s0, e.face < 0, fl, s0);
     }
     else if (e.k === 'n') {
@@ -1972,7 +1974,7 @@ function draw() {
   }
   for (const b of booms) {   // 부풀이 터지기 직전: 터질 범위를 깜빡여 보여줌
     ctx.strokeStyle = frame % 4 < 2 ? '#ff5233' : '#ffd34d'; ctx.lineWidth = .5; ctx.beginPath(); ctx.arc(b.x, b.y, BOOM_R, 0, 6.29); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,82,51,.15)'; ctx.beginPath(); ctx.arc(b.x, b.y, BOOM_R * (1 - b.t / 26), 0, 6.29); ctx.fill();
+    ctx.fillStyle = 'rgba(255,82,51,.15)'; ctx.beginPath(); ctx.arc(b.x, b.y, BOOM_R * Math.max(0, 1 - b.t / 26), 0, 6.29); ctx.fill();
   }
   for (const b of ebul) {
     const bx = Math.round(b.x * 2) / 2, by2 = Math.round(b.y * 2) / 2;
