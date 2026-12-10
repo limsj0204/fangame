@@ -2172,17 +2172,13 @@ function draw() {
   hud();
 }
 // 글자: 실제 화면 픽셀 기준으로 도트 글꼴(갈무리 7·9·11·14)과 정수 배율을 골라 그림.
-// 원래 크기(논리 px)와 거의 같은 크기로, 글자 한 칸이 화면 픽셀에 딱 맞아서 깨지지 않음(게임 도트보다 촘촘해져 잘 읽힘)
-const PXF = [['Galmuri7', 8], ['Galmuri9', 10], ['Galmuri11', 12], ['Galmuri14', 15]], pxfCache = new Map();
+// 원래 글꼴·크기 그대로, 글자 한 칸이 화면 픽셀 정수 배가 되게만 맞춤(번지거나 깨지지 않음)
+const PXD = {Galmuri7: 8, Galmuri9: 10, Galmuri11: 12, Galmuri14: 15}, pxfCache = new Map();
 function pxFont(font, k) {
   const key = font + '|' + k; let f = pxfCache.get(key); if (f) return f;
-  const m = /(bold )?([\d.]+)px (Galmuri\d+)/.exec(font) || [0, '', 10, 'Galmuri9'], bold = !!m[1], want = +m[2] * k;
-  let best = null;
-  for (const [fam, d] of PXF) {
-    if (bold && fam !== 'Galmuri11') continue;
-    for (let n = 1; n <= 12; n++) { const sz = d * n, err = Math.abs(sz - want) / want + (sz > want * 1.12 ? 1 : 0) + n * .04; /* 크기가 비슷하면 더 촘촘한 쪽(큰 글꼴 × 작은 배율) */ if (!best || err < best.err) best = {err, sz, n, fam}; }
-  }
-  f = {css: (bold ? 'bold ' : '') + best.sz / k + 'px ' + best.fam + ', monospace', px: best.n / k};
+  const m = /(bold )?([\d.]+)px (Galmuri\d+)/.exec(font) || [0, '', 10, 'Galmuri9'], d = PXD[m[3]] || 10, want = +m[2] * k;
+  let n = Math.max(1, Math.round(want / d)); if (n > 1 && d * n > want * 1.2) n--;   // 너무 커지면 한 단계 작게
+  f = {css: (m[1] || '') + d * n / k + 'px ' + m[3] + ', monospace', px: n / k};
   pxfCache.set(key, f); return f;
 }
 const setFont = font => { const f = pxFont(font || F9, ctx.getTransform().a); ctx.font = f.css; return f; };
@@ -2190,9 +2186,8 @@ function txt(t, x, y, c, align, font) {
   const f = setFont(font); ctx.textBaseline = 'top'; ctx.textAlign = align || 'left';
   const m = ctx.getTransform(), k = m.a, sx = (Math.round(m.e + x * k) - m.e) / k, sy = (Math.round(m.f + y * k) - m.f) / k;   // 화면 픽셀에 맞춤
   const sh = Math.max(f.px, 1 / k);   // 그림자: 글자 한 칸만큼
-  const bw = Math.max(1, Math.round(f.px * k / 2)) / k;   // 살짝 굵게: 화면 픽셀 1~2칸 옆으로 한 번 더
-  ctx.fillStyle = '#05080a'; ctx.fillText(t, sx + sh, sy + sh); ctx.fillText(t, sx + sh + bw, sy + sh);
-  ctx.fillStyle = c; ctx.fillText(t, sx, sy); ctx.fillText(t, sx + bw, sy);
+  ctx.fillStyle = '#05080a'; ctx.fillText(t, sx + sh, sy + sh);
+  ctx.fillStyle = c; ctx.fillText(t, sx, sy);
 }
 function hud() {
   if (mouse.seen && !isTouch) {
