@@ -1,5 +1,5 @@
 # 컷신 그림 도트화: 원본(src/*.png, 1536×1024) → 384×216 도트 그림(16:9로 자르고, 색 96개, 4×4 칸마다 가장 많은 색)
-#   python3 pix.py src/p4_alarm__sunburst.png p4_alarm.png 50   (마지막 숫자: 세로로 자를 위치, 없으면 가운데)
+#   python3 pix.py src/p4_alarm.png p4_alarm.png 50   (마지막 숫자: 세로로 자를 위치, 없으면 가운데)
 import sys, numpy as np
 from PIL import Image
 
