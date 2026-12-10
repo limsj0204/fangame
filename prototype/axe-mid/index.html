@@ -617,7 +617,7 @@ const CHAPTERS = [
   {name: '기관 구역', rooms: ['기관실', '연료 탱크', '냉각실', '배관 통로', '발전실'], boss: '폭주 경비 로봇'},
   {name: '함교 구역', rooms: ['함교 복도', '통신실', '함장실 앞', '관측실', '전략실'], boss: '정체불명의 침입자'},
 ];
-const DIFF = [{hp: 1, dmg: 20, cells: 1}, {hp: 1.8, dmg: 25, cells: 1.4}, {hp: 2.8, dmg: 30, cells: 1.8}];
+const DIFF = [{hp: 1, dmg: 12, cells: 1}, {hp: 1.8, dmg: 16, cells: 1.4}, {hp: 2.8, dmg: 20, cells: 1.8}];
 const TAGC = {p: '#ffffff', e: '#5ef0c8', z: '#ff6fc0', crit: '#ffd34d', armor: '#9fb8ff', hp: '#ff7a7a', util: '#b8c4c9'};
 const RELICS = [
   {id: 'cell', name: '낡은 축전지', tag: 'e', desc: '전기 +8', st: {e: 8}},
@@ -929,7 +929,7 @@ function spawn(k, x, y, room) {
   else if (k === 'n') e = {...b, x: x - 2, y: y + T - 9, w: 12, h: 9, hp: 170, t: 150, ph: 0};   // 포자 주머니: 유충을 뽑음
   else e = {...b, w: 9, h: 7, hp: 60, t: 120, ph: Math.random() * 6};
   if (k === 'j') { e.x = e.cx + Math.cos(e.a) * e.rx - e.w / 2; e.y = e.cy + Math.sin(e.a) * e.ry - e.h / 2; }
-  e.hp = Math.round(e.hp * D.hp); e.max = e.hp; e.dmg = k === 'B' ? D.dmg + 10 : D.dmg;
+  e.hp = Math.round(e.hp * D.hp); e.max = e.hp; e.dmg = k === 'B' ? D.dmg + 6 : D.dmg;
   enemies.push(e);
   return e;
 }
@@ -1033,7 +1033,7 @@ function damage(e, coef, kx, ky, big, forceCrit) {
   return r;
 }
 // 적에게 닿거나 탄에 맞음: 기본 20. 방어도로 줄고, 보호막이 먼저 받음
-function hurt(sx, base = mode === 'run' ? DIFF[run.ch].dmg : 20) {
+function hurt(sx, base = mode === 'run' ? DIFF[run.ch].dmg : 12) {
   if (P.inv || P.safe || P.pull || P.dash || P.dead || god) return;
   const u = curUpg(), guard = u && u.guard && P.atk && curHit().heavy && P.atk.t < curHit().a1;   // 방벽 대도끼: 모으는 중
   let n = base * 100 / (100 + stat('armor')) * (guard ? .5 : 1);
@@ -1218,7 +1218,7 @@ function updatePlayer() {
     }
     if (!h.wave && a.t >= h.a0 && a.t <= h.a1) {
       const hb = swingBox(h);
-      breakCrates({x: hb.x, y: hb.y, w: hb.w, h: hb.h - 3});   // 발밑 상자는 안 깨게
+      breakCrates({x: hb.x, y: hb.y, w: hb.w, h: P.y + P.h - 1 - hb.y});   // 발밑 상자는 안 깨게
       for (const e of enemies) {
         if (e.hp <= 0 || a.hits.has(e) || !overlaps(hb, e)) continue;
         a.hits.add(e);
@@ -1351,7 +1351,8 @@ const WEAPONS = [
     {anim: 'attack2', a0: 4, a1: 8, r3: 13, end: 18, dmg: 2, wave: true, reach: 13, up: 18, arc: [80, -70], speed: 3.4, life: 34}]},
 ];
 const curHit = () => WEAPONS[wpn].hits[P.atk.stage - 1];
-function swingBox(h) { const cx = P.x + P.w / 2, w = h.reach + 2; return {x: P.face > 0 ? cx - 2 : cx + 2 - w, y: P.y + P.h - h.up, w, h: h.up + 2}; }
+const SW_UP = 6, SW_DN = 7;   // 휘두르기 판정을 위아래로 넓힘(머리 위 +6, 발밑 아래 +7)
+function swingBox(h) { const cx = P.x + P.w / 2, w = h.reach + 2; return {x: P.face > 0 ? cx - 2 : cx + 2 - w, y: P.y + P.h - h.up - SW_UP, w, h: h.up + SW_UP + SW_DN}; }
 function startAtk(stage) {
   P.atk = {stage, t: 0, hits: new Set()};
   if (curHit().wave && mouse.seen && !isTouch) P.face = mouseWorld().x >= P.x + P.w / 2 ? 1 : -1;
@@ -1469,9 +1470,9 @@ function updateEnemies() {
       e.vy = Math.min(e.vy + .25, 5);
       const r = move(e, false); if (r.hx) e.vx = 0;
       if (r.ground) { e.vy = 0; if (e.air) { e.air = false; shake = Math.max(shake, 6); noise(.25, .3, 90);
-        for (const s of [-1, 1]) ebul.push({x: e.x + e.w / 2 + s * 12, y: e.y + e.h - 3, vx: s * 1.8, vy: 0, life: 90, dmg: e.dmg - 10, wave: true});
+        for (const s of [-1, 1]) ebul.push({x: e.x + e.w / 2 + s * 12, y: e.y + e.h - 3, vx: s * 1.8, vy: 0, life: 90, dmg: e.dmg - 6, wave: true});
         burst(e.x + e.w / 2, e.y + e.h, 16, ['#9aa8ad', '#3f8f7a'], 2.2, .1);
-        if (e.adds) for (const s of [-1, 0, 1]) ebul.push({x: e.x + e.w / 2, y: e.y + 2, vx: Math.max(-2, Math.min(2, dx / 70)) + s * .7, vy: -2.6 - Math.random() * .4, g: .08, life: 200, dmg: e.dmg - 10, spore: true, glob: true}); } }
+        if (e.adds) for (const s of [-1, 0, 1]) ebul.push({x: e.x + e.w / 2, y: e.y + 2, vx: Math.max(-2, Math.min(2, dx / 70)) + s * .7, vy: -2.6 - Math.random() * .4, g: .08, life: 200, dmg: e.dmg - 6, spore: true, glob: true}); } }
       if (!e.adds && e.hp < e.max / 2) { e.adds = true; spawn('c', e.x - 12, e.y + e.h - 7, cur); spawn('c', e.x + e.w + 2, e.y + e.h - 7, cur); banner = {text: '포자충이 새끼를 뱉었다!', c: '#ff5233', t: 90}; }
     } else if (e.k === 'c') {
       if (e.stun) { e.stun--; e.vx *= .9; }
@@ -1563,7 +1564,12 @@ function updateEnemies() {
     if (e.x < ro.x + T) { e.x = ro.x + T; e.vx = Math.abs(e.vx); }
     if (e.x + e.w > ro.x + roomSize(cur).w - T) { e.x = ro.x + roomSize(cur).w - T - e.w; e.vx = -Math.abs(e.vx); }
     if (e.y < ro.y + T) { e.y = ro.y + T; e.vy = Math.abs(e.vy); }
-    if (!e.stun && e.k !== 'n' && !(e.k === 'k' && e.st === 'daze') && !P.dead && overlaps(P, e) && !P.pull && !P.slam && !P.dash) hurt(e.x + e.w / 2, e.dmg);
+    // 몸 닿음: 서로 판정을 안쪽으로 줄여서 스치는 건 안 아프게. 돌진·덮침·보스가 아니면 피해 70%
+    if (!e.stun && e.k !== 'n' && !(e.k === 'k' && e.st === 'daze') && !P.dead && !P.pull && !P.slam && !P.dash &&
+        overlaps({x: P.x + 2, y: P.y + 4, w: P.w - 4, h: P.h - 4}, {x: e.x + 1.5, y: e.y + 1.5, w: e.w - 3, h: e.h - 2})) {
+      const active = e.k === 'B' || e.k === 'k' && e.st === 'rush' || e.k === 'm' && (e.st === 'fall' || !e.ground);
+      hurt(e.x + e.w / 2, active ? e.dmg : Math.round(e.dmg * .7));
+    }
   }
   enemies = enemies.filter(e => e.hp > 0);
   for (const b of ebul) {
