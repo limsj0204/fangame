@@ -1762,7 +1762,7 @@ function start() {
   requestAnimationFrame(loop);
 }
 // 자동 플레이 녹화용 읽기 창구 (게임 동작에는 영향 없음)
-window.__G = {stat, curUpg, startRun, nextMap, get run() { return run; }, get ui() { return ui; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }};
+window.__G = {stat, curUpg, startRun, nextMap, loadMapFor: (ch, mi) => loadMap(ch, mi), get run() { return run; }, get ui() { return ui; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }};
 const fontsReady = document.fonts?.load ? Promise.all([document.fonts.load(F9), document.fonts.load(F7)]).catch(() => {}) : Promise.resolve();
 fontsReady.then(start, start);
 }
