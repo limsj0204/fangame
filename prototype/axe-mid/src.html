@@ -644,6 +644,7 @@ const CHAPTERS = [
   {name: '기관 구역', rooms: ['기관실', '연료 탱크', '냉각실', '배관 통로', '발전실'], boss: '폭주 경비 로봇'},
   {name: '함교 구역', rooms: ['함교 복도', '통신실', '함장실 앞', '관측실', '전략실'], boss: '정체불명의 침입자'},
 ];
+const SHOP_PRICE = [{relic: 95, relic2: 25, potion: 35, reroll: 20}, {relic: 160, relic2: 35, potion: 55, reroll: 30}, {relic: 230, relic2: 45, potion: 75, reroll: 40}];
 const DIFF = [{hp: 1, dmg: 12, cells: 1}, {hp: 1.8, dmg: 16, cells: 1.4}, {hp: 2.8, dmg: 20, cells: 1.8}];
 const TAGC = {p: '#ffffff', e: '#5ef0c8', z: '#ff6fc0', crit: '#ffd34d', armor: '#9fb8ff', hp: '#ff7a7a', util: '#b8c4c9'};
 const RELICS = [
@@ -841,7 +842,9 @@ function loadMap(ch, mi) {
   // 상점 진열대: 유물 2 · 포션 · 리롤권
   const shelf = objs.filter(o => o.k === 'S'), pool = RELICS.filter(r => !run.relics.includes(r.id));
   const r1 = pool.splice(Math.floor(mrnd() * pool.length), 1)[0], r2 = pool.splice(Math.floor(mrnd() * pool.length), 1)[0];
-  const goods = [r1 ? {t: 'relic', relic: r1.id, price: 30 + ch * 10} : {t: 'reroll', price: 8}, r2 ? {t: 'relic', relic: r2.id, price: 40 + ch * 10} : {t: 'reroll', price: 8}, {t: 'potion', price: 12 + ch * 3}, {t: 'reroll', price: 8}];
+  // 값: 한 맵을 다 깨면 셀이 대략 70(1챕터) · 120(2챕터) · 155(3챕터). 상점에서 다 사지는 못하고 골라 사게
+  const PR = SHOP_PRICE[ch], rr = {t: 'reroll', price: PR.reroll};
+  const goods = [r1 ? {t: 'relic', relic: r1.id, price: PR.relic} : {...rr}, r2 ? {t: 'relic', relic: r2.id, price: PR.relic + PR.relic2} : {...rr}, {t: 'potion', price: PR.potion}, {...rr}];
   shelf.forEach((o, i) => Object.assign(o, goods[i]));
   for (const o of objs) if (o.k === 'H' && ROOMS[o.room].kind === 'boss') o.hidden = true;
   Object.assign(cam, camFor(cur, P.x + P.w / 2, P.y + P.h / 2));
