@@ -131,7 +131,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
 {
 const cv = document.getElementById('cv');
 const ctx = cv.getContext('2d');
-const RES = 3;   // 캔버스 실제 해상도 = 화면 좌표 × 3 (스프라이트 1픽셀 = 캔버스 2픽셀)
+let RES = 3;   // 캔버스 실제 해상도 = 화면 좌표 × RES. 화면에 보이는 크기 × 기기 픽셀 비율에 맞춤(fit). 브라우저가 늘리거나 줄이지 않아 글자가 안 깨짐
 // 화면(도트 1칸 = 화면 1픽셀) 16:9 480×270. 1080p 에서 정확히 4배, 4K 에서 8배.
 // 384×216(카메라가 따라가는 큰 방)과 비교해서 정함: 방 하나(30×17칸)가 거의 한 화면
 const RESOS = [[480, 270], [384, 216]];
@@ -2171,10 +2171,27 @@ function draw() {
   ctx.restore();
   hud();
 }
+// 글자: 실제 화면 픽셀 기준으로 도트 글꼴(갈무리 7·9·11·14)과 정수 배율을 골라 그림.
+// 원래 크기(논리 px)와 거의 같은 크기로, 글자 한 칸이 화면 픽셀에 딱 맞아서 깨지지 않음(게임 도트보다 촘촘해져 잘 읽힘)
+const PXF = [['Galmuri7', 8], ['Galmuri9', 10], ['Galmuri11', 12], ['Galmuri14', 15]], pxfCache = new Map();
+function pxFont(font, k) {
+  const key = font + '|' + k; let f = pxfCache.get(key); if (f) return f;
+  const m = /(bold )?([\d.]+)px (Galmuri\d+)/.exec(font) || [0, '', 10, 'Galmuri9'], bold = !!m[1], want = +m[2] * k;
+  let best = null;
+  for (const [fam, d] of PXF) {
+    if (bold && fam !== 'Galmuri11') continue;
+    for (let n = 1; n <= 12; n++) { const sz = d * n, err = Math.abs(sz - want) / want + (sz > want * 1.12 ? 1 : 0) + n * .04; /* 크기가 비슷하면 더 촘촘한 쪽(큰 글꼴 × 작은 배율) */ if (!best || err < best.err) best = {err, sz, n, fam}; }
+  }
+  f = {css: (bold ? 'bold ' : '') + best.sz / k + 'px ' + best.fam + ', monospace', px: best.n / k};
+  pxfCache.set(key, f); return f;
+}
+const setFont = font => { const f = pxFont(font || F9, ctx.getTransform().a); ctx.font = f.css; return f; };
 function txt(t, x, y, c, align, font) {
-  ctx.font = font || F9; ctx.textBaseline = 'top'; ctx.textAlign = align || 'left';
-  ctx.fillStyle = '#05080a'; ctx.fillText(t, Math.round(x) + 1, Math.round(y) + 1);
-  ctx.fillStyle = c; ctx.fillText(t, Math.round(x), Math.round(y));
+  const f = setFont(font); ctx.textBaseline = 'top'; ctx.textAlign = align || 'left';
+  const m = ctx.getTransform(), k = m.a, sx = (Math.round(m.e + x * k) - m.e) / k, sy = (Math.round(m.f + y * k) - m.f) / k;   // 화면 픽셀에 맞춤
+  const sh = Math.max(f.px, 1 / k);   // 그림자: 글자 한 칸만큼
+  ctx.fillStyle = '#05080a'; ctx.fillText(t, sx + sh, sy + sh);
+  ctx.fillStyle = c; ctx.fillText(t, sx, sy);
 }
 function hud() {
   if (mouse.seen && !isTouch) {
@@ -2189,8 +2206,8 @@ function hud() {
     if (sh) { ctx.fillStyle = '#9fb8ff'; ctx.fillRect(12, 23, sh, 2); }
     txt(Math.max(0, P.hp) + (P.shield ? ' +' + P.shield : '') + ' / ' + mx, w + 17, 17, '#e8eef0', 'left', F7); }
   { let x = 12; const y = VH - 14;   // 능력치
-    for (const [k, nm] of ST_LABEL) { const t = nm + ' ' + stat(k) + (k === 'crit' ? '%' : ''); txt(t, x, y, ST_COL[k], 'left', F7); ctx.font = F7; x += Math.ceil(ctx.measureText(t).width) + 8; }
-    { const t = '치명 피해 ' + stat('critDmg') + '%'; txt(t, x, y, '#9aa8ad', 'left', F7); ctx.font = F7; x += Math.ceil(ctx.measureText(t).width) + 8; }
+    for (const [k, nm] of ST_LABEL) { const t = nm + ' ' + stat(k) + (k === 'crit' ? '%' : ''); txt(t, x, y, ST_COL[k], 'left', F7); setFont(F7); x += Math.ceil(ctx.measureText(t).width) + 8; }
+    { const t = '치명 피해 ' + stat('critDmg') + '%'; txt(t, x, y, '#9aa8ad', 'left', F7); setFont(F7); x += Math.ceil(ctx.measureText(t).width) + 8; }
     { const a = stat('aspd') + (P.adren ? 30 : 0); if (a) txt('공속 ' + (a > 0 ? '+' : '') + a + '%', x, y, '#ffa24d', 'left', F7); } }
   const st = {hand: '도끼: 손', fly: '도끼: 날아가는 중', stuck: '도끼: 박힘 · 우클릭으로 끌려가기', stuckE: '도끼: 적에게 박힘 · 우클릭으로 날아가기', ret: '도끼: 돌아오는 중'}[axe.st];
   if (wpn) {   // 선원 도끼가 아니면 우클릭 스킬과 쿨타임
@@ -2221,18 +2238,20 @@ function hud() {
         ctx.fillStyle = '#9aa8ad'; ctx.fillRect(Math.min(x + w - 2, Math.max(x, Math.round(x + (dx + dw / 2) / RW * MW - 1))), Math.min(y + h - 2, Math.max(y, Math.round(y + (dy + dh / 2) / RH * MH - 1))), 2, 2); }
       if (r.kind && 'shop anvil exit boss'.includes(r.kind) && k !== cur) { ctx.fillStyle = {shop: '#ffd34d', anvil: '#ffc07a', exit: '#5aa9ff', boss: '#ff5233'}[r.kind]; ctx.fillRect(x + w / 2 - 1, y + h / 2 - 1, 2, 2); }
     } }
+  let bannerY = 68;
   { const y = 12 + UY * MH + 6;
     if (mode === 'run') {
+      bannerY = Math.max(68, y + 38);   // 오른쪽 위 태그 줄과 겹치지 않게
       txt('연료 셀 ' + run.cells, VW - 12, y, '#ffd34d', 'right');
       txt('포션 ' + run.potions + '/' + stat('pot') + ' · 리롤권 ' + run.rerolls, VW - 12, y + 12, '#9aa8ad', 'right', F7);
       // 태그 콤보: 모은 수(색 = 태그). 2개 이상이면 밝게
-      { let x = VW - 12; for (const t of [...TAG_KEYS].reverse()) { const n = run.cnt[t] || 0; if (!n) continue; ctx.font = F7; const s = TAGS[t].name + n, w = Math.ceil(ctx.measureText(s).width); x -= w; txt(s, x, y + 24, n >= 2 ? TAGS[t].c : '#56676f', 'left', F7); x -= 5; } }
+      { let x = VW - 12; for (const t of [...TAG_KEYS].reverse()) { const n = run.cnt[t] || 0; if (!n) continue; setFont(F7); const s = TAGS[t].name + n, w = Math.ceil(ctx.measureText(s).width); x -= w; txt(s, x, y + 24, n >= 2 ? TAGS[t].c : '#56676f', 'left', F7); x -= 5; } }
     } else txt('처치 ' + kills, VW - 12, y, '#9aa8ad', 'right'); }
   { const W = WEAPONS[wpn], u = curUpg(), t = (isTouch || mode === 'run' ? '' : '[' + (wpn + 1) + '] ') + W.name;
     txt(t, 12, 42, W.col[1]);
-    if (u) { ctx.font = F9; txt('→ ' + u.name, 12 + Math.ceil(ctx.measureText(t).width) + 5, 42, ST_COL[u.el]); }
+    if (u) { setFont(F9); txt('→ ' + u.name, 12 + Math.ceil(ctx.measureText(t).width) + 5, 42, ST_COL[u.el]); }
     txt(mode === 'run' ? (isTouch ? '가방 · 포션 · ▼: 쓰기·사기 · 빠르게: 정리한 방에서 빨리' : 'Tab: 가방 · F: 포션 · ↓: 쓰기·사기 · Shift: 정리한 방에서 빠르게') : isTouch ? '도끼 버튼: 바꾸기 · 강화 버튼: 강화 갈래' : '1~4 · Q: 도끼 바꾸기 · U: 강화 갈래 바꾸기', 12, 54, '#56676f', 'left', F7); }
-  if (banner) txt(banner.text, VW / 2, 68, banner.c, 'center');
+  if (banner) txt(banner.text, VW / 2, bannerY, banner.c, 'center');
   if (isTouch) { const b = document.querySelector('.pad .upg'), t = mode === 'run' ? '빠르게' : '강화'; if (b && b.textContent !== t) b.textContent = t;
     const w = document.querySelector('.pad .wpn'), tw = mode === 'run' ? '가방' : '도끼'; if (w && w.textContent !== tw) w.textContent = tw; }
   if (ui) drawUI();
@@ -2247,7 +2266,7 @@ function hud() {
 }
 // 글을 폭에 맞게 줄 나눔(한글은 글자 단위)
 function wrap(t, w, font) {
-  ctx.font = font; const out = []; let line = '';
+  setFont(font); const out = []; let line = '';
   for (const ch of t) { if (ctx.measureText(line + ch).width > w && line) { out.push(line.trimEnd()); line = ch === ' ' ? '' : ch; } else line += ch; }
   if (line) out.push(line); return out;
 }
@@ -2499,6 +2518,8 @@ function fit() {
   let sc = Math.min(aw / VW, ah / VH);
   if (sc >= 2 && !isTouch) sc = Math.floor(sc);
   cv.style.width = Math.floor(VW * sc) + 'px'; cv.style.height = Math.floor(VH * sc) + 'px';
+  RES = Math.floor(VW * sc) * (devicePixelRatio || 1) / VW;   // 캔버스 픽셀 = 화면에 보이는 실제 픽셀
+  const w = Math.round(VW * RES), h = Math.round(VH * RES); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
 }
 const ro = new ResizeObserver(fit); ro.observe(screen); addEventListener('resize', fit);
 
