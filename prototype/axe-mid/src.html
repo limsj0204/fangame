@@ -1750,6 +1750,16 @@ function updateEnemies() {
       hurt(e.x + e.w / 2, active ? e.dmg : Math.round(e.dmg * .7));
     }
   }
+  // 같은 바닥에 선 적끼리 겹치지 않게 살짝 밀어냄(여러 마리가 한 마리로 보이지 않게)
+  const sep = enemies.filter(e => e.room === cur && e.hp > 0 && !e.stun && !e.under && !e.freeze && ('ckrug'.includes(e.k) || e.k === 'm' && e.st !== 'hang' && e.st !== 'fall'));
+  for (let it = 0; it < 3; it++) for (let i = 0; i < sep.length; i++) for (let j = i + 1; j < sep.length; j++) {   // 여러 번 돌려야 양쪽에서 몰려와 끼인 것도 풀림
+    const a = sep[i], b = sep[j];
+    if (Math.abs(a.y + a.h - (b.y + b.h)) > 3) continue;
+    const ca = a.x + a.w / 2, cb = b.x + b.w / 2, ov = (a.w + b.w) / 2 - Math.abs(ca - cb) - 1;
+    if (ov <= 0) continue;
+    const sg = ca === cb ? (i % 2 ? 1 : -1) : Math.sign(ca - cb), n = Math.min(ov / 2, 1.5);
+    for (const [e, d] of [[a, sg * n], [b, -sg * n]]) { e.x += d; if (overlapSolid(e) || e.x < ro.x + T || e.x + e.w > ro.x + roomSize(cur).w - T) e.x -= d; }
+  }
   for (const b of booms) if (--b.t <= 0) {   // 부풀이 터짐: 플레이어·다른 적 모두
     burst(b.x, b.y, 30, ['#d8f07a', '#8fb83a', '#ffd34d', '#ffffff'], 3, .05); shake = Math.max(shake, 6); noise(.35, .35, 120); snd(70, .3, 'square', .12, 40);
     if (!P.dead && Math.hypot(P.x + P.w / 2 - b.x, P.y + P.h / 2 - b.y) < BOOM_R + 4) hurt(b.x, b.dmg);
