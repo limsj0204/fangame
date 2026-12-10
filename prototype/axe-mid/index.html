@@ -668,6 +668,7 @@ const CHAPTERS = [
   {name: '기관 구역', rooms: ['기관실', '연료 탱크', '냉각실', '배관 통로', '발전실'], boss: '폭주 경비 로봇'},
   {name: '함교 구역', rooms: ['함교 복도', '통신실', '함장실 앞', '관측실', '전략실'], boss: '정체불명의 침입자'},
 ];
+const BIG_WT = .35, BIG_MAX = 2;   // 큰 방(가로·세로 2칸) 뽑힐 무게 배수, 한 맵 최대 개수
 const SHOP_PRICE = [{relic: 95, relic2: 25, potion: 35, reroll: 20}, {relic: 160, relic2: 35, potion: 55, reroll: 30}, {relic: 230, relic2: 45, potion: 75, reroll: 40}];
 const DIFF = [{hp: 1, dmg: 12, cells: 1}, {hp: 1.8, dmg: 16, cells: 1.4}, {hp: 2.8, dmg: 20, cells: 1.8}];
 const TAGC = {p: '#ffffff', e: '#5ef0c8', z: '#ff6fc0', crit: '#ffd34d', armor: '#9fb8ff', hp: '#ff7a7a', util: '#b8c4c9'};
@@ -743,8 +744,12 @@ function tryGenMap(ch, mi) {
   const start = place('start', 0, 0);
   if (mi === 3) { if (!attach(start, 'boss', ['L', 'R'])) return null; }
   else {
-    const combat = Object.keys(TPL).filter(k => TPL[k].kind === 'combat' && (!TPL[k].ch || TPL[k].ch.includes(ch)) && (!TPL[k].theme || THEME_WT[ch > 0 ? 2 : Math.min(mi, 2)][TPL[k].theme])), wsum = combat.reduce((x, k) => x + TPL[k].wt, 0);
-    const pickT = () => { let q = mrnd() * wsum; for (const k of combat) if ((q -= TPL[k].wt) <= 0) return k; return combat[0]; };
+    const combat = Object.keys(TPL).filter(k => TPL[k].kind === 'combat' && (!TPL[k].ch || TPL[k].ch.includes(ch)) && (!TPL[k].theme || THEME_WT[ch > 0 ? 2 : Math.min(mi, 2)][TPL[k].theme]));
+    // 큰 방(2칸)은 드물게: 무게 BIG_WT 배, 한 맵에 BIG_MAX 개까지
+    const isBig = k => TPL[k].w > 1 || TPL[k].h > 1, wOf = k => TPL[k].wt * (isBig(k) ? BIG_WT : 1);
+    let nBig = 0;
+    const pickT = () => { const pool = nBig >= BIG_MAX ? combat.filter(k => !isBig(k)) : combat, sum = pool.reduce((x, k) => x + wOf(k), 0);
+      let q = mrnd() * sum; for (const k of pool) if ((q -= wOf(k)) <= 0) return k; return pool[0]; };
     const K = 5 + (ch > 0 ? 1 : 0);
     let n = 0, tries = 0;
     while (n < K && tries++ < 400) {
@@ -752,7 +757,7 @@ function tryGenMap(ch, mi) {
       const cand = rooms.filter(r => r.name !== 'start' || rooms.length === 1 || mrnd() < .35);
       const a = cand[Math.floor(mrnd() * cand.length)];
       if (Object.keys(a.links).length >= 3 && mrnd() < .7) continue;
-      if (attach(a, pickT())) n++;
+      const tk = pickT(); if (attach(a, tk)) { n++; if (isBig(tk)) nBig++; }
     }
     if (n < K) return null;
     // 특수 방: 승강구는 가장 깊은 곳, 모루·상점은 그다음 깊은 다른 방에
