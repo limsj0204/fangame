@@ -91,7 +91,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
   <div class="info">
     <div><h2>조작</h2><ul>
       <li><kbd>A</kbd> <kbd>D</kbd> 또는 <kbd>←</kbd> <kbd>→</kbd> 이동</li>
-      <li><kbd>Space</kbd> 또는 <kbd>K</kbd> 점프 · <kbd>S</kbd>+점프 발판 내려가기</li>
+      <li><kbd>Space</kbd>, <kbd>W</kbd>, <kbd>↑</kbd> 또는 <kbd>K</kbd> 점프 (길게 누르면 높이) · <kbd>S</kbd>+점프 발판 내려가기</li>
       <li>좌클릭 또는 <kbd>J</kbd> 한 번: 휙휙 2연타 자동 (바라보는 방향, 휘두르면서 이동 가능)</li>
       <li>2타 중에 다시 누르면 이어서 한 번 더</li>
       <li>우클릭 또는 <kbd>L</kbd>: 도끼마다 다른 기술 (모두 쿨타임 있음)
@@ -614,7 +614,7 @@ function updateAxe() {
 function updatePlayer() {
   const L = keys.KeyA || keys.ArrowLeft, Rt = keys.KeyD || keys.ArrowRight;
   const down = keys.KeyS || keys.ArrowDown;
-  const jumpHeld = keys.Space || keys.KeyK;
+  const jumpHeld = keys.Space || keys.KeyK || keys.UpJump;   // UpJump: 키보드 W·↑ (터치 ▲ 버튼은 조준용이라 제외)
   const ix = (Rt ? 1 : 0) - (L ? 1 : 0);
   if (P.inv) P.inv--;
   if (P.thrT) P.thrT--;
@@ -1157,7 +1157,8 @@ addEventListener('keydown', e => {
   if (GAME_KEYS.includes(e.code)) e.preventDefault();
   if (!started) { begin(); return; }
   if (!e.repeat) {
-    if (e.code === 'Space' || e.code === 'KeyK') press.jump = 1;
+    if (e.code === 'Space' || e.code === 'KeyK' || e.code === 'KeyW' || e.code === 'ArrowUp') press.jump = 1;
+    if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.UpJump = true;
     if (e.code === 'KeyJ') press.atk = 1;
     if (e.code === 'KeyL') press.thr = 1;
     if (e.code === 'KeyR') { reset(); kills = 0; }
@@ -1166,7 +1167,7 @@ addEventListener('keydown', e => {
   }
   keys[e.code] = true;
 });
-addEventListener('keyup', e => { keys[e.code] = false; });
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.UpJump = keys.KeyW || keys.ArrowUp; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 function toView(e) { const r = cv.getBoundingClientRect(); mouse.sx = (e.clientX - r.left) / r.width * VW; mouse.sy = (e.clientY - r.top) / r.height * VH; mouse.seen = true; }
 cv.addEventListener('pointermove', toView);
