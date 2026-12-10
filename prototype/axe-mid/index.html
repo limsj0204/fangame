@@ -621,7 +621,7 @@ function calcDmg(coef, forceCrit) {
   if (god) n *= 5;
   return {n: Math.max(1, Math.round(n)), col: ELC[best], crit};
 }
-const RUN = 1.7, RUN_ACC = .45, RUN_ATK = .45;   // 달리기 최고 속도(4프레임 만에 도달), 땅에서 휘두르는 중 최고 속도
+const RUN = 1.7, RUN_ACC = .45, RUN_ATK = .45, SPRINT = 3.2;   // SPRINT: 적이 없는 방에서 Shift(터치: 빠르게 단추) 누르면   // 달리기 최고 속도(4프레임 만에 도달), 땅에서 휘두르는 중 최고 속도
 let speed = 1;
 const mouse = {sx: VW / 2, sy: VH / 2, seen: false};
 const mouseWorld = () => ({x: cam.x + mouse.sx / Z, y: cam.y + mouse.sy / Z});
@@ -1295,7 +1295,9 @@ function updatePlayer() {
   const swinging = P.atk && P.atk.t >= curHit().a0 && P.atk.t <= curHit().a1;
   if (!P.slam) {
     if (ix && !swinging) P.face = ix;
-    const max = P.atk && P.ground ? (curHit().heavy && P.atk.t < curHit().a1 ? .35 : RUN_ATK) : RUN;
+    const sprint = !P.atk && (keys.ShiftLeft || keys.ShiftRight || isTouch && mode === 'run' && keys.KeyU) && roomCalm();
+    const max = P.atk && P.ground ? (curHit().heavy && P.atk.t < curHit().a1 ? .35 : RUN_ATK) : sprint ? SPRINT : RUN;
+    if (sprint && P.ground && ix && frame % 3 === 0) parts.push({x: P.x + P.w / 2 - ix * 4, y: P.y + P.h - 1, vx: -ix * .4, vy: -.3, life: 12, c: '#6b7c84', g: .03});
     // 공중도 땅과 같은 조작(같은 가속, 키를 떼면 바로 멈춤).
     // 끌려가기·맞고 튕김처럼 바깥에서 받은 속도(최고 속도 초과)만 공중에서 천천히 줄어듦
     const fling = !P.ground && Math.abs(P.vx) > max && Math.sign(P.vx) !== -ix;
@@ -1429,6 +1431,8 @@ function castWave(h) {
   pbul.push({x: hd.x + ux * 5, y: oy + uy * 5, vx: ux * h.speed, vy: uy * h.speed, life: h.life, max: h.life, coef: upCoef(h.dmg), arc: curUpg() && curUpg().arc, hit: new Set(), flip: h.arc[0] > h.arc[1]});
   snd(980, .1, 'sine', .06, 1700);
 }
+// 빠른 이동 가능: 잠긴 전투 중이 아니고 이 방에 살아 있는 적이 없음(정리한 방·시작방·상점 등)
+const roomCalm = () => !arenaOn && !enemies.some(e => e.room === cur && e.hp > 0);
 // 화물 상자: 공격이 닿으면 부서짐. 가끔 연료 셀
 function breakCrate(tx, ty) {
   grid[ty][tx] = '.';
@@ -1963,8 +1967,9 @@ function hud() {
   { const W = WEAPONS[wpn], u = curUpg(), t = (isTouch || mode === 'run' ? '' : '[' + (wpn + 1) + '] ') + W.name;
     txt(t, 12, 42, W.col[1]);
     if (u) { ctx.font = F9; txt('→ ' + u.name, 12 + Math.ceil(ctx.measureText(t).width) + 5, 42, ST_COL[u.el]); }
-    txt(mode === 'run' ? (isTouch ? '포션 버튼: 회복 · ▼: 쓰기·사기' : 'F: 포션 · ↓: 쓰기·사기') : isTouch ? '도끼 버튼: 바꾸기 · 강화 버튼: 강화 갈래' : '1~4 · Q: 도끼 바꾸기 · U: 강화 갈래 바꾸기', 12, 54, '#56676f', 'left', F7); }
+    txt(mode === 'run' ? (isTouch ? '포션 버튼: 회복 · ▼: 쓰기·사기 · 빠르게: 정리한 방에서 빨리' : 'F: 포션 · ↓: 쓰기·사기 · Shift: 정리한 방에서 빠르게') : isTouch ? '도끼 버튼: 바꾸기 · 강화 버튼: 강화 갈래' : '1~4 · Q: 도끼 바꾸기 · U: 강화 갈래 바꾸기', 12, 54, '#56676f', 'left', F7); }
   if (banner) txt(banner.text, VW / 2, 68, banner.c, 'center');
+  if (isTouch) { const b = document.querySelector('.pad .upg'), t = mode === 'run' ? '빠르게' : '강화'; if (b && b.textContent !== t) b.textContent = t; }
   if (ui) drawUI();
   else if (!started) {
     ctx.fillStyle = 'rgba(5,8,10,.8)'; ctx.fillRect(0, 74, VW, 70);
