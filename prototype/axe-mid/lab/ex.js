@@ -16,10 +16,10 @@ const EXP = {
   launchJuggle: async L => { await L.spawn('c', 64, FLOOR - 7); await L.place(52, 200); await L.step(2);
     await L.tap('KeyJ'); await L.step(13); await L.down('Space'); await L.step(4); await L.tap('KeyJ'); await L.step(12); await L.up('Space'); await L.tap('KeyJ'); await L.step(40); },
   // 4) 점프 → 머리 위에서 내려찍기 → 착지 1-2
-  slamThenCombo: async L => { await L.spawn('c', 66, FLOOR - 7); await L.place(52, 200); await L.step(2);
-    await L.down('Space'); await L.step(14); await L.up('Space'); await L.down('KeyS'); await L.tap('KeyJ'); await L.up('KeyS');
+  slamThenCombo: async L => { await L.tap('Digit3'); await L.spawn('c', 66, FLOOR - 7); await L.place(52, 200); await L.step(2);   // 대도끼 전용(우클릭 내려찍기)
+    await L.down('Space'); await L.step(14); await L.up('Space'); await L.rclick();
     for (let i = 0; i < 40; i++) { const s = await L.st(); if (s.P.ground) break; await L.step(1); }
-    await L.tap('KeyJ'); await L.step(10); await L.tap('KeyJ'); await L.step(30); },
+    await L.tap('KeyJ'); await L.step(40); },
   // 5) 끌려가기 → 튕긴 뒤 공중 점프(코요테) → 내려찍기
   pullJumpSlam: async L => { await L.spawn('c', 120, FLOOR - 7); await L.place(40, 200); await L.step(2);
     await L.aim(125, FLOOR - 4); await L.rclick(); await L.until(s => s.axe !== 'fly'); await L.rclick();

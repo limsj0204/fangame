@@ -83,7 +83,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
     </div>
   </div>
   </div>
-  <p class="note touchnote" style="display:none">터치: 화면을 탭하면 그 방향으로 도끼를 던져요. 박힌 상태에서 다시 탭(또는 던지기)하면 끌려가요. 공중에서 ▼ 누른 채 공격 = 내려찍기. ▲/▼ 누른 채 던지기 = 위/아래 대각선. 가로로 돌리면 화면이 커져요.</p>
+  <p class="note touchnote" style="display:none">터치: 화면을 탭하면 그 방향으로 도끼를 던져요. 박힌 상태에서 다시 탭(또는 던지기)하면 끌려가요. 던지기 버튼(화면 탭)은 도끼마다 다른 기술이에요. ▲/▼ 누른 채 던지기 = 위/아래 대각선. 가로로 돌리면 화면이 커져요.</p>
   <div class="tune">
     <label for="spd">게임 속도 <input id="spd" type="range" min="0.5" max="1.3" step="0.05" value="1"><output id="ospd">×1.00</output></label>
     <span>속도가 맞지 않으면 슬라이더로 바꿔보고, 편한 값을 알려주세요.</span>
@@ -94,8 +94,11 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
       <li><kbd>Space</kbd> 또는 <kbd>K</kbd> 점프 · <kbd>S</kbd>+점프 발판 내려가기</li>
       <li>좌클릭 또는 <kbd>J</kbd> 한 번: 휙휙 2연타 자동 (바라보는 방향, 휘두르면서 이동 가능)</li>
       <li>2타 중에 다시 누르면 이어서 한 번 더</li>
-      <li>공중에서 <kbd>S</kbd>+좌클릭 내려찍기 (쿨타임 1초, 휘두르는 도중에도 가능, 내려가는 동안 몸통 충돌 무시)</li>
-      <li>우클릭 또는 <kbd>L</kbd>: 마우스 방향으로 도끼 던지기</li>
+      <li>우클릭 또는 <kbd>L</kbd>: 도끼마다 다른 기술 (모두 쿨타임 있음)
+        <br>선원 도끼: 마우스 방향으로 던지기 → 박히면 끌려가기 (손에 돌아오면 0.75초)
+        <br>손도끼: 질주 베기 — 마우스 쪽으로 돌진하며 벰, 돌진 중 무적 (1초)
+        <br>대도끼: 내려찍기 — 공중이면 바로, 땅이면 살짝 뛰어올라 내려찍음, 착지 충격파로 띄움 (1초)
+        <br>마법도끼: 점멸 — 마우스 쪽으로 순간이동, 떠난 자리와 나타난 자리에 폭발 (1초)</li>
       <li><kbd>1</kbd>~<kbd>4</kbd> 또는 <kbd>Q</kbd>: 기본 도끼 바꾸기 (선원 도끼 · 손도끼 · 대도끼 · 마법도끼)</li>
       <li><kbd>R</kbd> 처음부터</li>
       <li>휴대폰·태블릿: 화면 아래 버튼 + 화면 탭으로 던지기</li>
@@ -113,7 +116,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
       <li>휙휙 2연타 타격감이 시원한가</li>
       <li>달리기, 점프가 답답하지 않고 정확한가</li>
       <li>던지고 끌려가는 이동이 재밌는가</li>
-      <li>적에게 날아가 베기, 내려찍기 손맛</li>
+      <li>적에게 날아가 베기, 도끼별 우클릭 기술 손맛</li>
     </ul></div>
   </div>
   <p class="note">방 한 칸 = 화면 하나(30×17칸), 큰 방은 가로 2칸이나 세로 2칸이에요. 훈련실(1칸) → 오른쪽 화물칸(가로 2칸, 가운데 높은 기둥) → 환기 통로(세로 2칸, 발판을 밟거나 도끼로 올라감) → 위 오른쪽 격납고(1칸). 격납고에 들어가면 문이 잠기고 적을 모두 잡아야 열려요. 오른쪽 위 작은 지도: 노랑은 현재 방, 초록은 정리한 방, 회색은 가본 방. 큰 방은 작은 지도에서도 2칸이에요. 정리한 방은 다시 들어가도 적이 나오지 않아요. 훈련실 로봇은 죽지 않는 콤보 연습용이에요. 그래픽, 적, 수치는 모두 테스트용 임시예요.</p>
@@ -429,7 +432,14 @@ let started = false, frame = 0, shake = 0, hitstop = 0, kills = 0;
 let P, axe, enemies, ebul, pbul, parts, nums, wpn = 0;
 let cur = 'A', trans = null, visited = new Set(), cleared = new Set(), arenaOn = false, banner = null;
 const Z = 2, cam = {x: 0, y: 0};
-const SAFE = 30, SLAM_CD = 60, THR_CD = 45, AXV = 3.9;
+const SAFE = 30, THR_CD = 45, AXV = 3.9;
+// 도끼별 우클릭: 선원 도끼만 던지기·끌려가기(THR_CD), 나머지는 스킬 하나 + 쿨타임(cd, 프레임)
+const SKILL = [
+  {name: '던지기·끌려가기'},
+  {name: '질주 베기', cd: 60, t: 10, v: 4.6, dmg: 2},          // 마우스 쪽으로 10프레임 돌진(약 46), 지나가는 적을 한 번씩 벰, 돌진 중 무적
+  {name: '내려찍기', cd: 60, body: 3, dmg: 4, w: 84},           // 공중: 바로 내려찍기 / 땅: 살짝 뛰어올라 내려찍기. 착지 충격파 폭 84, 띄움
+  {name: '점멸', cd: 60, dist: 56, r: 14, dmg: 2},              // 마우스 쪽으로 최대 56 순간이동, 떠난 자리·나타난 자리에 폭발(반지름 14)
+];
 const RUN = 1.7, RUN_ACC = .45, RUN_ATK = .45;   // 달리기 최고 속도(4프레임 만에 도달), 땅에서 휘두르는 중 최고 속도
 let speed = 1;
 const mouse = {sx: VW / 2, sy: VH / 2, seen: false};
@@ -437,7 +447,7 @@ const mouseWorld = () => ({x: cam.x + mouse.sx / Z, y: cam.y + mouse.sy / Z});
 
 function reset() {
   P = {x: 3 * T, y: roomOrigin('A').y + (RH - 1) * T - 16, w: 10, h: 16, thrT: 0, thrCd: 0, thrBuf: 0, runD: 0, landT: 0, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, jbuf: 0,
-       hp: 5, inv: 0, safe: 0, slamCd: 0, dead: 0, atk: null, again: false, slam: false, slamRec: 0, pull: null, airAtk: 0};
+       hp: 5, inv: 0, safe: 0, skCd: 0, dash: null, slamHop: false, dead: 0, atk: null, again: false, slam: false, slamRec: 0, pull: null, airAtk: 0};
   axe = {st: 'hand', x: 0, y: 0, vx: 0, vy: 0, spin: 0, dist: 0, ang: 0, tgt: null, ox: 0, oy: 0, hitSet: new Set()};
   enemies = []; ebul = []; pbul = []; parts = []; nums = [];
   enemies.push({k: 'dummy', room: 'A', x: 7 * T, y: roomOrigin('A').y + (RH - 1) * T - 14, w: 8, h: 14, vx: 0, vy: 0, hp: 1e9, hit: 0, wob: 0, total: 0, tt: 0});
@@ -521,9 +531,9 @@ function damage(e, dmg, kx, ky, big) {
   if (e.hp <= 0) { kills++; burst(e.x + e.w / 2, e.y + e.h / 2, 22, e.k === 'c' ? ['#3f8f7a', '#1f4a40', '#ffd34d'] : ['#ff5233', '#8c3b30', '#ffd34d'], 2.2, .08); noise(.25, .25, 150); }
 }
 function hurt(sx) {
-  if (P.inv || P.safe || P.pull || P.dead) return;
+  if (P.inv || P.safe || P.pull || P.dash || P.dead) return;
   P.hp--; P.inv = 60; shake = 5; hitstop = 4;
-  P.vx = Math.sign(P.x - sx || 1) * 2.2; P.vy = -2.4; P.atk = null; P.pull = null; P.slam = false;
+  P.vx = Math.sign(P.x - sx || 1) * 2.2; P.vy = -2.4; P.atk = null; P.pull = null; P.slam = false; P.slamHop = false;
   snd(220, .22, 'square', .12, 70);
   if (P.hp <= 0) { P.dead = 80; burst(P.x + P.w / 2, P.y + P.h / 2, 30, ['#e8eef0', '#c0393f', '#5aa9ff'], 2, .05); noise(.4, .3, 100); }
 }
@@ -612,7 +622,7 @@ function updatePlayer() {
   if (P.landT) P.landT--;
   if (P.ground) P.runD += Math.abs(P.vx);
   if (P.safe) P.safe--;
-  if (P.slamCd) P.slamCd--;
+  if (P.skCd && !--P.skCd) snd(1500, .04, 'square', .03, 1900);
   if (press.jump) P.jbuf = 7; else if (P.jbuf) P.jbuf--;
 
   // 끌려가기
@@ -645,19 +655,41 @@ function updatePlayer() {
     return;
   }
 
+  // 질주 베기(손도끼)
+  if (P.dash) {
+    const d = P.dash, S = SKILL[1]; d.t++;
+    P.vx = d.ux * S.v; P.vy = d.uy * S.v;
+    const r = move(P, true);
+    const box = {x: P.x - 3, y: P.y - 2, w: P.w + 6, h: P.h + 4};
+    for (const e of enemies) if (e.hp > 0 && e.room === cur && !d.hits.has(e) && overlaps(box, e)) { d.hits.add(e); damage(e, S.dmg, -d.ux * .8, -1.8); }   // 뚫고 지나간 뒤 등 뒤로 밀려나게
+    if (frame % 2 === 0) parts.push({x: P.x + P.w / 2, y: P.y + P.h / 2, vx: 0, vy: 0, life: 10, c: '#ffe08a', g: 0});
+    if (d.t >= S.t || r.hx || (r.hy && d.uy < 0)) {
+      P.dash = null; P.vx *= .3; P.vy = d.uy < -.3 ? -1.5 : Math.min(P.vy * .3, 1); P.safe = Math.max(P.safe, 20); P.coyote = r.ground ? 6 : 0;
+    }
+    P.ground = r.ground && d.uy >= 0;
+    return;
+  }
+  // 대도끼: 땅에서 우클릭하면 살짝 뛰어오른 뒤 꼭대기 무렵 내려찍기
+  if (P.slamHop && P.vy > -.8) { P.slamHop = false; startSlam(); }
+
   // 공격 입력
   if (press.atk) {
     if (axe.st !== 'hand') recall();
-    else if (!P.ground && down && !P.slam && !P.slamCd) { P.atk = null; P.again = false; P.slam = true; P.slamId = (P.slamId || 0) + 1; P.vx = 0; P.vy = -1.2; sWhoosh(); }
-    else if (!P.atk && !P.slam) startAtk(1);
+    else if (!P.atk && !P.slam && !P.slamHop) startAtk(1);
     else if (P.atk && P.atk.t >= curHit().a0) P.again = true;
   }
-  if (press.thr && axe.st === 'hand' && P.thrCd) { P.thrBuf = 10; press.thr = 0; }   // 쿨타임 끝나기 직전 입력은 기억했다가 던짐
-  if (P.thrBuf) { P.thrBuf--; if (!P.thrCd && axe.st === 'hand' && !P.slam) { P.thrBuf = 0; press.thr = 1; } }
-  if (press.thr) {
+  // 우클릭: 쿨타임 중(끝나기 직전) 입력은 기억했다가 끝나자마자 씀
+  const rcCd = wpn === 0 ? (axe.st === 'hand' ? P.thrCd : 0) : P.skCd;
+  if (press.thr && rcCd) { P.thrBuf = 10; press.thr = 0; }
+  if (P.thrBuf) { P.thrBuf--; if (!rcCd && !P.slam && !P.slamHop) { P.thrBuf = 0; press.thr = 1; } }
+  if (press.thr && wpn === 0) {
     if (axe.st === 'hand' && !P.slam) throwAxe();
     else if (axe.st === 'fly') recall();
     else if (axe.st === 'stuck' || axe.st === 'stuckE') { startPull(); return; }
+  } else if (press.thr && !P.slam && !P.slamHop) {
+    if (wpn === 1) { startDash(); return; }
+    if (wpn === 2) { if (P.ground) { P.slamHop = true; P.vy = -3.2; P.ground = false; P.coyote = 0; P.atk = null; sWhoosh(); } else startSlam(); }
+    if (wpn === 3) blink();
   }
 
   // 공격 진행
@@ -717,7 +749,7 @@ function updatePlayer() {
     if (P.ground) P.coyote = 6; else if (P.coyote) P.coyote--;
     if (P.jbuf && P.coyote && !(down && P.ground && standingOnPlatform())) { if (P.atk && P.atk.t > curHit().a1) { P.atk = null; P.again = false; }   // 휘두른 뒤 빈틈은 점프로 끊을 수 있음(띄우고 따라가기)
       P.vy = -3.6; P.coyote = 0; P.jbuf = 0; snd(380, .08, 'square', .04, 640); burst(P.x + P.w / 2, P.y + P.h, 4, ['#6b7c84'], .8); }
-    if (!jumpHeld && P.vy < -.8) P.vy *= .8;
+    if (!jumpHeld && P.vy < -.8 && !P.slamHop) P.vy *= .8;
   }
   const dropping = down && P.jbuf && P.ground && standingOnPlatform();
   if (dropping) { P.jbuf = 0; P.y += 2; }
@@ -726,14 +758,52 @@ function updatePlayer() {
   if (r.hx) P.vx = 0;
   if (r.hy) P.vy = 0;
   P.ground = r.ground;
-  if (P.slam) for (const e of enemies) if (e.hp > 0 && e.slamHit !== P.slamId && overlaps({x: P.x - 2, y: P.y, w: P.w + 4, h: P.h + 2}, e)) { e.slamHit = P.slamId; damage(e, 2, P.face, 1); }
+  if (P.slam) for (const e of enemies) if (e.hp > 0 && e.slamHit !== P.slamId && overlaps({x: P.x - 2, y: P.y, w: P.w + 4, h: P.h + 2}, e)) { e.slamHit = P.slamId; damage(e, SKILL[2].body, P.face, 1); }
   if (P.slam && P.ground) {
-    P.slam = false; P.slamRec = 10; P.slamCd = SLAM_CD; P.safe = Math.max(P.safe, 12);
-    shake = 6; hitstop = 4; noise(.25, .3, 120); snd(90, .25, 'square', .1, 40);
-    burst(P.x + P.w / 2, P.y + P.h, 16, ['#9aa8ad', '#ffd34d', '#e8eef0'], 2.4, .12);
-    const sw = {x: P.x - 26, y: P.y - 6, w: 58, h: 18};
-    for (const e of enemies) if (e.hp > 0 && overlaps(sw, e)) damage(e, 2, Math.sign(e.x - P.x || 1) * 2.2, -3.2, true);
+    const S = SKILL[2];
+    P.slam = false; P.slamRec = 10; P.skCd = S.cd; P.safe = Math.max(P.safe, 12);
+    shake = 8; hitstop = 5; noise(.3, .32, 100); snd(80, .3, 'square', .11, 35);
+    burst(P.x + P.w / 2, P.y + P.h, 24, ['#9aa8ad', '#ffc07a', '#e8eef0'], 3, .12);
+    for (const dx of [-1, 1]) for (let i = 1; i <= 5; i++) parts.push({x: P.x + P.w / 2 + dx * i * 7, y: P.y + P.h - 1, vx: dx * .6, vy: -.8 - Math.random(), life: 14 + i * 2, c: i % 2 ? '#ffc07a' : '#9aa8ad', g: .08});
+    const sw = {x: P.x + P.w / 2 - S.w / 2, y: P.y - 8, w: S.w, h: 20};
+    for (const e of enemies) if (e.hp > 0 && overlaps(sw, e)) damage(e, S.dmg, Math.sign(e.x - P.x || 1) * 2.4, -3.8, true);
   } else if (P.ground && !wasGround && !P.slam) { burst(P.x + P.w / 2, P.y + P.h, 3, ['#6b7c84'], .6); if (vyIn > 1.2) P.landT = 8; }
+}
+// 우클릭 방향: 마우스(터치는 탭한 곳). 패드·마우스 없음이면 바라보는 방향, ▲▼로 대각선
+function aimDir(ox, oy) {
+  const mw = mouseWorld(), pad = !mouse.seen || touchThrow === 'pad';
+  let dx = mw.x - ox, dy = mw.y - oy;
+  if (pad || Math.hypot(dx, dy) < 2) { const up = keys.KeyW || keys.ArrowUp, dn = keys.KeyS || keys.ArrowDown; dx = P.face; dy = up ? -1 : dn ? 1 : 0; }
+  touchThrow = null;
+  const m = Math.hypot(dx, dy); return {ux: dx / m, uy: dy / m, d: m};
+}
+function startSlam() {
+  P.atk = null; P.again = false; P.slam = true; P.slamId = (P.slamId || 0) + 1; P.vx = 0; P.vy = -1.2; sWhoosh();
+}
+function startDash() {
+  const a = aimDir(P.x + P.w / 2, P.y + P.h / 2);
+  if (Math.abs(a.ux) > .2) P.face = Math.sign(a.ux);
+  P.dash = {t: 0, ux: a.ux, uy: a.uy, hits: new Set()}; P.atk = null; P.again = false; P.skCd = SKILL[1].cd + SKILL[1].t;
+  sWhoosh(true); snd(700, .08, 'sawtooth', .04, 1300);
+}
+function blinkBoom(x, y) {
+  const S = SKILL[3];
+  burst(x, y, 14, ['#f3e8ff', '#c9a2ff', '#8a5ad8'], 2);
+  for (const e of enemies) if (e.hp > 0 && e.room === cur && Math.hypot(e.x + e.w / 2 - x, e.y + e.h / 2 - y) < S.r + 4) damage(e, S.dmg, Math.sign(e.x + e.w / 2 - x || 1) * 1.6, -1.8);
+}
+function blink() {
+  const S = SKILL[3], cx = P.x + P.w / 2, cy = P.y + P.h / 2, a = aimDir(cx, cy);
+  const want = Math.min(S.dist, a.d < 2 ? S.dist : a.d);
+  let ok = 0;   // 벽 앞까지만
+  for (let k = 1; k <= want; k++) { if (overlapSolid({x: P.x + a.ux * k, y: P.y + a.uy * k, w: P.w, h: P.h})) break; ok = k; }
+  if (ok < 4) return;   // 바로 앞이 벽이면 안 씀(쿨타임도 안 씀)
+  if (Math.abs(a.ux) > .2) P.face = Math.sign(a.ux);
+  blinkBoom(cx, cy);
+  for (let k = 0; k < ok; k += 4) parts.push({x: cx + a.ux * k, y: cy + a.uy * k, vx: 0, vy: 0, life: 10 + k / 6, c: '#c9a2ff', g: 0});
+  P.x += a.ux * ok; P.y += a.uy * ok; P.vx *= .3; P.vy = Math.min(P.vy, 0) * .3;
+  P.atk = null; P.again = false; P.safe = Math.max(P.safe, 20); P.skCd = S.cd;
+  blinkBoom(P.x + P.w / 2, P.y + P.h / 2);
+  snd(1300, .12, 'sine', .07, 500);
 }
 function pullHit(e, dx) {
   damage(e, 4, Math.sign(dx || P.face) * 3, -2.5, true);
@@ -749,17 +819,17 @@ function standingOnPlatform() {
 // arc 잔상 각도(0 앞, 90 아래), lunge 땅에서 내딛기, r3 회수 그림 3→4 바뀌는 프레임, anim 쓸 그림
 const KB_LIGHT = {ground: [.5, -.6], air: [.2, -1.5]};
 const WEAPONS = [
-  {name: '선원 도끼', desc: '균형형 · 한 번에 휙휙 2연타', col: ['#f7fbfb', '#c8f5f1', '#8fe0dc'], hits: [
+  {name: '선원 도끼', desc: '균형형 · 휙휙 2연타 · 우클릭 던지기·끌려가기', col: ['#f7fbfb', '#c8f5f1', '#8fe0dc'], hits: [
     {anim: 'attack1', a0: 4, a1: 9, end: 10, auto: true, dmg: 2, kb: {ground: [1.2, -1], air: [.5, -1.6]}, reach: 18, up: 22, arc: [-45, 65], lunge: .7},
     {anim: 'attack2', a0: 4, a1: 9, r3: 15, end: 21, dmg: 2, big: true, kb: {ground: [1.4, -3.2], air: [.9, -2.2]}, reach: 18, up: 22, arc: [80, -70], lunge: 1}]},
-  {name: '손도끼', desc: '빠른 4연타 · 짧은 사거리 · 누를 때마다 2타씩', col: ['#fff8e6', '#ffe08a', '#d9a24a'], hits: [
+  {name: '손도끼', desc: '빠른 4연타 · 짧은 사거리 · 우클릭 질주 베기', col: ['#fff8e6', '#ffe08a', '#d9a24a'], hits: [
     {anim: 'attack1', a0: 2, a1: 5, end: 6, auto: true, dmg: 1, kb: KB_LIGHT, reach: 14, up: 19, arc: [-40, 60], lunge: .5},
     {anim: 'attack2', a0: 2, a1: 5, r3: 8, end: 11, dmg: 1, kb: KB_LIGHT, reach: 14, up: 19, arc: [70, -60], lunge: .5},
     {anim: 'attack1', a0: 2, a1: 5, end: 6, auto: true, dmg: 2, kb: KB_LIGHT, reach: 14, up: 19, arc: [-40, 60], lunge: .6},
     {anim: 'attack2', a0: 3, a1: 7, r3: 12, end: 17, dmg: 2, big: true, kb: {ground: [1.6, -2.8], air: [1, -2]}, reach: 16, up: 22, arc: [85, -75], lunge: 1.1}]},
-  {name: '대도끼', desc: '모아서 묵직한 1타 · 넓은 범위 · 크게 날림', col: ['#fff1e0', '#ffc07a', '#e07a3a'], hits: [
+  {name: '대도끼', desc: '모아서 묵직한 1타 · 넓은 범위 · 우클릭 내려찍기', col: ['#fff1e0', '#ffc07a', '#e07a3a'], hits: [
     {anim: 'attack1', a0: 14, a1: 19, r3: 26, end: 34, dmg: 6, big: true, heavy: true, kb: {ground: [3, -2.4], air: [2.2, -2]}, reach: 26, up: 30, arc: [-85, 75], lunge: 1.4}]},
-  {name: '마법도끼', desc: '휘두르면 마우스 쪽으로 검기 · 적을 뚫고 지나감', col: ['#f3e8ff', '#c9a2ff', '#8a5ad8'], hits: [
+  {name: '마법도끼', desc: '휘두르면 검기 · 적을 뚫고 지나감 · 우클릭 점멸', col: ['#f3e8ff', '#c9a2ff', '#8a5ad8'], hits: [
     {anim: 'attack1', a0: 4, a1: 8, end: 18, dmg: 2, wave: true, reach: 13, up: 18, arc: [-45, 65], speed: 3.4, life: 34},
     {anim: 'attack2', a0: 4, a1: 8, r3: 13, end: 18, dmg: 2, wave: true, reach: 13, up: 18, arc: [80, -70], speed: 3.4, life: 34}]},
 ];
@@ -771,7 +841,8 @@ function startAtk(stage) {
 }
 function setWeapon(i) {
   if (i === wpn) return;
-  wpn = i; P.atk = null; P.again = false;
+  wpn = i; P.atk = null; P.again = false; P.dash = null; P.slamHop = false; P.thrBuf = 0;
+  if (axe.st !== 'hand') { axe.st = 'hand'; P.pull = null; }
   banner = {text: WEAPONS[i].name + ' · ' + WEAPONS[i].desc, c: WEAPONS[i].col[1], t: 120};
   snd(660, .06, 'square', .05, 990);
 }
@@ -853,7 +924,7 @@ function updateEnemies() {
     if (e.x < ro.x + T) { e.x = ro.x + T; e.vx = Math.abs(e.vx); }
     if (e.x + e.w > ro.x + roomSize(cur).w - T) { e.x = ro.x + roomSize(cur).w - T - e.w; e.vx = -Math.abs(e.vx); }
     if (e.y < ro.y + T) { e.y = ro.y + T; e.vy = Math.abs(e.vy); }
-    if (!e.stun && !P.dead && overlaps(P, e) && !P.pull && !P.slam) hurt(e.x + e.w / 2);
+    if (!e.stun && !P.dead && overlaps(P, e) && !P.pull && !P.slam && !P.dash) hurt(e.x + e.w / 2);
   }
   enemies = enemies.filter(e => e.hp > 0);
   for (const b of ebul) {
@@ -934,6 +1005,7 @@ function playerAnim() {
   const e = axe.st !== 'hand' ? '_e' : '';
   if (P.inv >= 44) return ['hurt', 0];
   if (P.pull) return ['pull', 0];
+  if (P.dash) return ['pull', 0];
   if (P.slam) return ['slam', P.vy < 0 ? 0 : 1];
   if (P.slamRec) return ['slam', 2];
   if (P.atk) {
@@ -1013,7 +1085,7 @@ function draw() {
   if (!P.dead && !(P.inv && P.inv < 44 && frame % 4 < 2)) {
     const [an, fr] = playerAnim(), cx = wallNudge(P.x + P.w / 2), by = P.y + P.h, charge = P.atk && curHit().heavy && P.atk.t >= curHit().a0 - 6 && P.atk.t < curHit().a0,
       glow = P.pull || (P.safe && frame % 6 < 3) || (charge && frame % 4 < 2);
-    if (P.pull) { ctx.globalAlpha = .3; drawChar(an, fr, cx - P.vx * 2, by - P.vy * 2, P.face, true); ctx.globalAlpha = 1; }
+    if (P.pull || P.dash) { ctx.globalAlpha = .3; drawChar(an, fr, cx - P.vx * 2, by - P.vy * 2, P.face, true); ctx.globalAlpha = 1; }
     drawSwingArc(cx, by);
     drawChar(an, fr, cx, by, P.face, glow);
   }
@@ -1039,7 +1111,13 @@ function hud() {
   }
   for (let i = 0; i < 5; i++) { ctx.fillStyle = i < P.hp ? '#c0393f' : '#3a1a17'; ctx.fillRect(12 + i * 8, 19, 6, 6); }
   const st = {hand: '도끼: 손', fly: '도끼: 날아가는 중', stuck: '도끼: 박힘 · 우클릭으로 끌려가기', stuckE: '도끼: 적에게 박힘 · 우클릭으로 날아가기', ret: '도끼: 돌아오는 중'}[axe.st];
-  if (axe.st === 'hand' && P.thrCd) {
+  if (wpn) {   // 선원 도끼가 아니면 우클릭 스킬과 쿨타임
+    const S = SKILL[wpn], c = WEAPONS[wpn].col[1], t = '우클릭: ' + S.name;
+    txt(t, 12, 28, P.skCd ? '#56676f' : c);
+    if (P.skCd) { const x = 12 + Math.ceil(ctx.measureText(t).width) + 5;
+      ctx.fillStyle = '#05080a'; ctx.fillRect(x, 30, 32, 5);
+      ctx.fillStyle = '#56676f'; ctx.fillRect(x + 1, 31, Math.round(30 * Math.max(0, 1 - P.skCd / S.cd)), 3); }
+  } else if (axe.st === 'hand' && P.thrCd) {
     txt('도끼: 준비 중', 12, 28, '#56676f'); const x = 12 + Math.ceil(ctx.measureText('도끼: 준비 중').width) + 5;
     ctx.fillStyle = '#05080a'; ctx.fillRect(x, 30, 32, 5);
     ctx.fillStyle = '#56676f'; ctx.fillRect(x + 1, 31, Math.round(30 * (1 - P.thrCd / THR_CD)), 3);
@@ -1053,18 +1131,14 @@ function hud() {
       if (r.arena && arenaOn) { ctx.fillStyle = '#ff5233'; ctx.fillRect(x + 5, y + 2, 2, 3); }
     } }
   txt('처치 ' + kills, VW - 12, 34 + 9, '#9aa8ad', 'right');
-  { const W = WEAPONS[wpn]; txt((isTouch ? '' : '[' + (wpn + 1) + '] ') + W.name, 12, 54, W.col[1]);
-    txt(isTouch ? '도끼 버튼: 바꾸기' : '1~4 · Q: 도끼 바꾸기', 12, 66, '#56676f', 'left', F7); }
+  { const W = WEAPONS[wpn]; txt((isTouch ? '' : '[' + (wpn + 1) + '] ') + W.name, 12, 42, W.col[1]);
+    txt(isTouch ? '도끼 버튼: 바꾸기' : '1~4 · Q: 도끼 바꾸기', 12, 54, '#56676f', 'left', F7); }
   if (banner) txt(banner.text, VW / 2, 58, banner.c, 'center');
-  { const rdy = !P.slamCd, x = 12, y = 42;
-    txt('내려찍기', x, y, rdy ? '#ffd34d' : '#56676f', 'left', F7);
-    ctx.fillStyle = '#05080a'; ctx.fillRect(x + 36, y + 2, 32, 5);
-    ctx.fillStyle = rdy ? '#ffd34d' : '#56676f'; ctx.fillRect(x + 37, y + 3, Math.round(30 * (1 - P.slamCd / SLAM_CD)), 3); }
   if (!started) {
     ctx.fillStyle = 'rgba(5,8,10,.8)'; ctx.fillRect(0, 74, VW, 70);
     txt(isTouch ? '화면을 터치해서 시작' : '클릭하거나 아무 키나 눌러서 시작', VW / 2, 82, '#ffd34d', 'center');
     txt(isTouch ? '공격 버튼 한 번에 휙휙 2연타 · 화면 탭으로 그쪽에 던지기' : '좌클릭 한 번에 휙휙 2연타 · 우클릭 마우스 방향으로 던지기', VW / 2, 100, '#e8eef0', 'center');
-    txt(isTouch ? '박히면 다시 탭해서 날아가기 · 공중에서 ▼+공격 내려찍기' : '박히면 우클릭으로 날아가기 · A D 이동 · Space 점프 · 공중 S+클릭 내려찍기', VW / 2, 116, '#9aa8ad', 'center');
+    txt(isTouch ? '박히면 다시 탭해서 날아가기 · 던지기 버튼은 도끼마다 다른 기술' : '박히면 우클릭으로 날아가기 · 우클릭은 도끼마다 다른 기술 · Space 점프', VW / 2, 116, '#9aa8ad', 'center');
     txt(isTouch ? '도끼 버튼으로 기본 도끼 4종 바꾸기' : '숫자 1~4 또는 Q로 기본 도끼 4종 바꾸기', VW / 2, 128, '#ffd34d', 'center', F7);
   }
   if (P.dead) txt('함장 일지, 마지막 기록…', VW / 2, VH / 2 - 6, '#ff5233', 'center');
