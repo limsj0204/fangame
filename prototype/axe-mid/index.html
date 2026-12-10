@@ -533,7 +533,24 @@ function noise(d, vol, hp) {
   f.type = 'highpass'; f.frequency.value = hp || 200;
   n.buffer = b; g.gain.value = vol; n.connect(f).connect(g).connect(ac.destination); n.start();
 }
-const sWhoosh = (hi) => { noise(.09, .16, hi ? 2200 : 1400); };
+// 휘두르는 바람 소리: 소리가 커졌다가 잦아들고(지나가는 느낌), 대역 필터가 높은 데서 낮은 데로 내려감(묵직하게)
+function whoosh(d, vol, f1, f2, q) {
+  if (!ac) return;
+  const len = Math.floor(ac.sampleRate * d), b = ac.createBuffer(1, len, ac.sampleRate), a = b.getChannelData(0), t = ac.currentTime;
+  for (let i = 0; i < len; i++) { const x = i / len, env = x < .35 ? x / .35 : (1 - x) / .65; a[i] = (Math.random() * 2 - 1) * env * env; }
+  const n = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
+  f.type = 'bandpass'; f.Q.value = q || 1.1; f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + d);
+  n.buffer = b; g.gain.value = vol; n.connect(f).connect(g).connect(ac.destination); n.start();
+}
+const sWhoosh = (hi) => whoosh(hi ? .12 : .15, .3, hi ? 900 : 650, hi ? 380 : 240);
+// 도끼 휘두르기: 무게에 따라 길이·음높이. 큰 타격은 낮은 울림을 더함
+function swingSnd(h) {
+  const w = wpn === 1 ? 0 : wpn === 2 ? 2 : 1;   // 손도끼 가벼움 · 대도끼 무거움
+  if (w === 0) whoosh(h.big ? .13 : .1, .26, h.big ? 900 : 1100, h.big ? 360 : 480);
+  else if (w === 1) whoosh(h.big ? .18 : .15, .32, h.big ? 700 : 800, h.big ? 220 : 300);
+  else whoosh(.26, .42, 560, 150, .9);
+  if (h.big || w === 2) snd(w === 2 ? 90 : 120, w === 2 ? .2 : .12, 'sine', w === 2 ? .1 : .06, w === 2 ? 50 : 70);
+}
 const sHit = () => { snd(140, .09, 'square', .1, 60); noise(.06, .2, 400); };
 const sTunk = () => snd(700, .08, 'triangle', .1, 180);
 
@@ -1214,7 +1231,7 @@ function updatePlayer() {
     }
     if (a.t === h.a0) {
       if (h.wave) { castWave(h); sWhoosh(false); }
-      else { sWhoosh(h.big); if (P.ground) P.vx += P.face * h.lunge; if (h.heavy) noise(.18, .22, 700); }
+      else { swingSnd(h); if (P.ground) P.vx += P.face * h.lunge; }
     }
     if (!h.wave && a.t >= h.a0 && a.t <= h.a1) {
       const hb = swingBox(h);
