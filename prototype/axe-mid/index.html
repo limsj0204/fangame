@@ -2130,7 +2130,7 @@ function uiKey(code) {
   if (/^Digit[1-4]$/.test(code)) return uiChoose(+code[5] - 1);
   if (ui.k === 'title' && code === 'KeyG') { god = !god; snd(god ? 880 : 330, .08, 'square', .05); }
   else if (ui.k === 'title' && code === 'KeyC') startIntro(-1);
-  else if (ui.k === 'title' && code === 'KeyT') { ui = null; banner = {text: isTouch ? '훈련실 · 맨 위 방 이름을 탭하면 테스트 메뉴(컷신·챕터별 몹·보스)' : '훈련실 · Tab 테스트 메뉴(컷신·챕터별 몹·보스) · 1~4 도끼 · U 강화 갈래 · Esc 처음 화면', c: '#ffd34d', t: 200}; }
+  else if (ui.k === 'title' && code === 'KeyT') { ui = null; banner = {text: isTouch ? '훈련실 · 왼쪽 위 단추: 테스트 메뉴(컷신·챕터별 몹·보스)' : '훈련실 · Tab 테스트 메뉴(컷신·챕터별 몹·보스) · 1~4 도끼 · U 강화 갈래 · Esc 처음 화면', c: '#ffd34d', t: 200}; }
   else if (ui.k === 'relic' && code === 'KeyE') uiReroll();
   else if (ui.k === 'anvil' && (code === 'Escape' || code === 'KeyX')) ui = null;
 }
@@ -2177,6 +2177,14 @@ const TEST_MENU = [
   {t: '3챕터 보스', sub: BOSS_NAME.K, go: () => loadTest('boss', 2)},
   {t: '훈련실로 돌아가기', go: () => { reset(); kills = 0; }},
 ];
+// 왼쪽 위 '테스트 메뉴' 단추(훈련실에서만). 판정은 그림보다 넉넉하게, 맨 위 방 이름 줄도 포함
+const TEST_BTN = {x: 10, y: 3, w: 52, h: 12};
+const testBtnHit = (x, y) => mode === 'train' && (x < TEST_BTN.x + TEST_BTN.w + 8 && y < TEST_BTN.y + TEST_BTN.h + 3 || y < 25 && Math.abs(x - VW / 2) < 110);
+function drawTestBtn() {
+  const b = TEST_BTN; ctx.fillStyle = '#05080a'; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2);
+  ctx.fillStyle = '#1d3a3c'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = '#2a8f8c'; ctx.fillRect(b.x, b.y, b.w, 1);
+  txt((isTouch ? '' : 'Tab ') + '테스트 메뉴', b.x + b.w / 2, b.y + 2, '#cfeee8', 'center', F7);
+}
 function openTest() { ui = {k: 'test', sel: 0}; snd(660, .06, 'square', .04); }
 const testRows = () => TEST_MENU.map((m, i) => ({x: VW / 2 - 130, y: 50 + i * 24, w: 260, h: 22, i}));
 function testKey(code) {
@@ -3366,6 +3374,7 @@ function hud() {
   } else txt(st, 12, 28, axe.st === 'stuck' || axe.st === 'stuckE' ? '#5aa9ff' : '#9aa8ad');
   txt((mode === 'run' ? mapLabel() + '  ' : '') + ROOMS[cur].name, VW / 2, 12, '#e8eef0', 'center');
   if (god) txt('무적 모드', 12, 64, '#7aff9a', 'left', F7);
+  if (mode === 'train') drawTestBtn();
   { const B = enemies.find(e => (e.boss || e.k === 'B') && e.room === cur && e.hp > 0);   // 보스 체력(장갑이 열리면 노란색)
     if (B) { const w = 180, x = (VW - w) / 2, open = B.st === 'stun' || B.st === 'heat'; ctx.fillStyle = '#05080a'; ctx.fillRect(x - 1, 24, w + 2, 6); ctx.fillStyle = '#3a1a17'; ctx.fillRect(x, 25, w, 4);
       ctx.fillStyle = open && frame % 10 < 5 ? '#ffd34d' : '#ff5233'; ctx.fillRect(x, 25, Math.round(w * B.hp / B.max), 4);
@@ -3395,7 +3404,7 @@ function hud() {
   { const W = WEAPONS[wpn], u = curUpg(), t = (isTouch || mode === 'run' ? '' : '[' + (wpn + 1) + '] ') + W.name;
     txt(t, 12, 42, W.col[1]);
     if (u) { setFont(F9); txt('→ ' + u.name, 12 + Math.ceil(ctx.measureText(t).width) + 5, 42, ST_COL[u.el]); }
-    txt(mode === 'run' ? (isTouch ? '가방 · 포션 · ▼: 쓰기·사기 · 빠르게: 정리한 방에서 빨리' : 'Tab: 가방 · F: 포션 · ↓: 쓰기·사기 · Shift: 정리한 방에서 빠르게') : isTouch ? '도끼 버튼: 바꾸기 · 강화 버튼: 강화 갈래 · 맨 위 방 이름 탭: 테스트 메뉴' : '1~4 · Q: 도끼 바꾸기 · U: 강화 갈래 바꾸기 · Tab: 테스트 메뉴', 12, 54, '#56676f', 'left', F7); }
+    txt(mode === 'run' ? (isTouch ? '가방 · 포션 · ▼: 쓰기·사기 · 빠르게: 정리한 방에서 빨리' : 'Tab: 가방 · F: 포션 · ↓: 쓰기·사기 · Shift: 정리한 방에서 빠르게') : isTouch ? '도끼 버튼: 바꾸기 · 강화 버튼: 강화 갈래 · 왼쪽 위 단추: 테스트 메뉴' : '1~4 · Q: 도끼 바꾸기 · U: 강화 갈래 바꾸기 · Tab: 테스트 메뉴', 12, 54, '#56676f', 'left', F7); }
   if (banner) txt(banner.text, VW / 2, bannerY, banner.c, 'center');
   if (isTouch) { const b = document.querySelector('.pad .upg'), t = mode === 'run' ? '빠르게' : '강화'; if (b && b.textContent !== t) b.textContent = t;
     const w = document.querySelector('.pad .wpn'), tw = mode === 'run' ? '가방' : '도끼'; if (w && w.textContent !== tw) w.textContent = tw; }
@@ -3632,7 +3641,7 @@ cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch' && !isTouch) { isTouch = true; document.body.classList.add('touch'); fit(); }
   if (!started) { begin(); if (!ui) return; }
   if (ui) { uiClick(mouse.sx, mouse.sy); return; }
-  if (mode === 'train' && mouse.sy < 18 && Math.abs(mouse.sx - VW / 2) < 80) { openTest(); return; }   // 맨 위 방 이름: 테스트 메뉴
+  if (testBtnHit(mouse.sx, mouse.sy)) { openTest(); return; }   // 왼쪽 위 단추 · 맨 위 방 이름: 테스트 메뉴
   if (e.pointerType === 'touch') { touchThrow = 'tap'; press.thr = 1; return; }   // 탭한 곳으로 던지기 / 박혔으면 끌려가기
   if (e.button === 2) press.thr = 1; else press.atk = 1;
 });
