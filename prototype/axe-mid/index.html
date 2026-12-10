@@ -34,7 +34,8 @@ canvas{display:block;image-rendering:pixelated;image-rendering:crisp-edges;max-w
 .pad .thr{grid-column:2;grid-row:2;background:#2b3a2f;border-color:#3f8f7a}
 .pad .rst{grid-column:1;grid-row:1;font-size:12px}
 .pad .wpn{grid-column:2;grid-row:1;font-size:12px}
-.pad .upg{grid-column:3;grid-row:1;font-size:12px}   /* 방향 버튼 묶음의 오른쪽 위 빈자리 */
+.pad .upg{grid-column:3;grid-row:1;font-size:12px}
+.pad .pot{grid-column:1;grid-row:1;font-size:12px}   /* 방향 버튼 묶음의 오른쪽 위 빈자리 */
 body.touch .pad{display:flex}
 body.touch .tune,body.touch .info{display:none}
 body.touch .touchnote{display:block!important}
@@ -75,6 +76,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
       <button class="dn" data-k="KeyS" aria-label="아래">▼</button>
       <button class="rt" data-k="KeyD" aria-label="오른쪽">▶</button>
       <button class="upg" data-k="KeyU">강화</button>
+      <button class="pot" data-k="KeyF">포션</button>
     </div>
     <div class="grp act">
       <button class="rst" data-k="KeyR">처음부터</button>
@@ -134,11 +136,41 @@ const RES = 3;   // 캔버스 실제 해상도 = 화면 좌표 × 3 (스프라�
 const RESOS = [[480, 270], [384, 216]];
 let VW = 480, VH = 270;
 // 방 단위 한 칸 = 30×17칸(타일 1칸 = 도트 16픽셀, 거의 한 화면). 큰 방은 가로 2칸 또는 세로 2칸(w, h)
-const T = 8, RW = 30, RH = 17, UX = 5, UY = 2, COLS = RW * UX, ROWS = RH * UY;
+const T = 8, RW = 30, RH = 17;
+let UX = 5, UY = 2, COLS = RW * UX, ROWS = RH * UY;   // 월드 크기(방 단위 칸 수): buildWorld 가 방 배치에 맞춰 정함
 const F9 = '10px Galmuri9, monospace', F7 = '8px Galmuri7, monospace';
 
 // ---------- 맵: 방 단위 ----------
-const ROOMS = {
+// 한 판(런)용 방 틀: rooms.py 가 만들고 검사해서 넣음(손으로 고치지 말 것)
+// ROOM-TEMPLATES-BEGIN
+const TPL = {"hall":{"w":1,"h":1,"kind":"combat","doors":{"L":[0,13,3,1],
+"R":[29,13,3,1]},"win":[[12,2,6,2]],
+"map":["##############################","#............................#","#............................#","#............................#","#.....d................d.....#","#............................#","#............................#","#...------..........------...#","#............................#","#.............c..............#","#..........--------..........#","#............................#","#............................#",".....------........------.....","..............................","........c.............c.......","##############################"]},"pillar":{"w":1,"h":1,"kind":"combat","doors":{"L":[0,13,3,1],
+"R":[29,13,3,1]},"win":[[3,2,4,2],[23,2,4,2]],
+"map":["##############################","#............................#","#............................#","#............................#","#....d..................d....#","#............................#","#............................#","#..------............------..#","#............................#","#.............c..............#","#............####............#","#............####............#","#............####............#","........----.####.----........",".............####.............",".....c.......####.......c.....","##############################"]},"stairs":{"w":1,"h":1,"kind":"combat","doors":{"L":[0,13,3,1],
+"R":[29,13,3,1]},"win":[[4,2,5,3]],
+"map":["##############################","#............................#","#............................#","#.................d..........#","#............................#","#............................#","#............................#","#...............-----........#","#............................#","#...........c................#","#.........-----.......-----..#","#............................#","#............................#","....-----................c....","........................###...","......c...........c.....###...","##############################"]},"cargo":{"w":2,"h":1,"kind":"combat","doors":{"L":[0,13,3,1],
+"R":[59,13,3,1]},"win":[[18,1,7,2],[38,1,7,2]],
+"map":["############################################################","#..........................................................#","#.............d...............................d............#","#..........................................................#","#.........------............................------.........#","#..........................................................#","#............................c.............................#","#...------..................####..................------...#","#...........................####...........................#","#...........................####...........................#","#.....------........------..####..------........------.....#","#...........................####...........................#","#...........................####...........................#","..............------........####........------..............","............................####...............###..........","........c...................####....c..........###..c.......","############################################################"]},"hangar":{"w":2,"h":1,"kind":"combat","doors":{"L":[0,13,3,1],
+"R":[59,13,3,1]},"win":[[6,2,5,3],[49,2,5,3]],
+"map":["############################################################","#..........................................................#","#..........................................................#","#..........................................................#","#............................d.............................#","#..........................................................#","#..........................................................#","#..........................------..........................#","#..........................................................#","#.............c..............................c.............#","#...........------....------....------....------...........#","#..........................................................#","#..........................................................#","....------........####................####........------....","..................####................####..................","..........c.......####.......c........####........c.........","############################################################"]},"shaftUp":{"w":1,"h":2,"kind":"shaft","doors":{"L":[0,30,3,1],
+"R":[29,13,3,1]},"win":[[22,4,4,3]],
+"map":["##############################","#............................#","#............................#","#............................#","#.....------.................#","#............................#","#............................#","#..............------........#","#............................#","#............................#","#......------...........###..#","#.......................###..#","#.....................d......#","#..............------.........","#.............................","#........................c....","#.....................########","#............................#","#...........------...........#","#............................#","#............................#","#...------...................#","#............................#","#............................#","#...........------...........#","#.......d....................#","#............................#","#...------...................#","#............................#","#............................#","............------...........#",".............................#",".............................#","##############################"]},"shaftDown":{"w":1,"h":2,"kind":"shaft","doors":{"L":[0,13,3,1],
+"R":[29,30,3,1]},"win":[[4,4,4,3]],
+"map":["##############################","#............................#","#............................#","#............................#","#.................------.....#","#............................#","#............................#","#........------..............#","#............................#","#............................#","#..###...........------......#","#..###.......................#","#......d.....................#",".........------..............#",".............................#","....c........................#","########.....................#","#............................#","#...........------...........#","#............................#","#............................#","#...................------...#","#............................#","#............................#","#...........------...........#","#....................d.......#","#............................#","#...................------...#","#............................#","#............................#","#...........------............","#.............................","#.............................","##############################"]},"start":{"w":1,"h":1,"kind":"start","doors":{"L":[0,13,3,1],
+"R":[29,13,3,1]},"win":[[9,2,12,3]],
+"map":["##############################","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#........------..............#","#............................#","#............................#","#.................-------....#","..............................","....P.........................","..............................","##############################"]},"exit":{"w":1,"h":1,"kind":"exit","doors":{"L":[0,13,3,1],
+"R":[29,13,3,1]},"win":[[11,2,8,3]],
+"map":["##############################","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#...------..........------...#","..............................","..............................","...............H..............","##############################"]},"anvil":{"w":1,"h":1,"kind":"anvil","doors":{"L":[0,13,3,1],
+"R":[29,13,3,1]},"win":[[11,2,8,2]],
+"map":["##############################","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#...------..........------...#","..............................","..............................","...............A..............","##############################"]},"shop":{"w":1,"h":1,"kind":"shop","doors":{"L":[0,13,3,1],
+"R":[29,13,3,1]},"win":[[10,2,10,2]],
+"map":["##############################","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#............................#","#...........------...........#","#............................#","#............................#","..............................","..............................","......S.....S.....S.....S.....","##############################"]},"boss":{"w":2,"h":1,"kind":"boss","doors":{"L":[0,13,3,1],
+"R":[59,13,3,1]},"win":[[10,2,8,3],[42,2,8,3]],
+"map":["############################################################","#..........................................................#","#..........................................................#","#..........................................................#","#..........................................................#","#..........................................................#","#..........................................................#","#..........................................................#","#..........................................................#","#.......................------------.......................#","#..........................................................#","#..........................................................#","#.....-------..................................-------.....#","............................................B...............","............................................................","..............................H.............................","############################################################"]}};
+// ROOM-TEMPLATES-END
+// 훈련실 월드(?train, 또는 시작 화면에서 T)
+const TRAIN_ROOMS = {
   A: {gx: 0, gy: 1, w: 1, h: 1, name: '훈련실', win: [[3, 2, 3, 3], [17, 2, 4, 2]], spawns: [], map: [
     "##############################",
     "#...........................##",
@@ -232,13 +264,31 @@ const ROOMS = {
     ".............................#",
     "##############################"]}
 };
-const grid = Array.from({length: ROWS}, () => Array(COLS).fill('#'));
-const windows = [];
-for (const k in ROOMS) {
-  const r = ROOMS[k], ox = r.gx * RW, oy = r.gy * RH;
-  if (r.map.length !== r.h * RH) console.error('room', k, 'rows', r.map.length);
-  r.map.forEach((row, j) => { if (row.length !== r.w * RW) console.error('room', k, 'row', j, 'width', row.length); for (let i = 0; i < r.w * RW; i++) grid[oy + j][ox + i] = row[i] || '#'; });
-  for (const w of r.win) windows.push({x: ox + w[0], y: oy + w[1], w: w[2], h: w[3]});
+let ROOMS, grid, windows, stars, objs = [];
+let seed = 22;
+const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+// 방들을 월드 격자에 깔기. 맵의 표시 글자: c d B → 적 자리(spawns), H 승강구 · A 모루 · S 진열대 · P 시작 자리 → objs
+function buildWorld(rooms) {
+  ROOMS = rooms; UX = 0; UY = 0;
+  for (const k in ROOMS) { UX = Math.max(UX, ROOMS[k].gx + ROOMS[k].w); UY = Math.max(UY, ROOMS[k].gy + ROOMS[k].h); }
+  COLS = RW * UX; ROWS = RH * UY;
+  grid = Array.from({length: ROWS}, () => Array(COLS).fill('#')); windows = []; objs = [];
+  for (const k in ROOMS) {
+    const r = ROOMS[k], ox = r.gx * RW, oy = r.gy * RH, fromMap = !r.spawns;
+    if (fromMap) r.spawns = [];
+    if (r.map.length !== r.h * RH) console.error('room', k, 'rows', r.map.length);
+    r.map.forEach((row, j) => {
+      if (row.length !== r.w * RW) console.error('room', k, 'row', j, 'width', row.length);
+      for (let i = 0; i < r.w * RW; i++) {
+        let c = row[i] || '#';
+        if ('cdB'.includes(c)) { if (fromMap) r.spawns.push([c, i, j]); c = '.'; }
+        else if ('HASP'.includes(c)) { objs.push({k: c, room: k, x: (ox + i) * T + T / 2, y: (oy + j + 1) * T}); c = '.'; }
+        grid[oy + j][ox + i] = c;
+      }
+    });
+    for (const w of r.win || []) windows.push({x: ox + w[0], y: oy + w[1], w: w[2], h: w[3]});
+  }
+  seed = 22; stars = Array.from({length: 60 * UX * UY}, () => ({x: rnd() * COLS * T, y: rnd() * ROWS * T, b: rnd()}));
 }
 const roomOrigin = k => ({x: ROOMS[k].gx * RW * T, y: ROOMS[k].gy * RH * T});
 const roomSize = k => ({w: ROOMS[k].w * RW * T, h: ROOMS[k].h * RH * T});
@@ -246,13 +296,11 @@ function roomAt(px, py) {
   for (const k in ROOMS) { const o = roomOrigin(k), z = roomSize(k); if (px >= o.x && px < o.x + z.w && py >= o.y && py < o.y + z.h) return k; }
   return null;
 }
-function setDoor(k, c) { const r = ROOMS[k], [dx, dy, dh, dw] = r.door; for (let j = 0; j < dh; j++) for (let i = 0; i < dw; i++) grid[r.gy * RH + dy + j][r.gx * RW + dx + i] = c; }
+// 잠그는 문(전투방): r.lock 사각형들 [x, y, 높이, 너비]. 훈련실 격납고는 r.door 하나
+function setDoor(k, c) { const r = ROOMS[k]; for (const [dx, dy, dh, dw] of r.lock || (r.door ? [r.door] : [])) for (let j = 0; j < dh; j++) for (let i = 0; i < dw; i++) grid[r.gy * RH + dy + j][r.gx * RW + dx + i] = c; }
 const isSolid = c => c === '#' || c === 'X';
 const tile = (tx, ty) => (tx < 0 || ty < 0 || tx >= COLS || ty >= ROWS) ? '#' : grid[ty][tx];
 const solidAt = (px, py) => isSolid(tile(Math.floor(px / T), Math.floor(py / T)));
-let seed = 22;
-const rnd = () => (seed = seed * 16807 % 2147483647) / 2147483647;
-const stars = Array.from({length: 240}, () => ({x: rnd() * COLS * T, y: rnd() * ROWS * T, b: rnd()}));
 
 // ---------- 스프라이트 ----------
 const CAP = ["..hhhh..", ".hhhhhh.", ".hhvvvv.", ".hhvvvv.", "..hhhh..", ".cssgss.", "ccsbbss.", "ccsssss.", ".css.ss.", "..ss.ss.", "..kk.kk."];
@@ -429,7 +477,7 @@ const sTunk = () => snd(700, .08, 'triangle', .1, 180);
 
 // ---------- 상태 ----------
 const keys = {};
-const press = {jump: 0, atk: 0, thr: 0};
+const press = {jump: 0, atk: 0, thr: 0, down: 0};
 let started = false, frame = 0, shake = 0, hitstop = 0, kills = 0;
 let P, axe, enemies, ebul, pbul, parts, nums, zaps, chips, wpn = 0;
 let cur = 'A', trans = null, visited = new Set(), cleared = new Set(), arenaOn = false, banner = null;
@@ -448,7 +496,7 @@ const SKILL = [
 // 타격 피해 = Σ(수치 × 그 타격의 계수). 계수 {p 물리, e 전기, z 플라즈마, a 방어도}. 숫자 하나면 물리 계수
 // 치명타: 확률(%)로 피해 × 치명타 피해(%). 방어도: 받는 피해 × 100/(100+방어도)
 const ELC = {p: '#ffffff', e: '#5ef0c8', z: '#ff6fc0'};
-const BASE_ST = {p: 10, e: 10, z: 10, crit: 5, critDmg: 150, armor: 0, hp: 100};
+const BASE_ST = {p: 10, e: 10, z: 10, crit: 5, critDmg: 150, armor: 0, hp: 100, cdr: 0};
 const ST_LABEL = [['p', '물리'], ['e', '전기'], ['z', '플라즈마'], ['crit', '치명'], ['armor', '방어']];
 const ST_COL = {p: ELC.p, e: ELC.e, z: ELC.z, crit: '#ffd34d', armor: '#9fb8ff'};
 let bonus = {}, upg = [0, 0, 0, 0];
@@ -465,7 +513,13 @@ const UPG = [
    {name: '결정 도끼', el: 'armor', desc: '방어도 · 방어 +20 · 검기 + 방어도 0.5 · 점멸하면 방어도만큼 보호막', st: {armor: 20}, hit: {a: .5}, blinkShield: 1}],
 ];
 const curUpg = () => upg[wpn] ? UPG[wpn][upg[wpn] - 1] : null;
-function stat(k) { const u = curUpg(); return BASE_ST[k] + (bonus[k] || 0) + (u && u.st && u.st[k] || 0); }
+function stat(k) {
+  const u = curUpg(); let v = BASE_ST[k] + (bonus[k] || 0) + (u && u.st && u.st[k] || 0);
+  if (run) for (const id of run.relics) { const r = RELIC[id]; if (r.st && r.st[k]) v += r.st[k]; }
+  return v;
+}
+const has = id => !!run && run.relics.includes(id);
+const cdv = n => Math.round(n * (1 - Math.min(60, stat('cdr')) / 100));   // 쿨타임 감소(최대 60%)
 // 계수 합치기: 기본(숫자면 물리) + 강화 계수, mul 은 물리 배율
 function coefOf(base, extra, mul) {
   const c = typeof base === 'number' ? {p: base} : {...base};
@@ -490,10 +544,215 @@ let speed = 1;
 const mouse = {sx: VW / 2, sy: VH / 2, seen: false};
 const mouseWorld = () => ({x: cam.x + mouse.sx / Z, y: cam.y + mouse.sy / Z});
 
-function reset() {
-  P = {x: 3 * T, y: roomOrigin('A').y + (RH - 1) * T - 16, w: 10, h: 16, thrT: 0, thrCd: 0, thrBuf: 0, runD: 0, landT: 0, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, jbuf: 0,
-       hp: BASE_ST.hp, shield: 0, shieldT: 0, inv: 0, safe: 0, skCd: 0, dash: null, slamHop: false, dead: 0, atk: null, again: false, slam: false, slamRec: 0, pull: null, airAtk: 0};
+// ---------- 한 판(런) ----------
+// 프롤로그 → 챕터 3개. 챕터마다 맵 3개 + 보스 맵. 맵 = 방 6~9개를 왼쪽에서 오른쪽으로 이은 것(세로 통로로 오르내림)
+// 전투방 2개를 정리할 때마다 유물 3개 중 하나(리롤권으로 다시). 1챕터 맵 2 끝에 모루(강화 한 번), 맵 3 끝에 상점
+let mode = 'train', run = null, ui = null, drops = [];
+const CHAPTERS = [
+  {name: '격납고 구역', rooms: ['격납고', '화물칸', '정비 통로', '탄약고', '하역장'], boss: '거대 포자충'},
+  {name: '기관 구역', rooms: ['기관실', '연료 탱크', '냉각실', '배관 통로', '발전실'], boss: '폭주 경비 로봇'},
+  {name: '함교 구역', rooms: ['함교 복도', '통신실', '함장실 앞', '관측실', '전략실'], boss: '정체불명의 침입자'},
+];
+const DIFF = [{hp: 1, dmg: 20, cells: 1}, {hp: 1.8, dmg: 25, cells: 1.4}, {hp: 2.8, dmg: 30, cells: 1.8}];
+const TAGC = {p: '#ffffff', e: '#5ef0c8', z: '#ff6fc0', crit: '#ffd34d', armor: '#9fb8ff', hp: '#ff7a7a', util: '#b8c4c9'};
+const RELICS = [
+  {id: 'cell', name: '낡은 축전지', tag: 'e', desc: '전기 +8', st: {e: 8}},
+  {id: 'coil', name: '과충전 코일', tag: 'e', desc: '전기 +15 · 최대 체력 -10', st: {e: 15, hp: -10}},
+  {id: 'static', name: '정전기 발생기', tag: 'e', desc: '치명타가 나면 옆 적에게 전기가 튐(전기 0.8)'},
+  {id: 'igniter', name: '플라즈마 점화기', tag: 'z', desc: '플라즈마 +8', st: {z: 8}},
+  {id: 'nebula', name: '분홍 성운 결정', tag: 'z', desc: '플라즈마 +5 · 치명 +4%', st: {z: 5, crit: 4}},
+  {id: 'ember', name: '잔불 연료', tag: 'z', desc: '공중에서 맞히면 화상(플라즈마 0.2)'},
+  {id: 'blade', name: '단분자 날', tag: 'p', desc: '물리 +4', st: {p: 4}},
+  {id: 'whet', name: '우주 숫돌', tag: 'p', desc: '물리 +2 · 치명 피해 +20%', st: {p: 2, critDmg: 20}},
+  {id: 'scope', name: '조준 보정기', tag: 'crit', desc: '치명 +8%', st: {crit: 8}},
+  {id: 'cap', name: '함장 모자 장식', tag: 'crit', desc: '치명 피해 +40%', st: {critDmg: 40}},
+  {id: 'plate', name: '강화 장갑판', tag: 'armor', desc: '방어 +25', st: {armor: 25}},
+  {id: 'reactive', name: '반응 장갑', tag: 'armor', desc: '방어 +10 · 맞으면 주변에 충격파(물리 1 + 방어 0.5)', st: {armor: 10}},
+  {id: 'ration', name: '비상 배급식', tag: 'hp', desc: '최대 체력 +20 · 체력 20 회복', st: {hp: 20}, now: () => { P.hp += 20; }},
+  {id: 'vamp', name: '흡혈 나노봇', tag: 'hp', desc: '적을 처치하면 체력 3 회복'},
+  {id: 'syringe', name: '응급 주사기', tag: 'hp', desc: '포션 최대 +1 · 포션 1개', now: () => { run.potMax++; run.potions++; }},
+  {id: 'fan', name: '냉각 팬', tag: 'util', desc: '우클릭 쿨타임 -20%', st: {cdr: 20}},
+  {id: 'recycle', name: '연료 재활용기', tag: 'util', desc: '적을 처치하면 연료 셀 +1'},
+  {id: 'nut', name: '행운의 너트', tag: 'util', desc: '유물 선택지 +1 · 리롤권 +1', now: () => { run.rerolls++; }},
+];
+const RELIC = Object.fromEntries(RELICS.map(r => [r.id, r]));
+let mseed = 1;
+const mrnd = () => (mseed = mseed * 16807 % 2147483647) / 2147483647;
+const pick = a => a[Math.floor(mrnd() * a.length)];
+// 맵 하나 만들기: 방 틀(TPL)을 왼쪽→오른쪽으로 이어 붙임. mi 0~2 일반 맵, 3 보스 맵
+function genMap(ch, mi) {
+  mseed = (run.seed + ch * 97 + mi * 13) % 2147483646 + 1; for (let i = 0; i < 5; i++) mrnd();
+  const C = CHAPTERS[ch], seq = ['start'];
+  if (mi === 3) seq.push('boss');
+  else {
+    let shafts = 0;
+    for (let i = 0; i < 4; i++) {
+      if (i > 0 && shafts < 2 && mrnd() < .4) { seq.push('shaft'); shafts++; }
+      seq.push(mrnd() < .35 ? pick(['cargo', 'hangar']) : pick(['hall', 'pillar', 'stairs']));
+    }
+    if (ch === 0 && mi === 1) seq.push('anvil');
+    if (mi === 2) seq.push('shop');
+    seq.push('exit');
+  }
+  const rooms = {}; let gx = 0, L = 0, minY = 0;
+  seq.forEach((name, i) => {
+    if (name === 'shaft') name = L <= -1 ? 'shaftDown' : L >= 1 ? 'shaftUp' : pick(['shaftUp', 'shaftDown']);
+    const t = TPL[name]; let gy = L;
+    if (name === 'shaftUp') { gy = L - 1; L--; } else if (name === 'shaftDown') L++;
+    minY = Math.min(minY, gy);
+    const map = t.map.map(r => r.split(''));
+    const first = i === 0, last = i === seq.length - 1, lock = [];
+    for (const [side, closed] of [['L', first], ['R', last]]) {
+      const [dx, dy, dh, dw] = t.doors[side];
+      if (closed) for (let j = 0; j < dh; j++) for (let k = 0; k < dw; k++) map[dy + j][dx + k] = '#';
+      else lock.push(t.doors[side]);
+    }
+    const nm = t.kind === 'combat' ? pick(C.rooms) : t.kind === 'shaft' ? '수직 통로' : t.kind === 'start' ? C.name + ' 입구' : t.kind === 'exit' ? '승강구' : t.kind === 'anvil' ? '정비소 모루' : t.kind === 'shop' ? '보급 상점' : '보스: ' + C.boss;
+    rooms['r' + i] = {gx, gy, w: t.w, h: t.h, name: nm, kind: t.kind, win: t.win, map: map.map(r => r.join('')),
+      arena: t.kind === 'combat' || t.kind === 'boss', lock};
+    gx += t.w;
+  });
+  for (const k in rooms) rooms[k].gy -= minY;
+  return rooms;
+}
+function newPlayer(x, y, hp) {
+  P = {x, y, w: 10, h: 16, thrT: 0, thrCd: 0, thrBuf: 0, runD: 0, landT: 0, vx: 0, vy: 0, face: 1, ground: false, coyote: 0, jbuf: 0,
+       hp, shield: 0, shieldT: 0, inv: 0, safe: 0, skCd: 0, dash: null, slamHop: false, dead: 0, atk: null, again: false, slam: false, slamRec: 0, pull: null, airAtk: 0};
   axe = {st: 'hand', x: 0, y: 0, vx: 0, vy: 0, spin: 0, dist: 0, ang: 0, tgt: null, ox: 0, oy: 0, hitSet: new Set(), zapSet: new Set()};
+}
+function startRun(w) {
+  mode = 'run'; ui = null; wpn = w; upg = [0, 0, 0, 0]; bonus = {}; kills = 0;
+  run = {seed: (Date.now() % 100000) + 7, ch: 0, mi: 0, cells: 0, rerolls: 1, potions: 1, potMax: 2, relics: [], combats: 0, anvil: false};
+  P = null; loadMap(0, 0);
+  banner = {text: '비상 경보! 연료가 바닥나고 있다 · 손에 쥔 건 ' + WEAPONS[w].name + ' 하나', c: '#ff5233', t: 240};
+  snd(160, .4, 'square', .08, 120);
+}
+function loadMap(ch, mi) {
+  run.ch = ch; run.mi = mi; run.combats = 0;
+  buildWorld(genMap(ch, mi));
+  const st = objs.find(o => o.k === 'P');
+  const hp = P ? P.hp : BASE_ST.hp;
+  newPlayer(st.x - 5, st.y - 16 - .01, Math.min(hp, stat('hp')));
+  enemies = []; ebul = []; pbul = []; parts = []; nums = []; zaps = []; drops = []; chips = [];
+  cur = 'r0'; trans = null; visited = new Set([cur]); cleared = new Set(); arenaOn = false;
+  // 상점 진열대: 유물 2 · 포션 · 리롤권
+  const shelf = objs.filter(o => o.k === 'S'), pool = RELICS.filter(r => !run.relics.includes(r.id));
+  const r1 = pool.splice(Math.floor(mrnd() * pool.length), 1)[0], r2 = pool.splice(Math.floor(mrnd() * pool.length), 1)[0];
+  const goods = [r1 ? {t: 'relic', relic: r1.id, price: 30 + ch * 10} : {t: 'reroll', price: 8}, r2 ? {t: 'relic', relic: r2.id, price: 40 + ch * 10} : {t: 'reroll', price: 8}, {t: 'potion', price: 12 + ch * 3}, {t: 'reroll', price: 8}];
+  shelf.forEach((o, i) => Object.assign(o, goods[i]));
+  for (const o of objs) if (o.k === 'H' && ROOMS[o.room].kind === 'boss') o.hidden = true;
+  Object.assign(cam, camFor(cur, P.x + P.w / 2, P.y + P.h / 2));
+  if (P && mi > 0 || ch > 0) banner = {text: mapLabel() + ' · ' + CHAPTERS[ch].name, c: '#ffd34d', t: 150};
+}
+const mapLabel = () => (run.ch + 1) + '-' + (run.mi === 3 ? '보스' : run.mi + 1);
+function nextMap() {
+  if (run.mi < 3) return loadMap(run.ch, run.mi + 1);
+  if (run.ch < 2) { P.hp = Math.min(stat('hp'), P.hp + Math.round(stat('hp') * .5)); return loadMap(run.ch + 1, 0); }
+  ui = {k: 'win'};
+}
+function relicOffer(n) {
+  const pool = RELICS.filter(r => !run.relics.includes(r.id)), out = [];
+  while (out.length < n && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0].id);
+  return out;
+}
+function openRelicChoice() { const o = relicOffer(has('nut') ? 4 : 3); if (o.length) ui = {k: 'relic', opts: o}; }
+function gainRelic(id) {
+  const r = RELIC[id]; run.relics.push(id); if (r.now) r.now();
+  P.hp = Math.min(P.hp, stat('hp'));
+  banner = {text: '유물: ' + r.name + ' · ' + r.desc, c: TAGC[r.tag], t: 150}; snd(660, .1, 'square', .06, 1320);
+}
+// 방을 정리했을 때(전투방·보스방)
+function onRoomClear(k) {
+  if (mode !== 'run') return;
+  const r = ROOMS[k];
+  if (r.kind === 'combat' && ++run.combats % 2 === 0) openRelicChoice();
+  if (r.kind === 'boss') { for (const o of objs) if (o.k === 'H') o.hidden = false; openRelicChoice(); banner = {text: CHAPTERS[run.ch].boss + ' 처치! 승강구가 열렸다', c: '#ffd34d', t: 180}; }
+}
+// 연료 셀: 처치하면 튀어나왔다가 잠시 뒤 캐릭터에게 빨려 옴
+function dropCells(e) {
+  if (mode !== 'run') return;
+  let n = Math.round((e.k === 'B' ? 20 : e.k === 'd' ? 3 : 2) * DIFF[run.ch].cells) + (Math.random() < .3 ? 1 : 0) + (has('recycle') ? 1 : 0);
+  for (let i = 0; i < n; i++) drops.push({x: e.x + e.w / 2, y: e.y + e.h / 2, vx: (Math.random() - .5) * 2.4, vy: -1 - Math.random() * 1.6, t: 0});
+}
+function updateDrops() {
+  for (const d of drops) {
+    d.t++;
+    if (d.t < 24) { d.vy += .12; d.x += d.vx; d.y += d.vy; d.vx *= .95; if (solidAt(d.x, d.y)) { d.y -= d.vy; d.vy *= -.4; } }
+    else { const dx = P.x + P.w / 2 - d.x, dy = P.y + P.h / 2 - d.y, m = Math.hypot(dx, dy) || 1, v = Math.min(5, 1 + (d.t - 24) * .15);
+      d.x += dx / m * v; d.y += dy / m * v; if (m < 6) { d.got = true; run.cells++; if (frame % 3 === 0) snd(1500 + Math.random() * 300, .03, 'square', .03); } }
+  }
+  drops = drops.filter(d => !d.got);
+}
+function drinkPotion() {
+  if (mode !== 'run' || !run.potions || P.dead || P.hp >= stat('hp')) return;
+  run.potions--; const n = Math.round(stat('hp') * .4); P.hp = Math.min(stat('hp'), P.hp + n);
+  nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: '+' + n, c: '#7aff9a'}); burst(P.x + P.w / 2, P.y + P.h / 2, 12, ['#7aff9a', '#e8eef0'], 1.4);
+  snd(520, .15, 'sine', .07, 880);
+}
+// ↓ 로 쓰는 것들: 승강구, 모루, 상점 진열대
+function nearObj() {
+  for (const o of objs) {
+    if (o.room !== cur || o.hidden || o.k === 'P' || o.sold || (o.k === 'A' && run && run.anvil)) continue;
+    if (Math.abs(P.x + P.w / 2 - o.x) < 10 && Math.abs(P.y + P.h - o.y) < 6) return o;
+  }
+  return null;
+}
+function objLabel(o) {
+  if (o.k === 'H') return run.mi === 3 ? (run.ch === 2 ? '탈출!' : '다음 구역으로') : '다음 맵으로';
+  if (o.k === 'A') return '모루: 도끼 강화(한 번뿐)';
+  if (o.t === 'relic') return RELIC[o.relic].name + ' · ' + o.price + '셀';
+  return (o.t === 'potion' ? '포션' : '리롤권') + ' · ' + o.price + '셀';
+}
+function useObj(o) {
+  if (o.k === 'H') return nextMap();
+  if (o.k === 'A') { ui = {k: 'anvil'}; return; }
+  if (run.cells < o.price) { banner = {text: '연료 셀이 모자라요 (' + run.cells + ' / ' + o.price + ')', c: '#ff5a5a', t: 90}; snd(200, .1, 'square', .05, 150); return; }
+  if (o.t === 'potion' && run.potions >= run.potMax) { banner = {text: '포션을 더 들 수 없어요', c: '#ff5a5a', t: 90}; return; }
+  run.cells -= o.price; o.sold = true;
+  if (o.t === 'relic') gainRelic(o.relic);
+  else if (o.t === 'potion') { run.potions++; banner = {text: '포션 +1', c: '#7aff9a', t: 90}; }
+  else { run.rerolls++; banner = {text: '리롤권 +1', c: '#b8c4c9', t: 90}; }
+  snd(880, .08, 'square', .05, 1320);
+}
+// 화면 위 선택 창(시작 화면·유물·모루·끝): 카드 위치
+function uiCards() {
+  if (!ui) return [];
+  const n = ui.k === 'title' ? 4 : ui.k === 'relic' ? ui.opts.length : ui.k === 'anvil' ? 2 : 0;
+  if (!n) return [];
+  const cw = Math.min(104, Math.floor((VW - 40 - (n - 1) * 8) / n)), ch = 118, x0 = Math.round((VW - (cw * n + 8 * (n - 1))) / 2), y0 = 70;
+  return Array.from({length: n}, (_, i) => ({x: x0 + i * (cw + 8), y: y0, w: cw, h: ch, i}));
+}
+function uiChoose(i) {
+  if (!ui) return;
+  if (ui.k === 'title') { if (i < 4) startRun(i); return; }
+  if (ui.k === 'relic') { const id = ui.opts[i]; if (!id) return; ui = null; gainRelic(id); return; }
+  if (ui.k === 'anvil') { if (i > 1) return; upg[wpn] = i + 1; run.anvil = true; ui = null; const u = curUpg();
+    banner = {text: '강화: ' + u.name + ' · ' + u.desc, c: ST_COL[u.el], t: 220}; snd(330, .2, 'square', .08, 990); shake = 4; }
+}
+function uiReroll() {
+  if (!ui || ui.k !== 'relic' || !run.rerolls) return;
+  run.rerolls--; ui.opts = relicOffer(ui.opts.length); snd(700, .08, 'square', .05, 500);
+}
+function uiKey(code) {
+  if (ui.k === 'over' || ui.k === 'win') { if (code !== 'Escape') { run = null; ui = {k: 'title'}; mode = 'train'; buildWorld(TRAIN_ROOMS); reset(); } return; }
+  if (/^Digit[1-4]$/.test(code)) return uiChoose(+code[5] - 1);
+  if (ui.k === 'title' && code === 'KeyT') { ui = null; banner = {text: '훈련실 · 1~4 도끼 바꾸기 · U 강화 갈래 · 칩으로 능력치 · Esc 처음 화면', c: '#ffd34d', t: 200}; }
+  else if (ui.k === 'relic' && code === 'KeyE') uiReroll();
+  else if (ui.k === 'anvil' && (code === 'Escape' || code === 'KeyX')) ui = null;
+}
+function uiClick(x, y) {
+  if (ui.k === 'over' || ui.k === 'win') return uiKey('Enter');
+  for (const c of uiCards()) if (x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h) return uiChoose(c.i);
+  if (y > 196 && y < 214) {   // 카드 아래 단추줄
+    if (ui.k === 'relic') uiReroll();
+    else if (ui.k === 'anvil') ui = null;
+    else if (ui.k === 'title') uiKey('KeyT');
+  }
+}
+function reset() {
+  if (mode !== 'train') { mode = 'train'; run = null; }
+  buildWorld(TRAIN_ROOMS); drops = [];
+  newPlayer(3 * T, roomOrigin('A').y + (RH - 1) * T - 16, BASE_ST.hp);
   enemies = []; ebul = []; pbul = []; parts = []; nums = []; zaps = [];
   bonus = {}; upg = [0, 0, 0, 0];
   // 테스트용 능력치 칩(유물 대신): 훈련실 발판 위, 주우면 3초 뒤 다시 생김
@@ -506,8 +765,11 @@ function reset() {
   Object.assign(cam, camFor('A', P.x + P.w / 2, P.y + P.h / 2));
 }
 function spawn(k, x, y, room) {
-  if (k === 'c') enemies.push({k, room, x, y, w: 10, h: 7, vx: .5 * (Math.random() < .5 ? -1 : 1), vy: 0, hp: 80, hit: 0, stun: 0, face: 1});
-  else enemies.push({k, room, x, y, w: 9, h: 7, vx: 0, vy: 0, hp: 60, hit: 0, stun: 0, t: 120, ph: Math.random() * 6});
+  const D = mode === 'run' ? DIFF[run.ch] : DIFF[0], e = k === 'c' ? {k, room, x, y, w: 10, h: 7, vx: .5 * (Math.random() < .5 ? -1 : 1), vy: 0, hp: 80, hit: 0, stun: 0, face: 1}
+    : k === 'B' ? {k, room, x, y: y - 8, w: 22, h: 15, vx: 0, vy: 0, hp: 700, hit: 0, stun: 0, face: -1, t: 150, adds: false, air: false}   // 임시 보스: 큰 기어다니는 놈
+    : {k, room, x, y, w: 9, h: 7, vx: 0, vy: 0, hp: 60, hit: 0, stun: 0, t: 120, ph: Math.random() * 6};
+  e.hp = Math.round(e.hp * D.hp); e.max = e.hp; e.dmg = k === 'B' ? D.dmg + 10 : D.dmg;
+  enemies.push(e);
 }
 // 카메라: 캐릭터를 가운데 두되 방 밖은 안 보이게. 방이 화면보다 작은 쪽은 가운데 맞춤
 function camFor(k, px, py) {
@@ -518,13 +780,13 @@ function camFor(k, px, py) {
 function enterRoom(k) {
   const prev = cur;
   cur = k; visited.add(k);
-  if (axe.st !== 'hand') P.thrCd = THR_CD;
+  if (axe.st !== 'hand') P.thrCd = cdv(THR_CD);
   axe.st = 'hand'; P.pull = null; ebul = []; pbul = []; parts = [];
   P.safe = Math.max(P.safe, 60);
   const r = ROOMS[k], o = roomOrigin(k);
   if (r.spawns.length && !cleared.has(k) && !enemies.some(e => e.room === k)) {
     for (const [ek, tx, ty] of r.spawns) spawn(ek, o.x + tx * T, o.y + ty * T, k);
-    if (r.arena) { setDoor(k, 'X'); arenaOn = true; banner = {text: '문이 잠겼다! 모두 처치하세요', c: '#ff5233', t: 120}; snd(160, .3, 'square', .08, 80); }
+    if (r.arena) { setDoor(k, 'X'); arenaOn = true; banner = {text: r.kind === 'boss' ? r.name.replace('보스: ', '') + ' 등장!' : '문이 잠겼다! 모두 처치하세요', c: '#ff5233', t: 120}; snd(160, .3, 'square', .08, 80); }
   }
   // 어느 쪽에서 들어왔나(큰 방이 있어서 칸 좌표 차이 대신 두 방의 경계로 판단)
   const pr = ROOMS[prev], pTo = {x: P.x, y: P.y};
@@ -572,7 +834,7 @@ function burst(x, y, n, cols, sp, grav) {
 }
 // 피해 숫자는 가장 큰 몫을 낸 속성 색. 치명타는 크게 + '!'
 function popNum(e, r, big) { nums.push({x: e.x + e.w / 2 + (Math.random() - .5) * 6, y: e.y - 2, t: 40, s: r.n + (r.crit ? '!' : ''), c: r.col, big: big || r.crit}); }
-function killed(e) { kills++; burst(e.x + e.w / 2, e.y + e.h / 2, 22, e.k === 'c' ? ['#3f8f7a', '#1f4a40', '#ffd34d'] : ['#ff5233', '#8c3b30', '#ffd34d'], 2.2, .08); noise(.25, .25, 150); }
+function killed(e) { kills++; dropCells(e); if (has('vamp') && !P.dead) { P.hp = Math.min(stat('hp'), P.hp + 3); nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 30, s: '+3', c: '#7aff9a', small: true}); } burst(e.x + e.w / 2, e.y + e.h / 2, 22, e.k === 'c' ? ['#3f8f7a', '#1f4a40', '#ffd34d'] : ['#ff5233', '#8c3b30', '#ffd34d'], 2.2, .08); noise(.25, .25, 150); }
 // 지속 피해(화상 등): 경직·밀림 없음
 function dot(e, n, col) {
   if (e.hp <= 0) return;
@@ -591,12 +853,14 @@ function damage(e, coef, kx, ky, big, forceCrit) {
   burst(e.x + e.w / 2, e.y + e.h / 2, big ? 14 : 7, ['#ffffff', '#ffd34d', '#c0393f'], big ? 2.4 : 1.6);
   hitstop = Math.max(hitstop, big ? 2 : 1); e.freeze = big ? 9 : 6; shake = Math.max(shake, big ? 4 : 2); sHit();
   if (e.k === 'dummy') { e.wob = 10 * Math.sign(kx || 1); e.total += dmg; e.tt = 90; return r; }
-  e.hp -= dmg; e.vx = kx; e.vy = ky; e.stun = 14;
+  if (e.k === 'B') { e.hp -= dmg; e.vx += kx * .15; }
+  else { e.hp -= dmg; e.vx = kx; e.vy = ky; e.stun = 14; }
+  if (r.crit && has('static')) arcFrom(e, .8);
   if (e.hp <= 0) killed(e);
   return r;
 }
 // 적에게 닿거나 탄에 맞음: 기본 20. 방어도로 줄고, 보호막이 먼저 받음
-function hurt(sx, base = 20) {
+function hurt(sx, base = mode === 'run' ? DIFF[run.ch].dmg : 20) {
   if (P.inv || P.safe || P.pull || P.dash || P.dead) return;
   const u = curUpg(), guard = u && u.guard && P.atk && curHit().heavy && P.atk.t < curHit().a1;   // 방벽 대도끼: 모으는 중
   let n = base * 100 / (100 + stat('armor')) * (guard ? .5 : 1);
@@ -605,6 +869,8 @@ function hurt(sx, base = 20) {
   P.hp -= n; P.inv = 60; shake = 5; hitstop = 4;
   nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: n ? '-' + n : '막음', c: n ? '#ff5a5a' : '#9fb8ff'});
   if (blocked) burst(P.x + P.w / 2, P.y + P.h / 2, 10, ['#9fb8ff', '#e8eef0'], 1.6);
+  if (has('reactive')) { burst(P.x + P.w / 2, P.y + P.h / 2, 16, ['#9fb8ff', '#ffffff'], 2.4);
+    for (const e of enemies) if (e.hp > 0 && e.room === cur && Math.hypot(e.x + e.w / 2 - P.x - P.w / 2, e.y + e.h / 2 - P.y - P.h / 2) < 30) damage(e, {p: 1, a: .5}, Math.sign(e.x - P.x || 1) * 2, -1.5); }
   if (guard) { P.vx = Math.sign(P.x - sx || 1) * .6; snd(300, .12, 'square', .08, 120); }
   else { P.vx = Math.sign(P.x - sx || 1) * 2.2; P.vy = -2.4; P.atk = null; P.pull = null; P.slam = false; P.slamHop = false; }
   snd(220, .22, 'square', .12, 70);
@@ -670,7 +936,7 @@ function updateAxe() {
   } else if (axe.st === 'ret') {
     const h = hand(), dx = h.x - axe.x, dy = h.y - axe.y, d = Math.hypot(dx, dy);
     axe.retV = Math.min(axe.retV + .25, 5.2);
-    if (d < axe.retV + 2) { axe.st = 'hand'; P.thrCd = THR_CD; snd(1200, .05, 'square', .04); return; }   // 도끼가 손에 돌아오면 어떻게 왔든(회수·끌려가기·방 이동) 잠깐 못 던짐
+    if (d < axe.retV + 2) { axe.st = 'hand'; P.thrCd = cdv(THR_CD); snd(1200, .05, 'square', .04); return; }   // 도끼가 손에 돌아오면 어떻게 왔든(회수·끌려가기·방 이동) 잠깐 못 던짐
     axe.x += dx / d * axe.retV; axe.y += dy / d * axe.retV;
     for (const e of enemies) {
       if (e.hp <= 0 || axe.hitSet.has(e)) continue;
@@ -711,7 +977,7 @@ function updatePlayer() {
       else if (d < 9 || pl.t > 100) {
         if (pl.enemy) pullHit(pl.enemy, dx);
         else { P.vx *= .55; P.vy = Math.min(P.vy * .5, -1.8); }
-        P.pull = null; P.safe = SAFE; P.coyote = 8; recall(); axe.st = 'hand'; P.thrCd = THR_CD;
+        P.pull = null; P.safe = SAFE; P.coyote = 8; recall(); axe.st = 'hand'; P.thrCd = cdv(THR_CD);
       }
     }
     const r = move(P, true);
@@ -720,7 +986,7 @@ function updatePlayer() {
       if (Math.hypot(P.pull.tx - cx, P.pull.ty - cy) < 16) {
         // 바닥·벽에 닿아 멈춰도 적에게 끌려간 거면 끌어치기 판정 (땅 위 적에게 끌려가면 바닥에 먼저 닿아서 빠지던 문제)
         if (P.pull.enemy) pullHit(P.pull.enemy, P.pull.tx - cx); else P.vy = -1.8;
-        P.pull = null; P.safe = SAFE; P.coyote = 8; axe.st = 'hand'; P.thrCd = THR_CD;
+        P.pull = null; P.safe = SAFE; P.coyote = 8; axe.st = 'hand'; P.thrCd = cdv(THR_CD);
       }
     }
     P.ground = false;
@@ -783,6 +1049,7 @@ function updatePlayer() {
         const [kx, ky] = h.kb[P.ground ? 'ground' : 'air'];
         damage(e, upCoef(h.dmg), P.face * kx, ky, h.big);
         { const u = curUpg(); if (u && (u.burn || u.burnLast && P.atk.stage === WEAPONS[wpn].hits.length)) addBurn(e, u.burn || u.burnLast); }
+        if (!P.ground && has('ember') && !e.burn) addBurn(e, .2);
         if (h.heavy) { hitstop = Math.max(hitstop, 6); shake = Math.max(shake, 7); noise(.2, .3, 90); }
       }
     }
@@ -832,7 +1099,7 @@ function updatePlayer() {
   if (P.slam) for (const e of enemies) if (e.hp > 0 && e.slamHit !== P.slamId && overlaps({x: P.x - 2, y: P.y, w: P.w + 4, h: P.h + 2}, e)) { e.slamHit = P.slamId; damage(e, upCoef(SKILL[2].body), P.face, 1); }
   if (P.slam && P.ground) {
     const S = SKILL[2];
-    P.slam = false; P.slamRec = 10; P.skCd = S.cd; P.safe = Math.max(P.safe, 12);
+    P.slam = false; P.slamRec = 10; P.skCd = cdv(S.cd); P.safe = Math.max(P.safe, 12);
     shake = 8; hitstop = 5; noise(.3, .32, 100); snd(80, .3, 'square', .11, 35);
     burst(P.x + P.w / 2, P.y + P.h, 24, ['#9aa8ad', '#ffc07a', '#e8eef0'], 3, .12);
     for (const dx of [-1, 1]) for (let i = 1; i <= 5; i++) parts.push({x: P.x + P.w / 2 + dx * i * 7, y: P.y + P.h - 1, vx: dx * .6, vy: -.8 - Math.random(), life: 14 + i * 2, c: i % 2 ? '#ffc07a' : '#9aa8ad', g: .08});
@@ -854,7 +1121,7 @@ function startSlam() {
 function startDash() {
   const a = aimDir(P.x + P.w / 2, P.y + P.h / 2);
   if (Math.abs(a.ux) > .2) P.face = Math.sign(a.ux);
-  P.dash = {t: 0, ux: a.ux, uy: a.uy, hits: new Set()}; P.atk = null; P.again = false; P.skCd = SKILL[1].cd + SKILL[1].t;
+  P.dash = {t: 0, ux: a.ux, uy: a.uy, hits: new Set()}; P.atk = null; P.again = false; P.skCd = cdv(SKILL[1].cd) + SKILL[1].t;
   sWhoosh(true); snd(700, .08, 'sawtooth', .04, 1300);
 }
 function blinkBoom(x, y) {
@@ -872,7 +1139,7 @@ function blink() {
   blinkBoom(cx, cy);
   for (let k = 0; k < ok; k += 4) parts.push({x: cx + a.ux * k, y: cy + a.uy * k, vx: 0, vy: 0, life: 10 + k / 6, c: '#c9a2ff', g: 0});
   P.x += a.ux * ok; P.y += a.uy * ok; P.vx *= .3; P.vy = Math.min(P.vy, 0) * .3;
-  P.atk = null; P.again = false; P.safe = Math.max(P.safe, 20); P.skCd = S.cd;
+  P.atk = null; P.again = false; P.safe = Math.max(P.safe, 20); P.skCd = cdv(S.cd);
   if (curUpg() && curUpg().blinkShield) { P.shield = Math.round(stat('armor') * curUpg().blinkShield); P.shieldT = 180; }   // 결정 도끼
   blinkBoom(P.x + P.w / 2, P.y + P.h / 2);
   snd(1300, .12, 'sine', .07, 500);
@@ -1006,7 +1273,16 @@ function updateEnemies() {
     if (e.k === 'dummy') { e.wob *= .8; if (e.tt) e.tt--; else e.total = 0; continue; }
     if (axe.st === 'stuckE' && axe.tgt === e && e.stun < 4) e.stun = 4;
     const dx = P.x + P.w / 2 - (e.x + e.w / 2), dy = P.y + P.h / 2 - (e.y + e.h / 2), d = Math.hypot(dx, dy) || 1;
-    if (e.k === 'c') {
+    if (e.k === 'B') {   // 임시 보스: 다가오다가 가끔 크게 뛰어 덮침, 내려앉으면 바닥 충격파 둘. 체력 절반에 졸개 둘
+      if (!e.air) { e.face = Math.sign(dx) || e.face; e.vx += (e.face * .45 - e.vx) * .08; }
+      if (--e.t <= 0 && !e.air && !P.dead) { e.vy = -4.2; e.vx = Math.max(-1.8, Math.min(1.8, dx / 40)); e.air = true; e.t = 140 + Math.random() * 60; snd(110, .25, 'square', .08, 60); }
+      e.vy = Math.min(e.vy + .25, 5);
+      const r = move(e, false); if (r.hx) e.vx = 0;
+      if (r.ground) { e.vy = 0; if (e.air) { e.air = false; shake = Math.max(shake, 6); noise(.25, .3, 90);
+        for (const s of [-1, 1]) ebul.push({x: e.x + e.w / 2 + s * 12, y: e.y + e.h - 3, vx: s * 1.8, vy: 0, life: 90, dmg: e.dmg - 10, wave: true});
+        burst(e.x + e.w / 2, e.y + e.h, 16, ['#9aa8ad', '#3f8f7a'], 2.2, .1); } }
+      if (!e.adds && e.hp < e.max / 2) { e.adds = true; spawn('c', e.x - 12, e.y + e.h - 7, cur); spawn('c', e.x + e.w + 2, e.y + e.h - 7, cur); banner = {text: '포자충이 새끼를 뱉었다!', c: '#ff5233', t: 90}; }
+    } else if (e.k === 'c') {
       if (e.stun) { e.stun--; e.vx *= .9; }
       else {
         if (!groundAhead(e, Math.sign(e.vx)) ) e.vx = -e.vx;
@@ -1024,14 +1300,14 @@ function updateEnemies() {
         const want = d > 70 ? .04 : d < 45 ? -.04 : 0;
         e.vx += dx / d * want; e.vy += dy / d * want + Math.sin(e.ph) * .012;
         e.vx *= .97; e.vy *= .97;
-        if (--e.t <= 0 && d < 220 && !P.dead) { ebul.push({x: e.x + 4.5, y: e.y + 3.5, vx: dx / d * 1.05, vy: dy / d * 1.05, life: 300}); e.t = 120 + Math.random() * 80; snd(330, .1, 'triangle', .05, 200); }
+        if (--e.t <= 0 && d < 220 && !P.dead) { ebul.push({x: e.x + 4.5, y: e.y + 3.5, vx: dx / d * 1.05, vy: dy / d * 1.05, life: 300, dmg: e.dmg}); e.t = 120 + Math.random() * 80; snd(330, .1, 'triangle', .05, 200); }
       }
       const r = move(e, true); if (r.hx) e.vx *= -.5; if (r.hy) e.vy *= -.5;
     }
     if (e.x < ro.x + T) { e.x = ro.x + T; e.vx = Math.abs(e.vx); }
     if (e.x + e.w > ro.x + roomSize(cur).w - T) { e.x = ro.x + roomSize(cur).w - T - e.w; e.vx = -Math.abs(e.vx); }
     if (e.y < ro.y + T) { e.y = ro.y + T; e.vy = Math.abs(e.vy); }
-    if (!e.stun && !P.dead && overlaps(P, e) && !P.pull && !P.slam && !P.dash) hurt(e.x + e.w / 2);
+    if (!e.stun && !P.dead && overlaps(P, e) && !P.pull && !P.slam && !P.dash) hurt(e.x + e.w / 2, e.dmg);
   }
   enemies = enemies.filter(e => e.hp > 0);
   for (const b of ebul) {
@@ -1041,18 +1317,20 @@ function updateEnemies() {
       const hb = swingBox(curHit());
       if (b.x > hb.x && b.x < hb.x + hb.w && b.y > hb.y && b.y < hb.y + hb.h) { b.life = 0; burst(b.x, b.y, 6, ['#ffd34d', '#ffffff'], 1.5); snd(1400, .05, 'square', .05); continue; }
     }
-    if (!P.dead && b.x > P.x && b.x < P.x + P.w && b.y > P.y && b.y < P.y + P.h) { b.life = 0; hurt(b.x - b.vx); }
+    if (!P.dead && b.x > P.x && b.x < P.x + P.w && b.y > P.y && b.y < P.y + P.h) { b.life = 0; hurt(b.x - b.vx, b.dmg); }
   }
   ebul = ebul.filter(b => b.life > 0);
   if (ROOMS[cur].spawns.length && !cleared.has(cur) && !enemies.some(e => e.room === cur)) cleared.add(cur);
   if (arenaOn && ROOMS[cur].arena && !enemies.some(e => e.room === cur)) {
-    arenaOn = false; setDoor('D', '.');
-    banner = {text: ROOMS.D.name + ' 정리 완료! 문이 열렸다', c: '#ffd34d', t: 150};
+    arenaOn = false; setDoor(cur, '.');
+    banner = {text: ROOMS[cur].name + ' 정리 완료! 문이 열렸다', c: '#ffd34d', t: 150};
     snd(520, .12, 'square', .07, 780); setTimeout(() => snd(780, .2, 'square', .07, 1040), 120);
+    onRoomClear(cur);
   }
 }
 
 function update() {
+  if (ui) { press.jump = press.atk = press.thr = press.down = 0; return; }
   frame++;
   if (banner && --banner.t <= 0) banner = null;
   if (trans) {
@@ -1066,13 +1344,15 @@ function update() {
   }
   if (hitstop > 0) { hitstop--; return; }
   if (shake > 0) shake *= .84;
-  if (P.dead) { if (--P.dead === 0) { const k = kills; reset(); kills = k; } }
+  if (P.dead) { if (--P.dead === 0) { if (mode === 'run') ui = {k: 'over'}; else { const k = kills; reset(); kills = k; } } }
   else if (started) {
     updatePlayer();
     const k = roomAt(P.x + P.w / 2, P.y + P.h / 2);
     if (k && k !== cur) { enterRoom(k); return; }
   }
   { const c = camFor(cur, P.x + P.w / 2, P.y + P.h / 2); cam.x += (c.x - cam.x) * .2; cam.y += (c.y - cam.y) * .15; }
+  if (mode === 'run' && !P.dead && !trans) { const o = press.down && nearObj(); if (o) useObj(o); }
+  if (mode === 'run') updateDrops();
   updateAxe();
   tetherZap();
   updateBolts();
@@ -1093,7 +1373,7 @@ function update() {
   parts = parts.filter(p => p.life > 0);
   for (const n of nums) { n.y -= .35; n.t--; }
   nums = nums.filter(n => n.t > 0);
-  press.jump = press.atk = press.thr = 0;
+  press.jump = press.atk = press.thr = press.down = 0;
 }
 
 // ---------- 그리기 ----------
@@ -1187,6 +1467,7 @@ function draw() {
       wtxt('훈련용', e.x + 4, e.y - 10, '#9aa8ad', 'center');
       if (e.total) wtxt('합계 ' + e.total, e.x + 4, e.y - 16, '#ffd34d', 'center');
     } else if (e.k === 'c') spr(CRAWL2, CRP2, e.x + jx, e.y, e.face < 0, fl, .5);
+    else if (e.k === 'B') spr(CRAWL2, CRP2, e.x + jx, e.y - 1, e.face < 0, fl, 1.1);
     else spr(DRONE2, e.t < 24 && frame % 6 < 3 ? {...DRP2, e: '#ffffff'} : DRP2, e.x + jx, e.y + Math.sin(e.ph * 2) * .8, false, fl, .5);
   }
   for (const b of ebul) {
@@ -1196,6 +1477,32 @@ function draw() {
   }
 
   for (const b of pbul) drawWave(b);
+  for (const o of objs) {   // 승강구 · 모루 · 상점 진열대
+    if (o.room !== cur && !(trans && o.room === trans.prev) || o.k === 'P' || o.hidden) continue;
+    const x = o.x, y = o.y;
+    if (o.k === 'H') {
+      ctx.fillStyle = '#05080a'; ctx.fillRect(x - 9, y - 3, 18, 3);
+      for (let i = 0; i < 16; i += 2) { ctx.fillStyle = (i + (frame >> 3)) % 4 < 2 ? '#ffd34d' : '#2a3439'; ctx.fillRect(x - 8 + i, y - 2.5, 2, 2); }
+      ctx.fillStyle = frame % 40 < 20 ? '#ffd34d' : '#8a6d1f'; ctx.fillRect(x - .5, y - 14, 1, 1); ctx.fillRect(x - 1.5, y - 13, 3, 1); ctx.fillRect(x - 2.5, y - 12, 5, 1);   // 아래 화살표 반대(위로 표시)
+    } else if (o.k === 'A') {
+      const c = run && run.anvil ? '#3a4a52' : '#9aa8ad';
+      ctx.fillStyle = '#05080a'; ctx.fillRect(x - 8, y - 8, 16, 8);
+      ctx.fillStyle = c; ctx.fillRect(x - 7, y - 7, 14, 2); ctx.fillRect(x - 4, y - 5, 8, 2); ctx.fillRect(x - 6, y - 3, 12, 3);
+      if (!(run && run.anvil) && frame % 30 < 15) { ctx.fillStyle = '#ffc07a'; ctx.fillRect(x + 3, y - 9, .5, .5); ctx.fillRect(x - 3, y - 10, .5, .5); }
+    } else if (o.k === 'S') {
+      ctx.fillStyle = '#05080a'; ctx.fillRect(x - 6, y - 5, 12, 5); ctx.fillStyle = '#3a4a52'; ctx.fillRect(x - 5, y - 4, 10, 4);
+      if (!o.sold) {
+        const iy = y - 11 + Math.sin(frame * .06 + x) * 1, c = o.t === 'relic' ? TAGC[RELIC[o.relic].tag] : o.t === 'potion' ? '#ff5a5a' : '#b8c4c9';
+        ctx.fillStyle = '#05080a'; ctx.fillRect(x - 3, iy - 3, 6, 6); ctx.fillStyle = c;
+        if (o.t === 'potion') { ctx.fillRect(x - 2, iy - 1, 4, 3); ctx.fillRect(x - 1, iy - 2.5, 2, 2); }
+        else if (o.t === 'reroll') { ctx.fillRect(x - 2.5, iy - 2.5, 5, 5); ctx.fillStyle = '#05080a'; ctx.fillRect(x - 1.5, iy - 1.5, 1, 1); ctx.fillRect(x + .5, iy + .5, 1, 1); }
+        else { ctx.fillRect(x - 2, iy - 1, 4, 2); ctx.fillRect(x - 1, iy - 2, 2, 4); }
+        wtxt(o.price + '셀', x, y - 20, run.cells >= o.price ? '#ffd34d' : '#8a6d1f', 'center', F7);
+      }
+    }
+  }
+  for (const d of drops) { ctx.fillStyle = '#05080a'; ctx.fillRect(d.x - 1.5, d.y - 1.5, 3, 3); ctx.fillStyle = frame % 6 < 3 ? '#ffd34d' : '#ffe9a0'; ctx.fillRect(d.x - 1, d.y - 1, 2, 2); }
+  if (mode === 'run' && !P.dead && !ui) { const o = nearObj(); if (o) wtxt((isTouch ? '▼ ' : '↓ ') + objLabel(o), o.x, o.y - (o.k === 'S' ? 30 : 22), '#e8eef0', 'center', F7); }
   // 사슬
   if (axe.st !== 'hand' && !P.dead) {
     const h = hand(), dx = axe.x - h.x, dy = axe.y - h.y, d = Math.hypot(dx, dy), n = Math.floor(d / 1.5);
@@ -1276,28 +1583,84 @@ function hud() {
     ctx.fillStyle = '#05080a'; ctx.fillRect(x, 30, 32, 5);
     ctx.fillStyle = '#56676f'; ctx.fillRect(x + 1, 31, Math.round(30 * (1 - P.thrCd / THR_CD)), 3);
   } else txt(st, 12, 28, axe.st === 'stuck' || axe.st === 'stuckE' ? '#5aa9ff' : '#9aa8ad');
-  txt(ROOMS[cur].name, VW / 2, 12, '#e8eef0', 'center');
-  { const x0 = VW - 12 - UX * 14, y0 = 12;   // 작은 지도: 한 칸 = 14×9, 큰 방은 칸 수만큼
+  txt((mode === 'run' ? mapLabel() + '  ' : '') + ROOMS[cur].name, VW / 2, 12, '#e8eef0', 'center');
+  { const B = enemies.find(e => e.k === 'B' && e.room === cur && e.hp > 0);   // 보스 체력
+    if (B) { const w = 180, x = (VW - w) / 2; ctx.fillStyle = '#05080a'; ctx.fillRect(x - 1, 24, w + 2, 6); ctx.fillStyle = '#3a1a17'; ctx.fillRect(x, 25, w, 4);
+      ctx.fillStyle = '#ff5233'; ctx.fillRect(x, 25, Math.round(w * B.hp / B.max), 4); } }
+  const MW = UX > 6 ? 10 : 14, MH = UX > 6 ? 6 : 9;
+  { const x0 = VW - 12 - UX * MW, y0 = 12;   // 작은 지도: 방 한 칸 = 14×9(맵이 길면 10×6)
     for (const k in ROOMS) {
-      const r = ROOMS[k], x = x0 + r.gx * 14, y = y0 + r.gy * 9, w = r.w * 14 - 2, h = r.h * 9 - 2;
+      if (mode === 'run' && !visited.has(k)) continue;   // 한 판에서는 가 본 방만
+      const r = ROOMS[k], x = x0 + r.gx * MW, y = y0 + r.gy * MH, w = r.w * MW - 2, h = r.h * MH - 2;
       ctx.fillStyle = '#05080a'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
       ctx.fillStyle = k === cur ? '#ffd34d' : cleared.has(k) ? '#3f8f7a' : visited.has(k) ? '#56676f' : '#1d272d'; ctx.fillRect(x, y, w, h);
-      if (r.arena && arenaOn) { ctx.fillStyle = '#ff5233'; ctx.fillRect(x + 5, y + 2, 2, 3); }
+      if (r.arena && arenaOn && k === cur) { ctx.fillStyle = '#ff5233'; ctx.fillRect(x + 3, y + 1, 2, 3); }
+      if (r.kind && 'shop anvil exit boss'.includes(r.kind) && k !== cur) { ctx.fillStyle = {shop: '#ffd34d', anvil: '#ffc07a', exit: '#5aa9ff', boss: '#ff5233'}[r.kind]; ctx.fillRect(x + w / 2 - 1, y + h / 2 - 1, 2, 2); }
     } }
-  txt('처치 ' + kills, VW - 12, 34 + 9, '#9aa8ad', 'right');
-  { const W = WEAPONS[wpn], u = curUpg(), t = (isTouch ? '' : '[' + (wpn + 1) + '] ') + W.name;
+  { const y = 12 + UY * MH + 6;
+    if (mode === 'run') {
+      txt('연료 셀 ' + run.cells, VW - 12, y, '#ffd34d', 'right');
+      txt('포션 ' + run.potions + '/' + run.potMax + ' · 리롤권 ' + run.rerolls, VW - 12, y + 12, '#9aa8ad', 'right', F7);
+      // 가진 유물: 분류 색 작은 네모
+      run.relics.forEach((id, i) => { const x = VW - 16 - (i % 12) * 6, yy = y + 24 + Math.floor(i / 12) * 6; ctx.fillStyle = '#05080a'; ctx.fillRect(x - 1, yy - 1, 6, 6); ctx.fillStyle = TAGC[RELIC[id].tag]; ctx.fillRect(x, yy, 4, 4); });
+    } else txt('처치 ' + kills, VW - 12, y, '#9aa8ad', 'right'); }
+  { const W = WEAPONS[wpn], u = curUpg(), t = (isTouch || mode === 'run' ? '' : '[' + (wpn + 1) + '] ') + W.name;
     txt(t, 12, 42, W.col[1]);
     if (u) { ctx.font = F9; txt('→ ' + u.name, 12 + Math.ceil(ctx.measureText(t).width) + 5, 42, ST_COL[u.el]); }
-    txt(isTouch ? '도끼 버튼: 바꾸기 · 강화 버튼: 강화 갈래' : '1~4 · Q: 도끼 바꾸기 · U: 강화 갈래 바꾸기', 12, 54, '#56676f', 'left', F7); }
+    txt(mode === 'run' ? (isTouch ? '포션 버튼: 회복 · ▼: 쓰기·사기' : 'F: 포션 · ↓: 쓰기·사기') : isTouch ? '도끼 버튼: 바꾸기 · 강화 버튼: 강화 갈래' : '1~4 · Q: 도끼 바꾸기 · U: 강화 갈래 바꾸기', 12, 54, '#56676f', 'left', F7); }
   if (banner) txt(banner.text, VW / 2, 68, banner.c, 'center');
-  if (!started) {
+  if (ui) drawUI();
+  else if (!started) {
     ctx.fillStyle = 'rgba(5,8,10,.8)'; ctx.fillRect(0, 74, VW, 70);
     txt(isTouch ? '화면을 터치해서 시작' : '클릭하거나 아무 키나 눌러서 시작', VW / 2, 82, '#ffd34d', 'center');
     txt(isTouch ? '공격 버튼 한 번에 휙휙 2연타 · 화면 탭으로 그쪽에 던지기' : '좌클릭 한 번에 휙휙 2연타 · 우클릭 마우스 방향으로 던지기', VW / 2, 100, '#e8eef0', 'center');
     txt(isTouch ? '박히면 다시 탭해서 날아가기 · 던지기 버튼은 도끼마다 다른 기술' : '박히면 우클릭으로 날아가기 · 우클릭은 도끼마다 다른 기술 · Space 점프', VW / 2, 116, '#9aa8ad', 'center');
     txt(isTouch ? '도끼 버튼으로 기본 도끼 4종 바꾸기' : '숫자 1~4 또는 Q로 기본 도끼 4종 바꾸기', VW / 2, 128, '#ffd34d', 'center', F7);
   }
-  if (P.dead) txt('함장 일지, 마지막 기록…', VW / 2, VH / 2 - 6, '#ff5233', 'center');
+  if (P.dead && !ui) txt('함장 일지, 마지막 기록…', VW / 2, VH / 2 - 6, '#ff5233', 'center');
+}
+// 글을 폭에 맞게 줄 나눔(한글은 글자 단위)
+function wrap(t, w, font) {
+  ctx.font = font; const out = []; let line = '';
+  for (const ch of t) { if (ctx.measureText(line + ch).width > w && line) { out.push(line.trimEnd()); line = ch === ' ' ? '' : ch; } else line += ch; }
+  if (line) out.push(line); return out;
+}
+function drawCard(c, title, tc, body, sub, hot) {
+  const over = mouse.seen && !isTouch && mouse.sx >= c.x && mouse.sx < c.x + c.w && mouse.sy >= c.y && mouse.sy < c.y + c.h;
+  ctx.fillStyle = '#05080a'; ctx.fillRect(c.x - 1, c.y - 1, c.w + 2, c.h + 2);
+  ctx.fillStyle = over ? '#1f2b31' : '#141c20'; ctx.fillRect(c.x, c.y, c.w, c.h);
+  ctx.fillStyle = tc; ctx.fillRect(c.x, c.y, c.w, 2);
+  if (hot) txt(hot, c.x + 5, c.y + 6, '#56676f', 'left', F7);
+  wrap(title, c.w - 10, F9).forEach((l, i) => txt(l, c.x + c.w / 2, c.y + 18 + i * 12, tc, 'center'));
+  wrap(body, c.w - 10, F7).forEach((l, i) => txt(l, c.x + 6, c.y + 46 + i * 10, '#c8d2d6', 'left', F7));
+  if (sub) txt(sub, c.x + c.w / 2, c.y + c.h - 14, '#9aa8ad', 'center', F7);
+}
+function drawUI() {
+  ctx.fillStyle = 'rgba(5,8,10,.86)'; ctx.fillRect(0, 0, VW, VH);
+  const cs = uiCards(), K = i => isTouch ? '' : '[' + (i + 1) + ']';
+  if (ui.k === 'title') {
+    txt('양도끼: 비상 사태', VW / 2, 18, '#ffd34d', 'center', 'bold 16px Galmuri11, monospace');
+    txt('연료가 바닥나 가는 우주군함에 비상 경보가 울린다. 손에 쥘 수 있는 건 도끼 하나뿐.', VW / 2, 42, '#c8d2d6', 'center', F7);
+    txt('들고 갈 도끼를 고르세요', VW / 2, 56, '#e8eef0', 'center', F7);
+    cs.forEach(c => { const W = WEAPONS[c.i]; drawCard(c, W.name, W.col[1], W.desc, '', K(c.i)); });
+    txt(isTouch ? '▶ 훈련실 (여기를 탭)' : '[T] 훈련실', VW / 2, 200, '#9aa8ad', 'center', F7);
+  } else if (ui.k === 'relic') {
+    txt('유물 선택', VW / 2, 30, '#ffd34d', 'center', 'bold 12px Galmuri11, monospace');
+    txt('하나를 골라 가져가세요', VW / 2, 50, '#9aa8ad', 'center', F7);
+    const tagName = {p: '물리', e: '전기', z: '플라즈마', crit: '치명타', armor: '방어', hp: '생존', util: '보조'};
+    cs.forEach(c => { const r = RELIC[ui.opts[c.i]]; drawCard(c, r.name, TAGC[r.tag], r.desc, tagName[r.tag], K(c.i)); });
+    txt((isTouch ? '여기를 탭해서 리롤' : '[E] 리롤') + ' · 리롤권 ' + run.rerolls + '장', VW / 2, 200, run.rerolls ? '#e8eef0' : '#56676f', 'center', F7);
+  } else if (ui.k === 'anvil') {
+    txt('모루 · ' + WEAPONS[wpn].name + ' 강화', VW / 2, 30, '#ffc07a', 'center', 'bold 12px Galmuri11, monospace');
+    txt('강화는 한 판에 한 번뿐이에요', VW / 2, 50, '#9aa8ad', 'center', F7);
+    cs.forEach(c => { const u = UPG[wpn][c.i]; drawCard(c, u.name, ST_COL[u.el], u.desc, '', K(c.i)); });
+    txt(isTouch ? '여기를 탭해서 나중에' : '[Esc] 나중에', VW / 2, 200, '#9aa8ad', 'center', F7);
+  } else {
+    const win = ui.k === 'win';
+    txt(win ? '탈출 성공!' : '함장 일지, 마지막 기록…', VW / 2, 80, win ? '#ffd34d' : '#ff5233', 'center', 'bold 16px Galmuri11, monospace');
+    txt((win ? '모든 구역을 돌파했다' : '도달: ' + mapLabel() + ' ' + CHAPTERS[run.ch].name) + ' · 처치 ' + kills + ' · 유물 ' + run.relics.length + '개 · 연료 셀 ' + run.cells, VW / 2, 110, '#c8d2d6', 'center', F7);
+    txt(isTouch ? '화면을 탭하면 처음으로' : '아무 키나 누르면 처음으로', VW / 2, 140, '#9aa8ad', 'center', F7);
+  }
 }
 
 // ---------- 입력, 화면 ----------
@@ -1308,18 +1671,24 @@ function begin() {
 }
 let isTouch = matchMedia('(pointer: coarse)').matches, touchThrow = null;
 if (isTouch) document.body.classList.add('touch');
-const GAME_KEYS = ['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyJ', 'KeyK', 'KeyL', 'KeyW', 'KeyA', 'KeyS', 'KeyD'];
+const GAME_KEYS = ['Escape', 'Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'KeyJ', 'KeyK', 'KeyL', 'KeyW', 'KeyA', 'KeyS', 'KeyD'];
 addEventListener('keydown', e => {
   if (GAME_KEYS.includes(e.code)) e.preventDefault();
-  if (!started) { begin(); return; }
+  if (!started) { begin(); if (!ui) return; }
+  if (ui) { if (!e.repeat) uiKey(e.code); return; }
   if (!e.repeat) {
     if (e.code === 'Space' || e.code === 'KeyK' || e.code === 'KeyW' || e.code === 'ArrowUp') press.jump = 1;
+    if (e.code === 'KeyS' || e.code === 'ArrowDown') press.down = 1;
+    if (e.code === 'KeyF') drinkPotion();
     if (e.code === 'KeyJ') press.atk = 1;
     if (e.code === 'KeyL') press.thr = 1;
-    if (e.code === 'KeyR') { reset(); kills = 0; }
-    if (/^Digit[1-4]$/.test(e.code)) setWeapon(+e.code[5] - 1);
-    if (e.code === 'KeyQ') setWeapon((wpn + 1) % WEAPONS.length);
-    if (e.code === 'KeyU') cycleUpg();
+    if (mode === 'train') {   // 훈련실 전용
+      if (e.code === 'KeyR') { reset(); kills = 0; }
+      if (/^Digit[1-4]$/.test(e.code)) setWeapon(+e.code[5] - 1);
+      if (e.code === 'KeyQ') setWeapon((wpn + 1) % WEAPONS.length);
+      if (e.code === 'KeyU') cycleUpg();
+    }
+    if (e.code === 'Escape' && mode === 'train' && !/train/.test(location.search)) ui = {k: 'title'};
   }
   keys[e.code] = true;
 });
@@ -1330,7 +1699,8 @@ cv.addEventListener('pointermove', toView);
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); cv.focus(); toView(e);
   if (e.pointerType === 'touch' && !isTouch) { isTouch = true; document.body.classList.add('touch'); fit(); }
-  if (!started) { begin(); return; }
+  if (!started) { begin(); if (!ui) return; }
+  if (ui) { uiClick(mouse.sx, mouse.sy); return; }
   if (e.pointerType === 'touch') { touchThrow = 'tap'; press.thr = 1; return; }   // 탭한 곳으로 던지기 / 박혔으면 끌려가기
   if (e.button === 2) press.thr = 1; else press.atk = 1;
 });
@@ -1344,9 +1714,12 @@ for (const b of document.querySelectorAll('#pad button')) {
     if (k === 'Space' || k === 'KeyW') press.jump = 1;   // ▲ 도 점프(누른 채 던지면 위 대각선)
     if (k === 'KeyJ') press.atk = 1;
     if (k === 'KeyL') { touchThrow = 'pad'; press.thr = 1; }
-    if (k === 'KeyR') { reset(); kills = 0; }
-    if (k === 'KeyQ') setWeapon((wpn + 1) % WEAPONS.length);
-    if (k === 'KeyU') cycleUpg();
+    if (ui) { if (k === 'KeyS') uiKey('Enter'); return; }
+    if (k === 'KeyS') press.down = 1;
+    if (k === 'KeyF') drinkPotion();
+    if (k === 'KeyR') { if (mode === 'train') { reset(); kills = 0; } else ui = {k: 'over'}; }
+    if (k === 'KeyQ' && mode === 'train') setWeapon((wpn + 1) % WEAPONS.length);
+    if (k === 'KeyU' && mode === 'train') cycleUpg();
   };
   const up = e => { e.preventDefault(); b.classList.remove('on'); keys[k] = false; };
   b.addEventListener('pointerdown', down);
@@ -1378,6 +1751,7 @@ document.querySelectorAll('#res button').forEach(b => b.addEventListener('click'
 function start() {
   setRes(/res=384/.test(location.search) ? 1 : 0);   // ?res=384 로 예전 비교용 화면
   reset(); fit();
+  if (!/train/.test(location.search)) ui = {k: 'title'};   // ?train 이면 바로 훈련실(실험실용)
   let last = performance.now(), acc = 0;
   const loop = t => {
     acc += Math.min(t - last, 100); last = t;
@@ -1388,7 +1762,7 @@ function start() {
   requestAnimationFrame(loop);
 }
 // 자동 플레이 녹화용 읽기 창구 (게임 동작에는 영향 없음)
-window.__G = {stat, curUpg, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }};
+window.__G = {stat, curUpg, startRun, nextMap, get run() { return run; }, get ui() { return ui; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }};
 const fontsReady = document.fonts?.load ? Promise.all([document.fonts.load(F9), document.fonts.load(F7)]).catch(() => {}) : Promise.resolve();
 fontsReady.then(start, start);
 }

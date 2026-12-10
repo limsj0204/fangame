@@ -6,7 +6,7 @@ async function open(opts = {}) {
   const ctx = await b.newContext({ viewport: { width: 1152, height: 672 }, ...(opts.video ? { recordVideo: { dir: opts.video, size: { width: 1152, height: 672 } } } : {}) });
   const p = await ctx.newPage();
   await p.clock.install();
-  await p.goto('file://' + __dirname + '/' + (opts.page || 'game.html'));
+  await p.goto('file://' + __dirname + '/' + (opts.page || 'game.html') + (opts.run ? '' : '?train'));
   await p.addStyleTag({ content: 'h1,.sub,.tune,.info,.note,.pad{display:none!important}.wrap{padding:0!important;max-width:none!important}.screen{padding:0!important;border:0!important;box-shadow:none!important}canvas{width:1152px!important;height:auto!important}body{overflow:hidden}' });
   await p.clock.runFor(500);
   await p.evaluate(() => { const s = document.getElementById('spd'); });
