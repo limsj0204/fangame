@@ -882,7 +882,7 @@ function loadMap(ch, mi) {
 const mapLabel = () => (run.ch + 1) + '-' + (run.mi === 3 ? '보스' : run.mi + 1);
 function nextMap() {
   if (run.mi < 3) return loadMap(run.ch, run.mi + 1);
-  if (run.ch < 2) { P.hp = Math.min(stat('hp'), P.hp + Math.round(stat('hp') * .5)); return loadMap(run.ch + 1, 0); }
+  if (run.ch < 2) return loadMap(run.ch + 1, 0);   // 회복은 보스 처치 때(50%) 이미 받음
   ui = {k: 'win', at: performance.now()};
 }
 function relicOffer(n) {
