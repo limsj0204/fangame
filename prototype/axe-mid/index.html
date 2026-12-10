@@ -575,7 +575,13 @@ const RELICS = [
   {id: 'recycle', name: '연료 재활용기', tag: 'util', desc: '적을 처치하면 연료 셀 +1'},
   {id: 'nut', name: '행운의 너트', tag: 'util', desc: '유물 선택지 +1 · 리롤권 +1', now: () => { run.rerolls++; }},
 ];
-const RELIC = Object.fromEntries(RELICS.map(r => [r.id, r]));
+// 유물이 모자랄 때 채우는 보급품(여러 번 받을 수 있음, 유물 목록에는 안 들어감)
+const SUPPLIES = [
+  {id: 'sup_cells', name: '연료 셀 꾸러미', tag: 'util', desc: '연료 셀 +25', supply: true, now: () => { run.cells += 25; }},
+  {id: 'sup_heal', name: '구급 상자', tag: 'hp', desc: '체력 40 회복', supply: true, now: () => { P.hp = Math.min(stat('hp'), P.hp + 40); }},
+  {id: 'sup_hp', name: '강화 슈트 조각', tag: 'hp', desc: '최대 체력 +10 · 체력 10 회복', supply: true, now: () => { bonus.hp = (bonus.hp || 0) + 10; P.hp += 10; }},
+];
+const RELIC = Object.fromEntries([...RELICS, ...SUPPLIES].map(r => [r.id, r]));
 let mseed = 1;
 const mrnd = () => (mseed = mseed * 16807 % 2147483647) / 2147483647;
 const pick = a => a[Math.floor(mrnd() * a.length)];
@@ -653,13 +659,14 @@ function nextMap() {
 function relicOffer(n) {
   const pool = RELICS.filter(r => !run.relics.includes(r.id)), out = [];
   while (out.length < n && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0].id);
+  for (const sp of SUPPLIES) if (out.length < n) out.push(sp.id);
   return out;
 }
 function openRelicChoice() { const o = relicOffer(has('nut') ? 4 : 3); if (o.length) ui = {k: 'relic', opts: o}; }
 function gainRelic(id) {
-  const r = RELIC[id]; run.relics.push(id); if (r.now) r.now();
+  const r = RELIC[id]; if (!r.supply) run.relics.push(id); if (r.now) r.now();
   P.hp = Math.min(P.hp, stat('hp'));
-  banner = {text: '유물: ' + r.name + ' · ' + r.desc, c: TAGC[r.tag], t: 150}; snd(660, .1, 'square', .06, 1320);
+  banner = {text: (r.supply ? '보급품: ' : '유물: ') + r.name + ' · ' + r.desc, c: TAGC[r.tag], t: 150}; snd(660, .1, 'square', .06, 1320);
 }
 // 방을 정리했을 때(전투방·보스방)
 function onRoomClear(k) {
@@ -1648,7 +1655,7 @@ function drawUI() {
     txt('유물 선택', VW / 2, 30, '#ffd34d', 'center', 'bold 12px Galmuri11, monospace');
     txt('하나를 골라 가져가세요', VW / 2, 50, '#9aa8ad', 'center', F7);
     const tagName = {p: '물리', e: '전기', z: '플라즈마', crit: '치명타', armor: '방어', hp: '생존', util: '보조'};
-    cs.forEach(c => { const r = RELIC[ui.opts[c.i]]; drawCard(c, r.name, TAGC[r.tag], r.desc, tagName[r.tag], K(c.i)); });
+    cs.forEach(c => { const r = RELIC[ui.opts[c.i]]; drawCard(c, r.name, TAGC[r.tag], r.desc, r.supply ? '보급품' : tagName[r.tag], K(c.i)); });
     txt((isTouch ? '여기를 탭해서 리롤' : '[E] 리롤') + ' · 리롤권 ' + run.rerolls + '장', VW / 2, 200, run.rerolls ? '#e8eef0' : '#56676f', 'center', F7);
   } else if (ui.k === 'anvil') {
     txt('모루 · ' + WEAPONS[wpn].name + ' 강화', VW / 2, 30, '#ffc07a', 'center', 'bold 12px Galmuri11, monospace');
@@ -1762,7 +1769,7 @@ function start() {
   requestAnimationFrame(loop);
 }
 // 자동 플레이 녹화용 읽기 창구 (게임 동작에는 영향 없음)
-window.__G = {stat, curUpg, startRun, nextMap, loadMapFor: (ch, mi) => loadMap(ch, mi), get run() { return run; }, get ui() { return ui; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }};
+window.__G = {stat, curUpg, startRun, nextMap, loadMapFor: (ch, mi) => loadMap(ch, mi), openRelic: () => openRelicChoice(), get run() { return run; }, get ui() { return ui; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }};
 const fontsReady = document.fonts?.load ? Promise.all([document.fonts.load(F9), document.fonts.load(F7)]).catch(() => {}) : Promise.resolve();
 fontsReady.then(start, start);
 }
