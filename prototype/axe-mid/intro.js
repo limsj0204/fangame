@@ -22,7 +22,8 @@ function introNext(skip) {
   ui.out = now; ui.skip = skip;
   if (ui.i === 4) { snd(1800, .12, 'square', .05, 2600); noise(.08, .12, 3000); }   // 도끼를 벽에서 뗌
 }
-function introEnd() { store.set('axe-intro', '1'); const w = ui.w; ui = null; if (w === undefined || w < 0) { ui = {k: 'title'}; return; } startRun(w); }
+function introEnd() { store.set('axe-intro', '1'); const w = ui.w; ui = null; if (w === -2) return;   // 훈련실 테스트 메뉴에서 본 거면 훈련실로
+  if (w === undefined || w < 0) { ui = {k: 'title'}; return; } startRun(w); }
 function introKey(code) {
   if (code === 'Escape') introNext(true);
   else if (code === 'Space' || code === 'Enter' || code === 'KeyJ' || code === 'KeyX' || code === 'KeyS') introNext(false);
@@ -173,9 +174,9 @@ function musToggle() {
 function wantSong() {
   if (ui && ui.k === 'intro') return CUTS[ui.i].song;
   if (ui && ui.k === 'over') return null;
-  if (mode === 'run' && run && ROOMS && ROOMS[cur]) {
+  if ((mode === 'run' && run || tch != null) && ROOMS && ROOMS[cur]) {   // 한 판, 또는 훈련실 시험장
     if (ROOMS[cur].kind === 'boss' && enemies.some(e => e.boss && e.hp > 0)) return 'boss';
-    return ['ch1', 'ch2', 'ch3'][run.ch];
+    return ['ch1', 'ch2', 'ch3'][chNow()];
   }
   return 'drift';
 }

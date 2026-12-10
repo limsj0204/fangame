@@ -620,6 +620,8 @@ const press = {jump: 0, atk: 0, thr: 0, down: 0};
 let started = false, frame = 0, shake = 0, hitstop = 0, kills = 0;
 let booms = [];   // 부풀이 터짐 예고 {x, y, t, dmg}
 let P, axe, enemies, ebul, pbul, parts, nums, zaps, chips, wpn = 0;
+let tch = null;   // 훈련실 시험장의 챕터(0~2). 보통 훈련실이면 null
+const chNow = () => mode === 'run' ? run.ch : tch ?? 0;
 let cur = 'A', trans = null, visited = new Set(), cleared = new Set(), arenaOn = false, banner = null;
 const Z = 2, cam = {x: 0, y: 0};
 const SAFE = 30, THR_CD = 45, AXV = 3.9;
@@ -1050,7 +1052,7 @@ function onRoomClear(k) {
 function dropCells(e) {
   if (mode !== 'run') return;
   let n = e.child ? (Math.random() < .4 ? 1 : 0) : Math.round(({...MOB_CELLS, B: 20, d: 3, k: 4, m: 2, j: 3, n: 5, r: 3, g: 4, u: 3}[e.k] ?? 2) * DIFF[run.ch].cells) + (Math.random() < .3 ? 1 : 0) + (has('recycle') ? 1 : 0);
-  if (e.loot) { n += e.loot + 3; banner = {text: '훔친 연료 셀 ' + e.loot + '개 + 덤 3개를 되찾았다!', c: '#ffd34d', t: 120}; }   // 연료 도둑   // 주머니가 뽑은 말랑이은 거의 안 줌
+  if (e.loot) { n += e.loot + 3; banner = {text: '훔친 연료 셀 ' + e.loot + '개 + 덤 3개를 되찾았다!', c: '#ffd34d', t: 120}; }   // 연료 도둑   // 주머니가 뽑은 말랑이는 거의 안 줌
   for (let i = 0; i < n; i++) drops.push({x: e.x + e.w / 2, y: e.y + e.h / 2, vx: (Math.random() - .5) * 2.4, vy: -1 - Math.random() * 1.6, t: 0});
 }
 function updateDrops() {
@@ -1114,18 +1116,20 @@ function uiReroll() {
 }
 function uiKey(code) {
   if (ui.k === 'intro') return introKey(code);
+  if (ui.k === 'test') return testKey(code);
   if (uiLocked()) return;
   if (ui.k === 'bag') return bagKey(code);
   if (ui.k === 'over' || ui.k === 'win') { if (code !== 'Escape') { run = null; ui = {k: 'title'}; mode = 'train'; buildWorld(TRAIN_ROOMS); reset(); } return; }
   if (/^Digit[1-4]$/.test(code)) return uiChoose(+code[5] - 1);
   if (ui.k === 'title' && code === 'KeyG') { god = !god; snd(god ? 880 : 330, .08, 'square', .05); }
   else if (ui.k === 'title' && code === 'KeyC') startIntro(-1);
-  else if (ui.k === 'title' && code === 'KeyT') { ui = null; banner = {text: '훈련실 · 1~4 도끼 바꾸기 · U 강화 갈래 · 칩으로 능력치 · Esc 처음 화면', c: '#ffd34d', t: 200}; }
+  else if (ui.k === 'title' && code === 'KeyT') { ui = null; banner = {text: isTouch ? '훈련실 · 맨 위 방 이름을 탭하면 테스트 메뉴(컷신·챕터별 몹·보스)' : '훈련실 · Tab 테스트 메뉴(컷신·챕터별 몹·보스) · 1~4 도끼 · U 강화 갈래 · Esc 처음 화면', c: '#ffd34d', t: 200}; }
   else if (ui.k === 'relic' && code === 'KeyE') uiReroll();
   else if (ui.k === 'anvil' && (code === 'Escape' || code === 'KeyX')) ui = null;
 }
 function uiClick(x, y) {
   if (ui.k === 'intro') return introNext(x > VW - 130 && y < 24);
+  if (ui.k === 'test') return testClick(x, y);
   if (uiLocked()) return;
   if (ui.k === 'bag') return bagPointer(x, y);
   if (ui.k === 'over' || ui.k === 'win') return uiKey('Enter');
@@ -1139,6 +1143,7 @@ function uiClick(x, y) {
 }
 function reset() {
   if (mode !== 'train') { mode = 'train'; run = null; }
+  tch = null; testK = null;
   buildWorld(TRAIN_ROOMS); drops = [];
   newPlayer(3 * T, roomOrigin('A').y + (RH - 1) * T - 16, BASE_ST.hp);
   enemies = []; ebul = []; pbul = []; parts = []; nums = []; zaps = []; booms = [];
@@ -1152,11 +1157,89 @@ function reset() {
   setDoor('D', '.');
   Object.assign(cam, camFor('A', P.x + P.w / 2, P.y + P.h / 2));
 }
+// ---------- 훈련실 시험장: Tab(또는 B) 메뉴에서 컷신 · 챕터별 몹 · 챕터 보스 ----------
+// 몹 시험장은 그 챕터 몬스터를 모두 한 방(가로 2칸)에 모음. 벽 색 · 함정 · 음악 · 피해량도 그 챕터. 다 잡으면 2초 뒤 다시 나옴
+let testK = null, testRe = 0;
+const TEST_MENU = [
+  {t: '오프닝 컷신 보기', go: () => startIntro(-2)},
+  {t: '1챕터 몹 시험장', sub: '격납고 · 말랑이 단단이 매달이 해파리 젤리 통 도둑 두더지 부풀이', go: () => loadTest('mob', 0)},
+  {t: '2챕터 몹 시험장', sub: '기관 구역 · 정비봇 용접 로봇 포탑 크레인 수리 도크 · 컨베이어 · 증기', go: () => loadTest('mob', 1)},
+  {t: '3챕터 몹 시험장', sub: '함교 · 병사 방패병 저격병 암살자 차원문 · 레이저 격벽', go: () => loadTest('mob', 2)},
+  {t: '1챕터 보스', sub: BOSS_NAME.Q, go: () => loadTest('boss', 0)},
+  {t: '2챕터 보스', sub: BOSS_NAME.M, go: () => loadTest('boss', 1)},
+  {t: '3챕터 보스', sub: BOSS_NAME.K, go: () => loadTest('boss', 2)},
+  {t: '훈련실로 돌아가기', go: () => { reset(); kills = 0; }},
+];
+function openTest() { ui = {k: 'test', sel: 0}; snd(660, .06, 'square', .04); }
+const testRows = () => TEST_MENU.map((m, i) => ({x: VW / 2 - 130, y: 50 + i * 24, w: 260, h: 22, i}));
+function testKey(code) {
+  const n = TEST_MENU.length;
+  if (code === 'Escape' || code === 'Tab' || code === 'KeyB') ui = null;
+  else if (code === 'ArrowUp' || code === 'KeyW') ui.sel = (ui.sel + n - 1) % n;
+  else if (code === 'ArrowDown' || code === 'KeyS') ui.sel = (ui.sel + 1) % n;
+  else if (/^Digit[1-8]$/.test(code)) testGo(+code[5] - 1);
+  else if (code === 'Enter' || code === 'Space' || code === 'KeyJ') testGo(ui.sel);
+}
+function testClick(x, y) { for (const r of testRows()) if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return testGo(r.i); ui = null; }
+function testGo(i) { const m = TEST_MENU[i]; if (!m) return; ui = null; snd(880, .05, 'square', .04); m.go(); }
+function drawTest() {
+  ctx.fillStyle = 'rgba(5,8,10,.75)'; ctx.fillRect(0, 0, VW, VH);   // 훈련실 글자가 비치지 않게 더 어둡게
+  txt('테스트 메뉴', VW / 2, 24, '#ffd34d', 'center', 'bold 12px Galmuri11, monospace');
+  txt(isTouch ? '탭해서 고르기 · 빈 곳을 탭하면 닫기' : '↑↓ · Enter 또는 숫자 · Esc 닫기', VW / 2, 39, '#9aa8ad', 'center', F7);
+  for (const r of testRows()) {
+    const m = TEST_MENU[r.i], on = r.i === ui.sel;
+    ctx.fillStyle = on ? 'rgba(42,143,140,.45)' : 'rgba(255,255,255,.05)'; ctx.fillRect(r.x, r.y, r.w, r.h);
+    if (on) { ctx.fillStyle = '#5ef0c8'; ctx.fillRect(r.x, r.y, 2, r.h); }
+    txt((isTouch ? '' : r.i + 1 + '  ') + m.t, r.x + 8, r.y + (m.sub ? 8 : 12), on ? '#ffffff' : '#c8d2d6', 'left', F9);
+    if (m.sub) txt(m.sub, r.x + 8, r.y + 18, '#7f9198', 'left', F7);
+  }
+}
+// 몹 시험장 지도(60×17): 바닥 · 발판 넷 · 챕터별 함정(2챕터 컨베이어·증기, 3챕터 레이저 격벽)
+const TEST_SPAWNS = [
+  [['c', 5, 15], ['c', 8, 15], ['k', 14, 15], ['u', 20, 15], ['r', 26, 15], ['k', 31, 15], ['g', 36, 15], ['n', 46, 15], ['m', 9, 12], ['m', 25, 3], ['m', 41, 12], ['j', 30, 4], ['j', 51, 3], ['u', 53, 15]],
+  [['b', 5, 15], ['b', 7, 15], ['w', 14, 15], ['t', 24, 7], ['t', 52, 6], ['y', 18, 3], ['y', 44, 3], ['p', 32, 15], ['w', 50, 15], ['b', 40, 15]],
+  [['v', 6, 15], ['v', 9, 15], ['i', 16, 15], ['l', 24, 7], ['l', 52, 6], ['x', 30, 15], ['s', 36, 15], ['i', 44, 15], ['x', 50, 15]],
+];
+function testMap(ch) {
+  const W = RW * 2, m = Array.from({length: RH}, (_, j) => Array.from({length: W}, (_, i) => j === 0 || j === RH - 1 || i === 0 || i === W - 1 ? '#' : '.'));
+  const plat = (x, y, w) => { for (let i = 0; i < w; i++) m[y][x + i] = '-'; };
+  plat(6, 11, 6); plat(22, 8, 6); plat(38, 11, 6); plat(50, 7, 6);
+  if (ch === 1) { for (let i = 40; i < 48; i++) m[RH - 1][i] = '>'; for (let i = 10; i < 13; i++) m[RH - 1][i] = '<'; m[RH - 2][27] = 'V'; m[RH - 2][45] = 'V'; }
+  if (ch === 2) { m[1][20] = 'L'; m[12][40] = 'L'; }
+  for (const [k, x, y] of TEST_SPAWNS[ch]) m[y][x] = k;
+  return m.map(r => r.join(''));
+}
+function loadTest(kind, ch) {
+  reset(); kills = 0;
+  tch = ch; testK = kind; testRe = 0;
+  let room;
+  if (kind === 'mob') room = {gx: 0, gy: 0, w: 2, h: 1, name: (ch + 1) + '챕터 몹 시험장 · ' + CHAPTERS[ch].name, win: [[6, 2, 4, 2], [26, 2, 5, 2], [46, 2, 4, 2]], map: testMap(ch)};
+  else {   // 실제 보스방 틀(양쪽 문은 막음)
+    const t = TPL['boss' + (ch + 1)], map = t.map.map(r => r.split(''));
+    for (const d in t.doors) { const [dx, dy, dh, dw] = t.doors[d]; for (let j = 0; j < dh; j++) for (let i = 0; i < dw; i++) map[dy + j][dx + i] = '#'; }
+    room = {gx: 0, gy: 0, w: t.w, h: t.h, name: '보스 시험장 · ' + CHAPTERS[ch].boss, kind: 'boss', win: t.win, map: map.map(r => r.join(''))};
+  }
+  buildWorld({T: room});
+  for (const o of objs) o.hidden = true;   // 승강구는 숨김
+  let fy = 1; while (fy < RH - 1 && !isSolid(tile(3, fy + 1))) fy++;
+  newPlayer(3 * T, (fy + 1) * T - 16.01, BASE_ST.hp);
+  enemies = []; ebul = []; pbul = []; parts = []; nums = []; zaps = []; drops = []; chips = []; booms = []; haz = [];
+  cur = 'T'; trans = null; visited = new Set(['T']); cleared = new Set(); arenaOn = false;
+  testSpawn();
+  Object.assign(cam, camFor('T', P.x + P.w / 2, P.y + P.h / 2));
+  banner = {text: room.name + ' · R 다시 · Tab 메뉴 · Esc 훈련실', c: kind === 'boss' ? '#ff5233' : '#ffd34d', t: 200};
+}
+function testSpawn() { for (const [k, x, y] of ROOMS.T.spawns) spawn(k, x * T, y * T, 'T'); }
+function updateTest() {   // 몹 시험장: 다 잡으면 2초 뒤 다시
+  if (testK !== 'mob' || !P || P.dead) return;
+  if (enemies.some(e => e.room === 'T' && e.hp > 0)) { testRe = 0; return; }
+  if (++testRe === 120) { enemies = []; haz = []; testSpawn(); banner = {text: '몬스터가 다시 나왔다', c: '#9aa8ad', t: 80}; }
+}
 // 자리 글자가 그대로 오면 기본 몬스터로: f 말랑이 · h 천장 매달이 · o 포자 해파리 · q 젤리 통
 function spawn(k, x, y, room) {
   k = {f: 'c', h: 'm', o: 'j', q: 'n'}[k] || k;
-  if (k === 'B') k = BOSS_K[mode === 'run' ? run.ch : 0];   // 챕터 보스
-  const D = mode === 'run' ? DIFF[run.ch] : DIFF[0], rs = Math.random() < .5 ? -1 : 1, b = {k, room, x, y, vx: 0, vy: 0, hit: 0, stun: 0, face: 1};
+  if (k === 'B') k = BOSS_K[chNow()];   // 챕터 보스
+  const D = DIFF[chNow()], rs = Math.random() < .5 ? -1 : 1, b = {k, room, x, y, vx: 0, vy: 0, hit: 0, stun: 0, face: 1};
   let e;
   if (MOB_HP[k]) { e = spawnMob(k, b, x, y, D); e.hp = MOB_HP[k]; }
   else if (k === 'c') e = {...b, x: x - 3, w: 14, h: 7, vx: .5 * rs, hp: 80};
@@ -1168,12 +1251,12 @@ function spawn(k, x, y, room) {
     e = {...b, x: x - .5, y: ty * T - (tile(tx, ty - 1) === '-' ? 4.5 : 0), w: 9, h: 7, hp: 70, st: 'hang', t: 0, idle: Math.random() * 200};   // 발판은 얇게 그려져서 위로 붙임
   }
   else if (k === 'j') e = {...b, w: 10, h: 6, hp: 60, cx: x + T / 2, cy: y + T / 2, rx: 26, ry: 8, a: Math.random() * 6.28, dir: rs, ph: 0, ox: 0, oy: 0, t: 90 + Math.random() * 90};   // 포자 해파리: 타원 궤도
-  else if (k === 'n') e = {...b, x: x - 2, y: y + T - 9, w: 12, h: 9, hp: 170, t: 150, ph: 0};   // 젤리 통: 말랑이을 뽑음
+  else if (k === 'n') e = {...b, x: x - 2, y: y + T - 9, w: 12, h: 9, hp: 170, t: 150, ph: 0};   // 젤리 통: 말랑이를 뽑음
   else if (k === 'r') e = {...b, y: y + T - 9, w: 10, h: 9, hp: 50, st: 'seek', dir: rs, cd: 30, cd2: 0, t: 0, loot: 0};   // 연료 도둑
   else if (k === 'g') e = {...b, y: y + T - 7, w: 11, h: 7, hp: 110, st: 'under', under: true, fy: y + T - 7, dir: rs, t: 60};   // 두더지: 땅속에서 시작
   else if (k === 'u') e = {...b, y: y + T - 9, w: 10, h: 9, hp: 90, sw: .15, dir: rs};   // 부풀이: sw 부푼 정도(가만히 .15, 깨면 .75)
   else e = {...b, w: 9, h: 7, hp: 60, t: 120, ph: Math.random() * 6};
-  if (k === 'c') for (const d of [0, 3, -3, 6, -6]) { e.x += d; if (!overlapSolid(e)) break; e.x -= d; }   // 말랑이은 한 칸보다 길어서 벽에 박히지 않게
+  if (k === 'c') for (const d of [0, 3, -3, 6, -6]) { e.x += d; if (!overlapSolid(e)) break; e.x -= d; }   // 말랑이는 한 칸보다 길어서 벽에 박히지 않게
   if (k === 'g') e.y = e.fy + 99999;   // 땅속: 판정이 안 닿게 멀리
   if (k === 'j') { e.x = e.cx + Math.cos(e.a) * e.rx - e.w / 2; e.y = e.cy + Math.sin(e.a) * e.ry - e.h / 2; }
   e.hp = Math.round(e.hp * D.hp); e.max = e.hp; e.dmg = k === 'B' || e.boss ? D.dmg + 6 : D.dmg;
@@ -1290,7 +1373,7 @@ function damage(e, coef, kx, ky, big, forceCrit) {
   return r;
 }
 // 적에게 닿거나 탄에 맞음: 기본 20. 방어도로 줄고, 보호막이 먼저 받음
-function hurt(sx, base = mode === 'run' ? DIFF[run.ch].dmg : 12) {
+function hurt(sx, base = mode === 'run' || tch != null ? DIFF[chNow()].dmg : 12) {
   if (P.inv || P.safe || P.pull || P.dash || P.dead || god) return;
   const u = curUpg(), guard = u && u.guard && P.atk && curHit().heavy && P.atk.t < curHit().a1;   // 방벽 대도끼: 모으는 중
   let n = base * 100 / (100 + stat('armor')) * (guard ? .5 : 1);
@@ -1894,7 +1977,7 @@ function updateEnemies() {
         e.face = e.dir;
         const nw = 10 + e.sw * 5, nh = 9 + e.sw * 4; e.x -= (nw - e.w) / 2; e.y -= nh - e.h; e.w = nw; e.h = nh;
       }
-    } else if (e.k === 'n') {   // 젤리 통: 움직이지 않고 4초쯤마다 말랑이을 뱉음(자기 새끼 둘까지)
+    } else if (e.k === 'n') {   // 젤리 통: 움직이지 않고 4초쯤마다 말랑이를 뱉음(자기 새끼 둘까지)
       e.ph += .06; e.vx = 0;
       if (--e.t <= 0) {
         e.t = 230 + Math.random() * 60;
@@ -1960,7 +2043,7 @@ function updateEnemies() {
     if (!P.dead && b.x > P.x && b.x < P.x + P.w && b.y > P.y && b.y < P.y + P.h) { b.life = 0; hurt(b.x - b.vx, b.dmg); }
   }
   ebul = ebul.filter(b => b.life > 0);
-  updateHaz();
+  updateHaz(); updateTest();
   if (ROOMS[cur].spawns.length && !cleared.has(cur) && !enemies.some(e => e.room === cur)) cleared.add(cur);
   if (arenaOn && ROOMS[cur].arena && !enemies.some(e => e.room === cur)) {
     arenaOn = false; setDoor(cur, '.');
@@ -1985,7 +2068,7 @@ function update() {
   }
   if (hitstop > 0) { hitstop--; return; }
   if (shake > 0) shake *= .84;
-  if (P.dead) { if (--P.dead === 0) { if (mode === 'run') ui = {k: 'over', at: performance.now()}; else { const k = kills; reset(); kills = k; } } }
+  if (P.dead) { if (--P.dead === 0) { if (mode === 'run') ui = {k: 'over', at: performance.now()}; else { const k = kills; if (testK) loadTest(testK, tch); else reset(); kills = k; } } }
   else if (started) {
     updatePlayer();
     const k = roomAt(P.x + P.w / 2, P.y + P.h / 2);
@@ -2064,7 +2147,7 @@ function draw() {
   ctx.setTransform(RES, 0, 0, RES, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.save();
   if (shake > .3) ctx.translate(Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake));
-  const TC = CH_TILE[mode === 'run' ? run.ch : 0], chn = mode === 'run' ? run.ch : 0;   // 챕터별 벽 색
+  const TC = CH_TILE[chNow()], chn = chNow();   // 챕터별 벽 색
   ctx.fillStyle = TC.bg; ctx.fillRect(-8, -8, VW + 16, VH + 16);
   ctx.scale(Z, Z); ctx.translate(-Math.round(cam.x * Z) / Z, -Math.round(cam.y * Z) / Z);
   ctx.fillStyle = TC.grid;
@@ -2081,7 +2164,7 @@ function draw() {
   }
   const vx0 = Math.max(0, Math.floor(cam.x / T) - 1), vx1 = Math.min(COLS - 1, Math.ceil((cam.x + VW / Z) / T) + 1),   // 화면에 보이는 타일만
         vy0 = Math.max(0, Math.floor(cam.y / T) - 1), vy1 = Math.min(ROWS - 1, Math.ceil((cam.y + VH / Z) / T) + 1);
-  const spore = mode === 'run' && run.ch === 0;
+  const spore = (mode === 'run' || tch != null) && chNow() === 0;
   for (let ty = vy0; ty <= vy1; ty++) for (let tx = vx0; tx <= vx1; tx++) {
     const c = grid[ty][tx], x = tx * T, y = ty * T;
     // 맵 타일: 타일 1칸 = 16×16 (반 픽셀 단위로 그림 → 캐릭터 도트와 같은 크기)
@@ -2280,7 +2363,7 @@ function hud() {
     if (B) { const w = 180, x = (VW - w) / 2, open = B.st === 'stun' || B.st === 'heat'; ctx.fillStyle = '#05080a'; ctx.fillRect(x - 1, 24, w + 2, 6); ctx.fillStyle = '#3a1a17'; ctx.fillRect(x, 25, w, 4);
       ctx.fillStyle = open && frame % 10 < 5 ? '#ffd34d' : '#ff5233'; ctx.fillRect(x, 25, Math.round(w * B.hp / B.max), 4);
       for (const q of B.k === 'K' ? [.6, .25] : [.5]) { ctx.fillStyle = '#05080a'; ctx.fillRect(x + Math.round(w * q), 25, 1, 4); }
-      txt(BOSS_NAME[B.k] || CHAPTERS[run ? run.ch : 0].boss, VW / 2, 37, '#ff9a8a', 'center', F7); } }
+      txt(BOSS_NAME[B.k] || CHAPTERS[chNow()].boss, VW / 2, 37, '#ff9a8a', 'center', F7); } }
   const MW = UX > 6 ? 10 : 14, MH = UX > 6 ? 6 : 9;
   { const x0 = VW - 12 - UX * MW, y0 = 12;   // 작은 지도: 방 한 칸 = 14×9(맵이 길면 10×6)
     for (const k in ROOMS) {
@@ -2305,7 +2388,7 @@ function hud() {
   { const W = WEAPONS[wpn], u = curUpg(), t = (isTouch || mode === 'run' ? '' : '[' + (wpn + 1) + '] ') + W.name;
     txt(t, 12, 42, W.col[1]);
     if (u) { setFont(F9); txt('→ ' + u.name, 12 + Math.ceil(ctx.measureText(t).width) + 5, 42, ST_COL[u.el]); }
-    txt(mode === 'run' ? (isTouch ? '가방 · 포션 · ▼: 쓰기·사기 · 빠르게: 정리한 방에서 빨리' : 'Tab: 가방 · F: 포션 · ↓: 쓰기·사기 · Shift: 정리한 방에서 빠르게') : isTouch ? '도끼 버튼: 바꾸기 · 강화 버튼: 강화 갈래' : '1~4 · Q: 도끼 바꾸기 · U: 강화 갈래 바꾸기', 12, 54, '#56676f', 'left', F7); }
+    txt(mode === 'run' ? (isTouch ? '가방 · 포션 · ▼: 쓰기·사기 · 빠르게: 정리한 방에서 빨리' : 'Tab: 가방 · F: 포션 · ↓: 쓰기·사기 · Shift: 정리한 방에서 빠르게') : isTouch ? '도끼 버튼: 바꾸기 · 강화 버튼: 강화 갈래 · 맨 위 방 이름 탭: 테스트 메뉴' : '1~4 · Q: 도끼 바꾸기 · U: 강화 갈래 바꾸기 · Tab: 테스트 메뉴', 12, 54, '#56676f', 'left', F7); }
   if (banner) txt(banner.text, VW / 2, bannerY, banner.c, 'center');
   if (isTouch) { const b = document.querySelector('.pad .upg'), t = mode === 'run' ? '빠르게' : '강화'; if (b && b.textContent !== t) b.textContent = t;
     const w = document.querySelector('.pad .wpn'), tw = mode === 'run' ? '가방' : '도끼'; if (w && w.textContent !== tw) w.textContent = tw; }
@@ -2469,7 +2552,8 @@ function drawUI() {
   if (ui.k === 'intro') return drawIntro();
   ctx.fillStyle = 'rgba(5,8,10,.86)'; ctx.fillRect(0, 0, VW, VH);
   const cs = uiCards(), K = i => isTouch ? '' : '[' + (i + 1) + ']';
-  if (ui.k === 'title') {
+  if (ui.k === 'test') drawTest();
+  else if (ui.k === 'title') {
     txt('양도끼: 비상 사태', VW / 2, 18, '#ffd34d', 'center', 'bold 16px Galmuri11, monospace');
     txt('연료가 바닥나 가는 우주군함에 비상 경보가 울린다. 손에 쥘 수 있는 건 도끼 하나뿐.', VW / 2, 42, '#c8d2d6', 'center', F7);
     txt('들고 갈 도끼를 고르세요', VW / 2, 56, '#e8eef0', 'center', F7);
@@ -2521,12 +2605,14 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyJ') press.atk = 1;
     if (e.code === 'KeyL') press.thr = 1;
     if (mode === 'train') {   // 훈련실 전용
-      if (e.code === 'KeyR') { reset(); kills = 0; }
+      if (e.code === 'KeyR') { if (testK) loadTest(testK, tch); else reset(); kills = 0; }
+      if (e.code === 'Tab' || e.code === 'KeyB') { openTest(); keys[e.code] = false; return; }
       if (/^Digit[1-4]$/.test(e.code)) setWeapon(+e.code[5] - 1);
       if (e.code === 'KeyQ') setWeapon((wpn + 1) % WEAPONS.length);
       if (e.code === 'KeyU') cycleUpg();
     }
-    if (e.code === 'Escape' && mode === 'train' && !/train/.test(location.search)) ui = {k: 'title'};
+    if (e.code === 'Escape' && mode === 'train' && testK) { reset(); kills = 0; banner = {text: '훈련실로 돌아왔다', c: '#9aa8ad', t: 80}; }
+    else if (e.code === 'Escape' && mode === 'train' && !/train/.test(location.search)) ui = {k: 'title'};
   }
   keys[e.code] = true;
 });
@@ -2539,6 +2625,7 @@ cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch' && !isTouch) { isTouch = true; document.body.classList.add('touch'); fit(); }
   if (!started) { begin(); if (!ui) return; }
   if (ui) { uiClick(mouse.sx, mouse.sy); return; }
+  if (mode === 'train' && mouse.sy < 18 && Math.abs(mouse.sx - VW / 2) < 80) { openTest(); return; }   // 맨 위 방 이름: 테스트 메뉴
   if (e.pointerType === 'touch') { touchThrow = 'tap'; press.thr = 1; return; }   // 탭한 곳으로 던지기 / 박혔으면 끌려가기
   if (e.button === 2) press.thr = 1; else press.atk = 1;
 });
@@ -2557,7 +2644,7 @@ for (const b of document.querySelectorAll('#pad button')) {
     if (k === 'KeyQ' && mode === 'run' && !P.dead) { openBag(false); return; }
     if (k === 'KeyS') press.down = 1;
     if (k === 'KeyF') drinkPotion();
-    if (k === 'KeyR') { if (mode === 'train') { reset(); kills = 0; } else ui = {k: 'over'}; }
+    if (k === 'KeyR') { if (mode === 'train') { if (testK) loadTest(testK, tch); else reset(); kills = 0; } else ui = {k: 'over'}; }
     if (k === 'KeyQ' && mode === 'train') setWeapon((wpn + 1) % WEAPONS.length);
     if (k === 'KeyU' && mode === 'train') cycleUpg();
   };

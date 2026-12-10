@@ -117,7 +117,7 @@ function mobContact(e) {
 function updateMob(e, dx, dy, d) {
   if (!MOB_HP[e.k]) return false;
   if (e.hp <= 0) return true;   // 이번 프레임에 쓰러짐: 더 움직이지 않음(죽으면서 알·분신을 뱉지 않게)
-  const D = DIFF[run ? run.ch : 0], p = pc();
+  const D = DIFF[chNow()], p = pc();
   switch (e.k) {
   case 'b': {   // 꼬마 정비봇: 발판을 오가다 가까우면 깡충 뛰어듦
     if (e.stun) { e.stun--; e.vx *= .9; }
@@ -481,7 +481,7 @@ function updateHaz() {
   }
   haz = haz.filter(h => !h.done);
   // 맵 함정: 방을 정리하기 전까지만
-  if (mode !== 'run') return;
+  if (mode !== 'run' && tch == null) return;   // 함정은 한 판과 훈련실 시험장에서만
   for (const t of traps) {
     if (t.room !== cur || cleared.has(cur)) continue;
     const q = (frame + t.ph) % (t.k === 'V' ? 210 : 180);
@@ -492,12 +492,12 @@ function updateHaz() {
         for (let i = 0; i < 2; i++) parts.push({x: t.x + 1 + Math.random() * 6, y: t.y + T - 1, vx: (Math.random() - .5) * .6, vy: -2.2 - Math.random() * 1.2, life: 16, c: i ? '#e8eef0' : '#9aa8ad', g: .02});
         if (q === 165) noise(.5, .12, 1500);
         const box = {x: t.x, y: t.y + T - 34, w: T, h: 34};
-        if (!P.dead && overlaps(pb, box)) { hurt(t.x + T / 2, Math.round((mode === 'run' ? DIFF[run.ch].dmg : 12) * .7)); P.vy = Math.min(P.vy, -2.8); }
+        if (!P.dead && overlaps(pb, box)) { hurt(t.x + T / 2, Math.round((tch != null || mode === 'run' ? DIFF[chNow()].dmg : 12) * .7)); P.vy = Math.min(P.vy, -2.8); }
       }
     } else if (t.k === 'L') {   // 레이저 격벽: 80 켜짐 · 70 꺼짐 · 30 깜빡임(곧 켜짐)
       if (t.y1 === undefined) { let yy = t.y + T; while (yy < t.y + 300 && !isSolid(tile(Math.floor((t.x + 4) / T), Math.floor(yy / T)))) yy += 2; t.y1 = yy; }
       if (q === 0) snd(1000, .1, 'square', .02, 1400);
-      if (q < 80 && !P.dead && overlaps(pb, {x: t.x + 2.5, y: t.y + 3, w: 3, h: t.y1 - t.y - 3})) hurt(t.x + 4 < p.x ? t.x : t.x + 8, Math.round((mode === 'run' ? DIFF[run.ch].dmg : 12) * .8));
+      if (q < 80 && !P.dead && overlaps(pb, {x: t.x + 2.5, y: t.y + 3, w: 3, h: t.y1 - t.y - 3})) hurt(t.x + 4 < p.x ? t.x : t.x + 8, Math.round((tch != null || mode === 'run' ? DIFF[chNow()].dmg : 12) * .8));
     }
   }
 }
@@ -525,7 +525,7 @@ function drawHaz() {
       ctx.fillStyle = fl ? '#ff5233' : '#ffd34d'; ctx.fillRect(h.x - 3, h.y - 1, 6, 1);
     }
   }
-  if (mode !== 'run') return;
+  if (mode !== 'run' && tch == null) return;   // 함정은 한 판과 훈련실 시험장에서만
   for (const t of traps) {
     if (t.room !== cur && !(trans && t.room === trans.prev)) continue;
     const off = cleared.has(t.room), q = (frame + t.ph) % (t.k === 'V' ? 210 : 180);
