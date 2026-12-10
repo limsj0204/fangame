@@ -91,7 +91,7 @@ kbd{font:inherit;background:#0b0f12;border:1px solid var(--line);padding:0 4px;c
   <div class="info">
     <div><h2>조작</h2><ul>
       <li><kbd>A</kbd> <kbd>D</kbd> 또는 <kbd>←</kbd> <kbd>→</kbd> 이동</li>
-      <li><kbd>Space</kbd>, <kbd>W</kbd>, <kbd>↑</kbd> 또는 <kbd>K</kbd> 점프 (길게 누르면 높이) · <kbd>S</kbd>+점프 발판 내려가기</li>
+      <li><kbd>Space</kbd>, <kbd>W</kbd>, <kbd>↑</kbd> 또는 <kbd>K</kbd> 점프 (높이 일정) · <kbd>S</kbd>+점프 발판 내려가기</li>
       <li>좌클릭 또는 <kbd>J</kbd> 한 번: 휙휙 2연타 자동 (바라보는 방향, 휘두르면서 이동 가능)</li>
       <li>2타 중에 다시 누르면 이어서 한 번 더</li>
       <li>우클릭 또는 <kbd>L</kbd>: 도끼마다 다른 기술 (모두 쿨타임 있음)
@@ -614,7 +614,6 @@ function updateAxe() {
 function updatePlayer() {
   const L = keys.KeyA || keys.ArrowLeft, Rt = keys.KeyD || keys.ArrowRight;
   const down = keys.KeyS || keys.ArrowDown;
-  const jumpHeld = keys.Space || keys.KeyK || keys.UpJump;   // UpJump: 키보드 W·↑ (터치 ▲ 버튼은 조준용이라 제외)
   const ix = (Rt ? 1 : 0) - (L ? 1 : 0);
   if (P.inv) P.inv--;
   if (P.thrT) P.thrT--;
@@ -743,13 +742,12 @@ function updatePlayer() {
       if (Math.abs(P.vx) > max) P.vx *= .985;
     }
     let g = P.vy < 0 ? .17 : .25;
-    if (jumpHeld && Math.abs(P.vy) < .5) g = .11;
-    if (swinging && !P.ground) { g = .08; if (P.vy > 1) P.vy *= .8; }
+    if (Math.abs(P.vy) < .5) g = .11;   // 점프 꼭대기에서 살짝 머묾. 점프 높이는 누른 길이와 상관없이 일정(약 5칸)
+    if (swinging && !P.ground) { g = .08; if (P.vy > 1) P.vy *= .8; if (P.vy < 0) P.vy *= .7; }   // 공중에서 휘두르면 그 높이에 잠깐 머묾(올라가던 힘도 멈춤)
     P.vy = Math.min(P.vy + g, 3.8);
     if (P.ground) P.coyote = 6; else if (P.coyote) P.coyote--;
     if (P.jbuf && P.coyote && !(down && P.ground && standingOnPlatform())) { if (P.atk && P.atk.t > curHit().a1) { P.atk = null; P.again = false; }   // 휘두른 뒤 빈틈은 점프로 끊을 수 있음(띄우고 따라가기)
       P.vy = -3.6; P.coyote = 0; P.jbuf = 0; snd(380, .08, 'square', .04, 640); burst(P.x + P.w / 2, P.y + P.h, 4, ['#6b7c84'], .8); }
-    if (!jumpHeld && P.vy < -.8 && !P.slamHop) P.vy *= .8;
   }
   const dropping = down && P.jbuf && P.ground && standingOnPlatform();
   if (dropping) { P.jbuf = 0; P.y += 2; }
@@ -821,7 +819,7 @@ const KB_LIGHT = {ground: [.5, -.6], air: [.2, -1.5]};
 const WEAPONS = [
   {name: '선원 도끼', desc: '균형형 · 휙휙 2연타 · 우클릭 던지기·끌려가기', col: ['#f7fbfb', '#c8f5f1', '#8fe0dc'], hits: [
     {anim: 'attack1', a0: 4, a1: 9, end: 10, auto: true, dmg: 2, kb: {ground: [1.2, -1], air: [.5, -1.6]}, reach: 18, up: 22, arc: [-45, 65], lunge: .7},
-    {anim: 'attack2', a0: 4, a1: 9, r3: 15, end: 21, dmg: 2, big: true, kb: {ground: [1.4, -3.2], air: [.9, -2.2]}, reach: 18, up: 22, arc: [80, -70], lunge: 1}]},
+    {anim: 'attack2', a0: 4, a1: 9, r3: 15, end: 21, dmg: 2, big: true, kb: {ground: [1.4, -4.0], air: [.9, -2.2]}, reach: 18, up: 22, arc: [80, -70], lunge: 1}]},
   {name: '손도끼', desc: '빠른 4연타 · 짧은 사거리 · 우클릭 질주 베기', col: ['#fff8e6', '#ffe08a', '#d9a24a'], hits: [
     {anim: 'attack1', a0: 2, a1: 5, end: 6, auto: true, dmg: 1, kb: KB_LIGHT, reach: 14, up: 19, arc: [-40, 60], lunge: .5},
     {anim: 'attack2', a0: 2, a1: 5, r3: 8, end: 11, dmg: 1, kb: KB_LIGHT, reach: 14, up: 19, arc: [70, -60], lunge: .5},
@@ -1158,7 +1156,6 @@ addEventListener('keydown', e => {
   if (!started) { begin(); return; }
   if (!e.repeat) {
     if (e.code === 'Space' || e.code === 'KeyK' || e.code === 'KeyW' || e.code === 'ArrowUp') press.jump = 1;
-    if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.UpJump = true;
     if (e.code === 'KeyJ') press.atk = 1;
     if (e.code === 'KeyL') press.thr = 1;
     if (e.code === 'KeyR') { reset(); kills = 0; }
@@ -1167,7 +1164,7 @@ addEventListener('keydown', e => {
   }
   keys[e.code] = true;
 });
-addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'KeyW' || e.code === 'ArrowUp') keys.UpJump = keys.KeyW || keys.ArrowUp; });
+addEventListener('keyup', e => { keys[e.code] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 function toView(e) { const r = cv.getBoundingClientRect(); mouse.sx = (e.clientX - r.left) / r.width * VW; mouse.sy = (e.clientY - r.top) / r.height * VH; mouse.seen = true; }
 cv.addEventListener('pointermove', toView);

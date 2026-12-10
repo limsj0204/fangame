@@ -20,11 +20,6 @@ const EXP = {
     await L.down('Space'); await L.step(14); await L.up('Space'); await L.rclick();
     for (let i = 0; i < 40; i++) { const s = await L.st(); if (s.P.ground) break; await L.step(1); }
     await L.tap('KeyJ'); await L.step(40); },
-  // 5) 끌려가기 → 튕긴 뒤 공중 점프(코요테) → 내려찍기
-  pullJumpSlam: async L => { await L.spawn('c', 120, FLOOR - 7); await L.place(40, 200); await L.step(2);
-    await L.aim(125, FLOOR - 4); await L.rclick(); await L.until(s => s.axe !== 'fly'); await L.rclick();
-    for (let i = 0; i < 40; i++) { const s = await L.st(); if (!s.P.pull) break; await L.step(1); }
-    await L.tap('Space', 6); await L.step(8); await L.down('KeyS'); await L.tap('KeyJ'); await L.up('KeyS'); await L.step(40); },
   // 6) 드론: 던지기 + 끌려가기
   droneThrowPull: async L => { await L.spawn('d', 110, 150); await L.place(40, 200); await L.step(2);
     await L.aim(114, 153); await L.rclick(); await L.until(s => s.axe !== 'fly'); await L.rclick(); await L.step(40); },
