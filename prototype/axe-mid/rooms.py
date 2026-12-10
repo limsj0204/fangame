@@ -178,7 +178,7 @@ add('boss', g, d, 'boss', 2, win=[[10, 2, 8, 3], [42, 2, 8, 3]])
 
 
 # ---------- 검사 ----------
-MARK = 'cdBkmjnfhoqHASP'   # 표시 글자(검사·맵에서는 빈칸)
+MARK = 'cdBkmjnrgufhoqHASP'   # 표시 글자(검사·맵에서는 빈칸)
 
 
 def check(name, t, crates):

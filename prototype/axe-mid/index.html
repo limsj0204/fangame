@@ -335,7 +335,7 @@ function buildWorld(rooms) {
       if (row.length !== r.w * RW) console.error('room', k, 'row', j, 'width', row.length);
       for (let i = 0; i < r.w * RW; i++) {
         let c = row[i] || '#';
-        if ('cdBkmjnfhoq'.includes(c)) { if (fromMap) r.spawns.push([c, i, j]); c = '.'; }
+        if ('cdBkmjnrgufhoq'.includes(c)) { if (fromMap) r.spawns.push([c, i, j]); c = '.'; }
         else if ('HASP'.includes(c)) { objs.push({k: c, room: k, x: (ox + i) * T + T / 2, y: (oy + j + 1) * T}); c = '.'; }
         grid[oy + j][ox + i] = c;
       }
@@ -436,6 +436,13 @@ const KBEET = ["............oooooooo........", ".........oooHHHSSSSSooo.....", "
 const DROP = ["........oo........", "........od........", ".......oddo.......", ".....ooMMMMoo.....", "....oMMmmmmmMo....", "...oMmmmmmmmmmo...", "...ommmmmmmmmmo...", "...ommeYmmeYmmo...", "...ommeemmeemmo...", "....ommmmmmmmo....", ".....oddddddo.....", "....odo.oo.odo....", "...odo..dd..odo...", "...oo...oo...oo..."];
 const JELLY = ["......oooooooo......", "....ooMMMMmmmmoo....", "...oMMmmmmmmmmmmo...", "..oMmmmpmmmmpmmmmo..", "..ommmmmmmmmmmmmmo..", "..ommmmmmmmmmmmmmo..", "...oddddddddddddo..."];
 const SAC = ["........oooooooo........", "......ooMMMmmmmmoo......", ".....oMMmmmmmmmmmmo.....", "....oMmmmvmmmmmvmmmo....", "...oMmmmmmvmmmvmmmmmo...", "...ommmmmmmvvvmmmmmmo...", "..ommmmmpmmmmmmmpmmmmo..", "..ommmmmmmmmmmmmmmmmmo..", "..ommvmmmmmmmmmmmmvmmo..", "..ommmvmmmmpmmmmmvmmmo..", "..ommmmvmmmmmmmmvmmmmo..", "...ommmmmmmmmmmmmmmmo...", "...odmmmmmmmmmmmmmmdo...", "....oddmmmmmmmmmmddo....", "...ooddddddddddddddoo...", "..odddooddddddooddddo...", ".oddoo..oooooo..ooddo...", ".oo..................o.."];
+// 연료 도둑 · 굴착충 · 부풀이
+const THIEF = ["..........oo......", ".........oYYo.....", "....ooooooYYo.....", "..oommmmmmooo.....", ".ommMmmmmmmmoo....", "ommmmmmmmmmmmeo...", "ommmmmmmmmmmeeoo..", ".odmmmmmmmmmmmmmo.", "..oddddddddddddo..", "...od.od..od.od...", "..od..od.od..od...", "..o...o..o...o...."];
+const BURW = ["......oooooooo........", "....ooMMmmmmmmoo......", "...oMmmmvmmmvmmmoo....", "..oMmmmmmvmmmvmmmmoo..", ".ommmmmmmmmmmmmmmmeeo.", ".ommmmmmmmmmmmmmmeeeYo", "oddmmmmmmmmmmmmmmmmmko", "odddmmmmmmmmmmmmmmmkko", ".oddddddddddddddddkkko", "..ooooooooooooooooooo."];
+const BLOAT = [".......oooooo.......", ".....ooMMMmmmoo.....", "....oMMmmmmmmmmo....", "...oMmmmpmmmmpmmo...", "..oMmmmmmmmmmmmmmo..", "..ommmmmmmmmmmmmmo..", ".ommmmeYmmmmeYmmmmo.", ".ommmmeemmmmeemmmmo.", ".ommmmmmmmmmmmmmmmo.", ".ommmmmmooooommmmmo.", "..ommmmmmmmmmmmmmo..", "..odmmmmmmmmmmmmdo..", "...oddmmmmmmmmddo...", "....ooddddddddoo....", "....od.od..od.do....", "....oo.oo..oo.oo...."];
+const THP = {m: '#7a8a3a', M: '#b8c86a', d: '#3a4418', e: '#ff5233', Y: '#ffd34d', o: '#141808'};
+const BWP = {m: '#9a7a42', M: '#c8a46a', v: '#6b5228', d: '#4a3818', e: '#ff8a3a', Y: '#fff0a8', k: '#d8dde0', o: '#140e06'};
+const BLP = {m: '#a8c84a', M: '#e8f8a0', p: '#ffd34d', d: '#5a7a20', e: '#3a1a10', Y: '#ffffff', o: '#141c08'};
 const KBP = {S: '#8a6a32', H: '#c8a05a', F: '#5a4422', m: '#3f8f7a', d: '#1f4a40', e: '#ffd34d', Y: '#fff0a8', o: '#14100a'};
 const DRP3 = {M: '#d8f07a', m: '#8fb83a', d: '#3a5418', e: '#ff5233', Y: '#ffd0c4', o: '#141c08'};
 const JLP = {M: '#f0ffd0', m: '#b8e07a', p: '#ff8a3a', d: '#6f9a2e', o: '#1c2a10'};
@@ -560,6 +567,7 @@ const sTunk = () => snd(700, .08, 'triangle', .1, 180);
 const keys = {};
 const press = {jump: 0, atk: 0, thr: 0, down: 0};
 let started = false, frame = 0, shake = 0, hitstop = 0, kills = 0;
+let booms = [];   // 부풀이 터짐 예고 {x, y, t, dmg}
 let P, axe, enemies, ebul, pbul, parts, nums, zaps, chips, wpn = 0;
 let cur = 'A', trans = null, visited = new Set(), cleared = new Set(), arenaOn = false, banner = null;
 const Z = 2, cam = {x: 0, y: 0};
@@ -768,10 +776,13 @@ const THEMES = {
   drop: {name: '매달이 천장', need: {h: 2}},
   jelly: {name: '해파리 떼', need: {o: 2}},
   nest: {name: '포자 둥지', need: {q: 1}},
+  thief: {name: '도둑 소굴', need: {f: 3}},
+  burrow: {name: '굴착충 바닥', need: {f: 3}},
+  bloat: {name: '부풀이 무리', need: {f: 3}},
   mix: {name: '뒤섞인 무리', need: {}},
 };
 // 맵 순서별 주제 비중(1-1 → 1-3). 뒤로 갈수록 둥지·뒤섞인 무리
-const THEME_WT = [{swarm: 3, shell: 2, drop: 2, jelly: 2}, {swarm: 2, shell: 2, drop: 2, jelly: 2, nest: 2}, {swarm: 1, shell: 2, drop: 2, jelly: 2, nest: 2, mix: 3}];
+const THEME_WT = [{swarm: 3, shell: 2, drop: 2, jelly: 2, burrow: 2, bloat: 2, thief: 1}, {swarm: 2, shell: 2, drop: 2, jelly: 2, nest: 2, burrow: 2, bloat: 2, thief: 2}, {swarm: 1, shell: 2, drop: 2, jelly: 2, nest: 2, burrow: 2, bloat: 2, thief: 2, mix: 3}];
 function slotCount(t) { const n = {f: 0, h: 0, o: 0, q: 0}; for (const row of t.map) for (const c of row) if (c in n) n[c]++; return n; }
 function pickTheme(t, ch, mi, prev) {
   if (t.theme) return t.theme;
@@ -791,10 +802,13 @@ function fillSlots(map, theme, mi) {
   else if (theme === 'shell') { const nk = mi ? 3 : 2; set(at.f, n => n < nk ? 'k' : n === nk ? 'c' : '.'); }   // 껍질벌레 2~3 + 유충 하나
   else if (theme === 'drop') { set(at.h, () => 'm'); set(at.f, half); }
   else if (theme === 'jelly') { set(at.o, () => 'j'); set(at.f, half); }
+  else if (theme === 'thief') set(at.f, n => n < (mi ? 3 : 2) ? 'r' : half(n));
+  else if (theme === 'burrow') { const ng = mi ? 3 : 2; set(at.f, n => n < ng ? 'g' : n === ng ? 'c' : '.'); }
+  else if (theme === 'bloat') set(at.f, (n, i, j) => { if (n >= 3 && map[j][i + 1] === '.') map[j][i + 1] = 'c'; return n < 3 ? 'u' : 'c'; });   // 부풀이 셋 + 유충(터뜨려서 같이 잡기)
   else if (theme === 'nest') { set(at.q, () => 'n'); set(at.f, n => n === 0 && mi >= 2 ? 'k' : half(n)); }
   else {   // 뒤섞인 무리: 예전처럼 골고루
     let k = 0;
-    set(at.f, () => k < 2 && mrnd() < .45 ? (k++, 'k') : 'c');
+    set(at.f, () => { const q = mrnd(); return k < 2 && q < .25 ? (k++, 'k') : q < .35 ? 'g' : q < .45 ? 'u' : q < .5 ? 'r' : 'c'; });
     set(at.h, () => mrnd() < .7 ? 'm' : '.'); set(at.o, () => mrnd() < .7 ? 'j' : '.'); set(at.q, (n) => !n && mrnd() < .6 ? 'n' : '.');
   }
   set(at.h, (n, i, j) => map[j][i] === 'h' ? '.' : map[j][i]); set(at.o, (n, i, j) => map[j][i] === 'o' ? '.' : map[j][i]); set(at.q, (n, i, j) => map[j][i] === 'q' ? '.' : map[j][i]);
@@ -822,7 +836,7 @@ function loadMap(ch, mi) {
   const st = objs.find(o => o.k === 'P');
   const hp = P ? P.hp : BASE_ST.hp;
   newPlayer(st.x - 5, st.y - 16 - .01, Math.min(hp, stat('hp')));
-  enemies = []; ebul = []; pbul = []; parts = []; nums = []; zaps = []; drops = []; chips = [];
+  enemies = []; ebul = []; pbul = []; parts = []; nums = []; zaps = []; drops = []; chips = []; booms = [];
   cur = 'r0'; trans = null; visited = new Set([cur]); cleared = new Set(); arenaOn = false;
   // 상점 진열대: 유물 2 · 포션 · 리롤권
   const shelf = objs.filter(o => o.k === 'S'), pool = RELICS.filter(r => !run.relics.includes(r.id));
@@ -863,7 +877,8 @@ function onRoomClear(k) {
 // 연료 셀: 처치하면 튀어나왔다가 잠시 뒤 캐릭터에게 빨려 옴
 function dropCells(e) {
   if (mode !== 'run') return;
-  let n = e.child ? (Math.random() < .4 ? 1 : 0) : Math.round(({B: 20, d: 3, k: 4, m: 2, j: 3, n: 5}[e.k] || 2) * DIFF[run.ch].cells) + (Math.random() < .3 ? 1 : 0) + (has('recycle') ? 1 : 0);   // 주머니가 뽑은 유충은 거의 안 줌
+  let n = e.child ? (Math.random() < .4 ? 1 : 0) : Math.round(({B: 20, d: 3, k: 4, m: 2, j: 3, n: 5, r: 3, g: 4, u: 3}[e.k] || 2) * DIFF[run.ch].cells) + (Math.random() < .3 ? 1 : 0) + (has('recycle') ? 1 : 0);
+  if (e.loot) { n += e.loot + 3; banner = {text: '훔친 연료 셀 ' + e.loot + '개 + 덤 3개를 되찾았다!', c: '#ffd34d', t: 120}; }   // 연료 도둑   // 주머니가 뽑은 유충은 거의 안 줌
   for (let i = 0; i < n; i++) drops.push({x: e.x + e.w / 2, y: e.y + e.h / 2, vx: (Math.random() - .5) * 2.4, vy: -1 - Math.random() * 1.6, t: 0});
 }
 function updateDrops() {
@@ -949,7 +964,7 @@ function reset() {
   if (mode !== 'train') { mode = 'train'; run = null; }
   buildWorld(TRAIN_ROOMS); drops = [];
   newPlayer(3 * T, roomOrigin('A').y + (RH - 1) * T - 16, BASE_ST.hp);
-  enemies = []; ebul = []; pbul = []; parts = []; nums = []; zaps = [];
+  enemies = []; ebul = []; pbul = []; parts = []; nums = []; zaps = []; booms = [];
   bonus = {}; upg = [0, 0, 0, 0];
   // 테스트용 능력치 칩(유물 대신): 훈련실 발판 위, 주우면 3초 뒤 다시 생김
   const ao = roomOrigin('A');
@@ -975,7 +990,11 @@ function spawn(k, x, y, room) {
   }
   else if (k === 'j') e = {...b, w: 10, h: 6, hp: 60, cx: x + T / 2, cy: y + T / 2, rx: 26, ry: 8, a: Math.random() * 6.28, dir: rs, ph: 0, ox: 0, oy: 0, t: 90 + Math.random() * 90};   // 포자 해파리: 타원 궤도
   else if (k === 'n') e = {...b, x: x - 2, y: y + T - 9, w: 12, h: 9, hp: 170, t: 150, ph: 0};   // 포자 주머니: 유충을 뽑음
+  else if (k === 'r') e = {...b, y: y + T - 6, w: 9, h: 6, hp: 50, st: 'seek', dir: rs, cd: 30, cd2: 0, t: 0, loot: 0};   // 연료 도둑
+  else if (k === 'g') e = {...b, y: y + T - 7, w: 11, h: 7, hp: 110, st: 'under', under: true, fy: y + T - 7, dir: rs, t: 60};   // 굴착충: 땅속에서 시작
+  else if (k === 'u') e = {...b, y: y + T - 9, w: 10, h: 9, hp: 90, sw: Math.random() * .2, dir: rs};   // 부풀이: sw 부푼 정도 0→1
   else e = {...b, w: 9, h: 7, hp: 60, t: 120, ph: Math.random() * 6};
+  if (k === 'g') e.y = e.fy + 99999;   // 땅속: 판정이 안 닿게 멀리
   if (k === 'j') { e.x = e.cx + Math.cos(e.a) * e.rx - e.w / 2; e.y = e.cy + Math.sin(e.a) * e.ry - e.h / 2; }
   e.hp = Math.round(e.hp * D.hp); e.max = e.hp; e.dmg = k === 'B' ? D.dmg + 6 : D.dmg;
   enemies.push(e);
@@ -991,7 +1010,7 @@ function enterRoom(k) {
   const prev = cur;
   cur = k; visited.add(k);
   if (axe.st !== 'hand') P.thrCd = cdv(THR_CD);
-  axe.st = 'hand'; P.pull = null; ebul = []; pbul = []; parts = [];
+  axe.st = 'hand'; P.pull = null; ebul = []; pbul = []; parts = []; booms = [];
   P.safe = Math.max(P.safe, 60);
   const r = ROOMS[k], o = roomOrigin(k);
   if (r.spawns.length && !cleared.has(k) && !enemies.some(e => e.room === k)) {
@@ -1044,7 +1063,8 @@ function burst(x, y, n, cols, sp, grav) {
 }
 // 피해 숫자는 가장 큰 몫을 낸 속성 색. 치명타는 크게 + '!'
 function popNum(e, r, big) { nums.push({x: e.x + e.w / 2 + (Math.random() - .5) * 6, y: e.y - 2, t: 40, s: r.n + (r.crit ? '!' : ''), c: r.col, big: big || r.crit}); }
-function killed(e) { kills++; dropCells(e); if (has('vamp') && !P.dead) { P.hp = Math.min(stat('hp'), P.hp + 3); nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 30, s: '+3', c: '#7aff9a', small: true}); } burst(e.x + e.w / 2, e.y + e.h / 2, 22, e.k === 'c' || e.k === 'B' ? ['#3f8f7a', '#1f4a40', '#ffd34d'] : e.k === 'k' ? ['#c8a05a', '#3f8f7a', '#ffd34d'] : 'mjn'.includes(e.k) ? ['#8fb83a', '#3a5418', '#d8f07a'] : ['#ff5233', '#8c3b30', '#ffd34d'], 2.2, .08); noise(.25, .25, 150); }
+const BOOM_R = 26;   // 부풀이 터지는 반지름
+function killed(e) { kills++; dropCells(e); if (e.k === 'u') booms.push({x: e.x + e.w / 2, y: e.y + e.h / 2, t: e.fuse || 24, dmg: Math.round(e.dmg * 1.5)}); if (has('vamp') && !P.dead) { P.hp = Math.min(stat('hp'), P.hp + 3); nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 30, s: '+3', c: '#7aff9a', small: true}); } burst(e.x + e.w / 2, e.y + e.h / 2, 22, e.k === 'c' || e.k === 'B' ? ['#3f8f7a', '#1f4a40', '#ffd34d'] : e.k === 'k' ? ['#c8a05a', '#3f8f7a', '#ffd34d'] : 'mjnru'.includes(e.k) ? ['#8fb83a', '#3a5418', '#d8f07a'] : e.k === 'g' ? ['#9a7a42', '#4a3818', '#ffd34d'] : ['#ff5233', '#8c3b30', '#ffd34d'], 2.2, .08); noise(.25, .25, 150); }
 // 지속 피해(화상 등): 경직·밀림 없음
 function dot(e, n, col) {
   if (e.hp <= 0) return;
@@ -1074,7 +1094,7 @@ function damage(e, coef, kx, ky, big, forceCrit) {
   else {
     if (e.k === 'm' && (e.st === 'hang' || e.st === 'shake')) e.st = 'fall';
     if (e.k === 'k' && e.st !== 'daze') e.st = 'walk';
-    e.vx = kx; e.vy = ky; e.stun = 14;
+    e.vx = kx * (e.k === 'u' ? 2.4 : 1); e.vy = ky * (e.k === 'u' ? .3 : 1); e.stun = e.k === 'u' ? 22 : 14;   // 부풀이는 가벼워서 멀리 날아감(적 무리 쪽으로 쳐내기)
   }
   if (r.crit && has('static')) arcFrom(e, .8);
   if (e.hp <= 0) killed(e);
@@ -1153,7 +1173,7 @@ function updateAxe() {
     if (axe.dist > 185) recall();
   } else if (axe.st === 'stuckE') {
     const e = axe.tgt;
-    if (!e || e.hp <= 0) { recall(); return; }
+    if (!e || e.hp <= 0 || e.under) { recall(); return; }
     axe.x = e.x + Math.min(Math.max(axe.ox, 0), e.w); axe.y = e.y + Math.min(Math.max(axe.oy, 0), e.h);
   } else if (axe.st === 'ret') {
     const h = hand(), dx = h.x - axe.x, dy = h.y - axe.y, d = Math.hypot(dx, dy);
@@ -1188,7 +1208,7 @@ function updatePlayer() {
   // 끌려가기
   if (P.pull) {
     const pl = P.pull;
-    if (pl.enemy) { if (pl.enemy.hp <= 0) { P.pull = null; recall(); } else { pl.tx = pl.enemy.x + pl.enemy.w / 2; pl.ty = pl.enemy.y + pl.enemy.h / 2; } }
+    if (pl.enemy) { if (pl.enemy.hp <= 0 || pl.enemy.under) { P.pull = null; recall(); } else { pl.tx = pl.enemy.x + pl.enemy.w / 2; pl.ty = pl.enemy.y + pl.enemy.h / 2; } }
     if (P.pull) {
       const cx = P.x + P.w / 2, cy = P.y + P.h / 2, dx = pl.tx - cx, dy = pl.ty - cy, d = Math.hypot(dx, dy);
       pl.t++;
@@ -1331,6 +1351,9 @@ function updatePlayer() {
     for (const dx of [-1, 1]) for (let i = 1; i <= 5; i++) parts.push({x: P.x + P.w / 2 + dx * i * 7, y: P.y + P.h - 1, vx: dx * .6, vy: -.8 - Math.random(), life: 14 + i * 2, c: i % 2 ? '#ffc07a' : '#9aa8ad', g: .08});
     const sw = {x: P.x + P.w / 2 - S.w / 2, y: P.y - 8, w: S.w, h: 20};
     breakCrates(sw);
+    for (const e of enemies) if (e.under && e.room === cur && Math.abs(e.x + e.w / 2 - P.x - P.w / 2) < S.w / 2 + 4 && Math.abs(e.fy + e.h - P.y - P.h) < 10) {   // 땅속 굴착충을 끌어냄
+      e.under = false; e.y = e.fy; e.st = 'exposed'; e.t = 130; burst(e.x + e.w / 2, e.y + e.h, 12, ['#9a7a42', '#ffd34d'], 2, .1);
+    }
     for (const e of enemies) if (e.hp > 0 && overlaps(sw, e)) { damage(e, upCoef(S.dmg, 'shock'), Math.sign(e.x - P.x || 1) * 2.4, -3.8, true); if (curUpg() && curUpg().burn) addBurn(e, curUpg().burn); }
   } else if (P.ground && !wasGround && !P.slam) { burst(P.x + P.w / 2, P.y + P.h, 3, ['#6b7c84'], .6); if (vyIn > 1.2) P.landT = 8; }
 }
@@ -1527,16 +1550,21 @@ function updateEnemies() {
         if (e.adds) for (const s of [-1, 0, 1]) ebul.push({x: e.x + e.w / 2, y: e.y + 2, vx: Math.max(-2, Math.min(2, dx / 70)) + s * .7, vy: -2.6 - Math.random() * .4, g: .08, life: 200, dmg: e.dmg - 6, spore: true, glob: true}); } }
       if (!e.adds && e.hp < e.max / 2) { e.adds = true; spawn('c', e.x - 12, e.y + e.h - 7, cur); spawn('c', e.x + e.w + 2, e.y + e.h - 7, cur); banner = {text: '포자충이 새끼를 뱉었다!', c: '#ff5233', t: 90}; }
     } else if (e.k === 'c') {
+      // 쫓기는 플레이어가 확실히 반대쪽(8 넘게)일 때만 돌고, 한 번 돌면 24프레임은 그대로(바로 위에서 와리가리 안 하게)
+      // 발판 끝 너머에 플레이어가 있으면 끝에서 멈춰 기다림(끝에서 돌았다 쫓았다 반복 안 하게)
+      if (e.dir === undefined) e.dir = Math.sign(e.vx) || 1;
+      if (e.tc) e.tc--;
       if (e.stun) { e.stun--; e.vx *= .9; }
       else {
-        if (!groundAhead(e, Math.sign(e.vx)) ) e.vx = -e.vx;
-        const sp = Math.abs(dx) < 70 && Math.abs(dy) < 20 ? .55 : .3;
-        e.vx = Math.sign(e.vx || 1) * sp;
-        if (Math.abs(dx) < 70 && Math.abs(dy) < 20 && Math.sign(dx) !== Math.sign(e.vx) && groundAhead(e, Math.sign(dx))) e.vx = -e.vx;
+        const chase = Math.abs(dx) < 70 && Math.abs(dy) < 20, sp = chase ? .55 : .3;
+        if (chase && Math.abs(dx) > 8 && Math.sign(dx) !== e.dir && !e.tc) { e.dir = Math.sign(dx); e.tc = 24; }
+        let wait = false;
+        if (!groundAhead(e, e.dir)) { if (chase && Math.sign(dx) === e.dir) wait = true; else { e.dir = -e.dir; e.tc = 24; } }
+        e.vx = wait ? 0 : e.dir * sp;
       }
       e.vy = Math.min(e.vy + .3, 5);
-      const r = move(e, false); if (r.hx) e.vx = -e.vx; if (r.hy) e.vy = 0;
-      e.face = Math.sign(e.vx) || e.face;
+      const r = move(e, false); if (r.hx) { e.dir = -e.dir; e.vx = -e.vx; e.tc = 24; } if (r.hy) e.vy = 0;
+      e.face = e.dir;
     } else if (e.k === 'k') {   // 껍질벌레: 천천히 돌아섬 → 앞에 있으면 웅크렸다 돌진 → 벽에 박거나 멈추면 멍함(껍질 열림)
       if (e.stun) { e.stun--; e.vx *= .85; }
       else if (e.st === 'daze') { e.vx *= .85; if (--e.t <= 0) { e.st = 'walk'; e.cd = 50; } }
@@ -1548,9 +1576,10 @@ function updateEnemies() {
         else if (--e.t <= 0) { e.st = 'daze'; e.t = 50; }
       } else {
         const near = Math.abs(dx) < 110 && Math.abs(dy) < 24;
-        if (near && Math.sign(dx) !== e.face) { if (++e.turn > 36) { e.face = -e.face; e.turn = 0; } } else e.turn = 0;
-        if (!groundAhead(e, e.face)) e.face = -e.face;
-        e.vx = e.face * (near ? .35 : .22);
+        if (near && Math.abs(dx) > 8 && Math.sign(dx) !== e.face) { if (++e.turn > 36) { e.face = -e.face; e.turn = 0; } } else e.turn = 0;
+        let wait = false;
+        if (!groundAhead(e, e.face)) { if (near && Math.sign(dx) === e.face) wait = true; else e.face = -e.face; }
+        e.vx = wait ? 0 : e.face * (near ? .35 : .22);
         if (e.cd > 0) e.cd--;
         if (near && Math.sign(dx) === e.face && Math.abs(dx) < 90 && Math.abs(dy) < 14 && !e.cd && !P.dead) { e.st = 'wind'; e.t = 32; e.cd = 130; snd(150, .25, 'square', .05, 110); }
       }
@@ -1591,6 +1620,75 @@ function updateEnemies() {
         for (const sx of [-1, 0, 1]) ebul.push({x: e.x + e.w / 2 + sx * 3, y: e.y + e.h, vx: sx * .22 + dx / d * .15, vy: .3, life: 280, dmg: e.dmg, spore: true, sway: Math.random() * 6});
         e.t = 170 + Math.random() * 60; snd(420, .15, 'sine', .04, 260);
       }
+    } else if (e.k === 'r') {   // 연료 도둑: 다가와서 닿으면 셀을 훔쳐 달아남(5.5초 뒤 사라짐). 휘두르면 뒤로 깡충
+      if (e.cd > 0) e.cd--; if (e.cd2 > 0) e.cd2--;
+      const wallAhead = dir => isSolid(tile(Math.floor((dir > 0 ? e.x + e.w + 1 : e.x - 1) / T), Math.floor((e.y + e.h - 1) / T)));
+      if (e.stun) { e.stun--; e.vx *= .88; }
+      else if (e.st === 'flee') {
+        if (e.tc) e.tc--;
+        if (Math.abs(dx) > 8 && -Math.sign(dx) !== e.dir && !e.tc) { e.dir = -Math.sign(dx); e.tc = 16; }
+        e.vx = e.dir * 1.55;
+        if (e.ground && wallAhead(e.dir) && !e.cd2) { e.vy = -3.4; e.cd2 = 20; }
+        if (frame % 4 === 0) parts.push({x: e.x + e.w / 2, y: e.y + 1, vx: 0, vy: -.3, life: 10, c: '#ffd34d', g: 0});
+        if (--e.t <= 0) {
+          e.hp = 0; e.gone = true; burst(e.x + e.w / 2, e.y + e.h / 2, 14, ['#6b7c84', '#9aa8ad'], 1.6);
+          banner = {text: '연료 도둑이 셀 ' + e.loot + '개를 들고 달아났다…', c: '#ff5a5a', t: 120}; snd(900, .2, 'square', .04, 300);
+        }
+      } else {
+        if (e.tc) e.tc--;
+        if (Math.abs(dx) > 8 && Math.sign(dx) !== e.dir && !e.tc) { e.dir = Math.sign(dx); e.tc = 16; }
+        e.vx = Math.abs(dx) <= 8 && Math.abs(dy) < 12 ? e.vx * .8 : e.dir * 1.1;   // 바로 옆이면 멈칫(와리가리 안 하게)
+        if (e.ground && P.atk && Math.abs(dx) < 30 && Math.abs(dy) < 20 && !e.cd) { e.vx = -Math.sign(dx || 1) * 1.7; e.vy = -2.6; e.cd = 55; }
+        else if (e.ground && !e.cd2 && (wallAhead(e.dir) || dy < -20 && Math.abs(dx) < 40)) { e.vy = -3.4; e.cd2 = 30; }
+        if (!P.dead && !P.safe && !P.inv && overlaps({x: P.x + 1, y: P.y + 2, w: P.w - 2, h: P.h - 2}, e)) {
+          const n = mode === 'run' ? Math.min(run.cells, 4 + run.ch * 2) : 0;
+          if (n) {
+            run.cells -= n; e.loot = n; e.st = 'flee'; e.t = 330; P.safe = Math.max(P.safe, 30);
+            nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 50, s: '-' + n + '셀', c: '#ffd34d'}); snd(1200, .08, 'square', .05, 600);
+            banner = {text: '연료 도둑이 셀 ' + n + '개를 훔쳤다! 달아나기 전에 잡으면 돌려받아요', c: '#ffd34d', t: 140};
+          } else { hurt(e.x + e.w / 2, Math.round(e.dmg * .7)); e.vx = -Math.sign(dx || 1) * 1.6; e.vy = -2.2; e.stun = 20; }   // 훔칠 게 없으면 할퀴고 물러남
+        }
+      }
+      e.vy = Math.min(e.vy + .25, 5);
+      const r = move(e, false); e.ground = r.ground; if (r.hy) e.vy = 0;
+      e.face = Math.sign(e.vx) || e.face;
+    } else if (e.k === 'g') {   // 굴착충: 땅속(판정 없음)으로 다가와 발밑에서 튀어 오름 → 땅 위에서 잠깐 무방비 → 다시 파고듦
+      if (e.under) {
+        const pdx = P.x + P.w / 2 - (e.x + e.w / 2), same = Math.abs(P.y + P.h - (e.fy + e.h)) < 12;
+        if (e.t > 0) e.t--;
+        if (e.st === 'under') {
+          if (same && Math.abs(pdx) > 3) e.dir = Math.sign(pdx);
+          const nx = e.x + e.dir * (same ? .95 : .5), ax = Math.floor((e.dir > 0 ? nx + e.w + 1 : nx - 1) / T);
+          const fl = tile(ax, Math.floor((e.fy + e.h + 2) / T)), body = tile(ax, Math.floor((e.fy + e.h - 1) / T));
+          if ((isSolid(fl) || fl === '-') && !isSolid(body)) e.x = nx; else e.dir = -e.dir;
+          if (same && Math.abs(pdx) < 6 && e.t <= 0 && !P.dead) { e.st = 'warn'; e.t = 34; snd(70, .5, 'sawtooth', .05, 50); }
+          if (frame % 6 === 0) parts.push({x: e.x + Math.random() * e.w, y: e.fy + e.h - 1, vx: (Math.random() - .5) * .4, vy: -.5, life: 10, c: '#9a7a42', g: .05});
+        } else if (e.st === 'warn') {
+          if (frame % 2 === 0) parts.push({x: e.x + Math.random() * e.w, y: e.fy + e.h - 1, vx: (Math.random() - .5) * .8, vy: -.9 - Math.random(), life: 14, c: frame % 4 ? '#9a7a42' : '#ffd34d', g: .08});
+          if (e.t <= 0) { e.under = false; e.y = e.fy; e.st = 'pop'; e.vy = -3.6; e.vx = 0; e.ground = false; noise(.15, .25, 300); burst(e.x + e.w / 2, e.y + e.h, 12, ['#9a7a42', '#4a3818'], 2, .1); }
+        }
+        if (e.under) e.y = e.fy + 99999;
+      } else {
+        if (e.stun) { e.stun--; e.vx *= .85; }
+        if (e.st === 'exposed') { e.vx *= .8; if (--e.t <= 0) { e.st = 'dig'; e.t = 26; } }
+        else if (e.st === 'dig') { e.vx = 0; if (--e.t <= 0 && e.ground) { e.under = true; e.st = 'under'; e.fy = e.y; e.y = e.fy + 99999; e.t = 70; } }
+        if (!e.under) {
+          e.vy = Math.min(e.vy + .3, 5); const r = move(e, false); e.ground = r.ground;
+          if (r.hy) { if (r.ground && e.st === 'pop') { e.st = 'exposed'; e.t = 100; } e.vy = 0; }
+        }
+      }
+    } else if (e.k === 'u') {   // 부풀이: 느리게 다가오며 8초에 걸쳐 부풂 → 다 부풀면 터짐. 죽어도 0.4초 뒤 터짐(적도 맞음)
+      e.sw = Math.min(1, e.sw + 1 / 480);
+      if (e.stun) {
+        e.stun--; e.vx *= .96;
+        if (Math.abs(e.vx) > 1.2) for (const o of enemies) if (o !== e && o.hp > 0 && o.room === cur && !o.under && overlaps(e, o)) { e.fuse = 4; e.hp = 0; killed(e); break; }   // 날아가다 적에 부딪히면 바로 터짐
+      } else { const dir = Math.abs(dx) > 6 ? Math.sign(dx) : e.dir; e.dir = dir; e.vx = groundAhead(e, dir) ? dir * .2 : 0; }
+      if (e.hp > 0) {
+        e.vy = Math.min(e.vy + .3, 5); const r = move(e, false); if (r.hy) e.vy = 0; if (r.hx) e.vx = -e.vx * .3;
+        e.face = e.dir;
+        const nw = 10 + e.sw * 5, nh = 9 + e.sw * 4; e.x -= (nw - e.w) / 2; e.y -= nh - e.h; e.w = nw; e.h = nh;
+        if (e.sw >= 1) { e.hp = 0; e.gone = true; booms.push({x: e.x + e.w / 2, y: e.y + e.h / 2, t: 1, dmg: Math.round(e.dmg * 1.5)}); }
+      }
     } else if (e.k === 'n') {   // 포자 주머니: 움직이지 않고 4초쯤마다 유충을 뱉음(자기 새끼 둘까지)
       e.ph += .06; e.vx = 0;
       if (--e.t <= 0) {
@@ -1617,12 +1715,18 @@ function updateEnemies() {
     if (e.x + e.w > ro.x + roomSize(cur).w - T) { e.x = ro.x + roomSize(cur).w - T - e.w; e.vx = -Math.abs(e.vx); }
     if (e.y < ro.y + T) { e.y = ro.y + T; e.vy = Math.abs(e.vy); }
     // 몸 닿음: 서로 판정을 안쪽으로 줄여서 스치는 건 안 아프게. 돌진·덮침·보스가 아니면 피해 70%
-    if (!e.stun && e.k !== 'n' && !(e.k === 'k' && e.st === 'daze') && !P.dead && !P.pull && !P.slam && !P.dash &&
+    if (!e.stun && e.k !== 'n' && e.k !== 'r' && !e.under && e.hp > 0 && !(e.k === 'k' && e.st === 'daze') && !P.dead && !P.pull && !P.slam && !P.dash &&
         overlaps({x: P.x + 2, y: P.y + 4, w: P.w - 4, h: P.h - 4}, {x: e.x + 1.5, y: e.y + 1.5, w: e.w - 3, h: e.h - 2})) {
-      const active = e.k === 'B' || e.k === 'k' && e.st === 'rush' || e.k === 'm' && (e.st === 'fall' || !e.ground);
+      const active = e.k === 'B' || e.k === 'k' && e.st === 'rush' || e.k === 'm' && (e.st === 'fall' || !e.ground) || e.k === 'g' && e.st === 'pop';
       hurt(e.x + e.w / 2, active ? e.dmg : Math.round(e.dmg * .7));
     }
   }
+  for (const b of booms) if (--b.t <= 0) {   // 부풀이 터짐: 플레이어·다른 적 모두
+    burst(b.x, b.y, 30, ['#d8f07a', '#8fb83a', '#ffd34d', '#ffffff'], 3, .05); shake = Math.max(shake, 6); noise(.35, .35, 120); snd(70, .3, 'square', .12, 40);
+    if (!P.dead && Math.hypot(P.x + P.w / 2 - b.x, P.y + P.h / 2 - b.y) < BOOM_R + 4) hurt(b.x, b.dmg);
+    for (const o of enemies) if (o.hp > 0 && o.room === cur && !o.under && Math.hypot(o.x + o.w / 2 - b.x, o.y + o.h / 2 - b.y) < BOOM_R + 4) damage(o, {p: 4}, Math.sign(o.x + o.w / 2 - b.x || 1) * 2.4, -2.6, true);
+  }
+  booms = booms.filter(b => b.t > 0);
   enemies = enemies.filter(e => e.hp > 0);
   for (const b of ebul) {
     if (b.g) b.vy += b.g;
@@ -1814,11 +1918,34 @@ function draw() {
       }
       spr(JELLY, e.t < 30 && frame % 6 < 3 ? {...JLP, p: '#ffffff'} : JLP, e.x + jx, e.y - .5, false, fl, .5);
     }
+    else if (e.k === 'r') {
+      spr(THIEF, e.st === 'flee' && frame % 10 < 5 ? {...THP, Y: '#ffffff'} : THP, e.x + jx - .5, e.y - .5, e.face < 0, fl, .5);
+      if (e.st === 'flee') { wtxt(e.loot + '셀', e.x + e.w / 2, e.y - 6, '#ffd34d', 'center', F7); ctx.fillStyle = '#05080a'; ctx.fillRect(e.x - 1, e.y - 3, 11, 1.5); ctx.fillStyle = '#ffd34d'; ctx.fillRect(e.x - .5, e.y - 2.5, 10 * e.t / 330, .5); }
+    }
+    else if (e.k === 'g') {
+      if (e.under) {   // 땅속: 흙더미만
+        const y = e.fy + e.h, w = e.st === 'warn' ? 1 : 0, sx = e.st === 'warn' ? (frame % 4 < 2 ? .5 : -.5) : 0;
+        ctx.fillStyle = '#4a3818'; ctx.fillRect(e.x + 1 + sx - w, y - 1.5 - w, e.w - 2 + w * 2, 1.5 + w);
+        ctx.fillStyle = '#9a7a42'; ctx.fillRect(e.x + 2 + sx - w, y - 2 - w, e.w - 4 + w * 2, .5); ctx.fillRect(e.x + 4 + sx, y - 2.5 - w, 3, .5);
+      } else {
+        const sink = e.st === 'dig' ? Math.floor((26 - e.t) / 26 * 10) : 0;
+        spr(BURW.slice(0, 10 - sink), BWP, e.x + jx - .5, e.y + 2 + sink * .5 - 1.5, e.face < 0, fl, .5);
+        if (e.st === 'exposed' && e.t > 40) for (let i = 0; i < 2; i++) { const a = frame * .14 + i * 3.1; ctx.fillStyle = '#ffd34d'; ctx.fillRect(Math.round((e.x + e.w / 2 + Math.cos(a) * 4) * 2) / 2, Math.round((e.y - 2 + Math.sin(a)) * 2) / 2, 1, 1); }
+      }
+    }
+    else if (e.k === 'u') {
+      const s0 = .5 + e.sw * .25, warn = e.sw > .8 && frame % (e.sw > .93 ? 4 : 10) < 2;
+      spr(BLOAT, warn ? {...BLP, m: '#ff8a5a', M: '#ffd0b0'} : BLP, e.x + e.w / 2 - 10 * s0 + jx, e.y + e.h - 16 * s0, e.face < 0, fl, s0);
+    }
     else if (e.k === 'n') {
       const glow = e.t < 40 ? (frame % 6 < 3 ? '#ffffff' : '#ffd34d') : Math.sin(e.ph) > .3 ? '#ffd34d' : '#b8862a';
       spr(SAC, {...SCP, p: glow}, e.x + jx, e.y - .5, false, fl, .5);
     }
     else spr(DRONE2, e.t < 24 && frame % 6 < 3 ? {...DRP2, e: '#ffffff'} : DRP2, e.x + jx, e.y + Math.sin(e.ph * 2) * .8, false, fl, .5);
+  }
+  for (const b of booms) {   // 부풀이 터지기 직전: 터질 범위를 깜빡여 보여줌
+    ctx.strokeStyle = frame % 4 < 2 ? '#ff5233' : '#ffd34d'; ctx.lineWidth = .5; ctx.beginPath(); ctx.arc(b.x, b.y, BOOM_R, 0, 6.29); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,82,51,.15)'; ctx.beginPath(); ctx.arc(b.x, b.y, BOOM_R * (1 - b.t / 26), 0, 6.29); ctx.fill();
   }
   for (const b of ebul) {
     const bx = Math.round(b.x * 2) / 2, by2 = Math.round(b.y * 2) / 2;
@@ -2126,7 +2253,7 @@ function start() {
   requestAnimationFrame(loop);
 }
 // 자동 플레이 녹화용 읽기 창구 (게임 동작에는 영향 없음)
-window.__G = {stat, curUpg, startRun, nextMap, loadMapFor: (ch, mi) => loadMap(ch, mi), openRelic: () => openRelicChoice(), get run() { return run; }, get ui() { return ui; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, get grid() { return grid; }, spawn: (k, x, y) => spawn(k, x, y, cur), uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }};
+window.__G = {stat, curUpg, startRun, nextMap, loadMapFor: (ch, mi) => loadMap(ch, mi), openRelic: () => openRelicChoice(), get run() { return run; }, get ui() { return ui; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, get grid() { return grid; }, spawn: (k, x, y) => spawn(k, x, y, cur), setWeapon, get booms() { return booms; }, uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }};
 const fontsReady = document.fonts?.load ? Promise.all([document.fonts.load(F9), document.fonts.load(F7)]).catch(() => {}) : Promise.resolve();
 fontsReady.then(start, start);
 }
