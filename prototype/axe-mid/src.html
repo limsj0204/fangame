@@ -1765,6 +1765,10 @@ function updateEnemies() {
     const ca = a.x + a.w / 2, cb = b.x + b.w / 2, ov = (a.w + b.w) / 2 - Math.abs(ca - cb) - 1;
     if (ov <= 0) continue;
     const sg = ca === cb ? (i % 2 ? 1 : -1) : Math.sign(ca - cb), n = Math.min(ov / 2, 1.5);
+    // 마주 걸어오다 부딪힘: 플레이어가 둘 사이에 있는 게 아니면 둘 다 돌아섬(서로 밀며 멈춰 서 있지 않게)
+    const fa = a.k === 'c' ? a.dir : a.k === 'k' && a.st === 'walk' ? a.face : 0, fb = b.k === 'c' ? b.dir : b.k === 'k' && b.st === 'walk' ? b.face : 0, pcx = P.x + P.w / 2;
+    if (it === 0 && fa === -sg && fb === sg && !(pcx > Math.min(ca, cb) - 4 && pcx < Math.max(ca, cb) + 4 && Math.abs(P.y + P.h - (a.y + a.h)) < 24))
+      for (const e of [a, b]) { if (e.k === 'c') { e.dir = -e.dir; e.tc = 24; } else { e.face = -e.face; e.turn = 0; } }
     for (const [e, d] of [[a, sg * n], [b, -sg * n]]) { e.x += d; if (overlapSolid(e) || e.x < ro.x + T || e.x + e.w > ro.x + roomSize(cur).w - T) e.x -= d; }
   }
   for (const b of booms) if (--b.t <= 0) {   // 부풀이 터짐: 플레이어·다른 적 모두
