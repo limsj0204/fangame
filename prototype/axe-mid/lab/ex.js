@@ -1,11 +1,12 @@
 const { open } = require('./lab');
 const FLOOR = 216;
 const EXP = {
+  // 훈련실 발판(x 80~119, 바닥 3칸 위) 밑을 피해 x 140 쯤에서 시험
   // 1) 땅에서 1-2 반복
-  groundLoop: async L => { await L.spawn('c', 70, FLOOR - 7); await L.place(52, 200); await L.step(2);
+  groundLoop: async L => { await L.spawn('c', 160, FLOOR - 7); await L.place(142, 200); await L.step(2);
     for (let i = 0; i < 90; i++) { if (i % 8 === 0) await L.tap('KeyJ'); else await L.step(1); } },
   // 1b) 1-2 반복하면서 앞으로 계속 걷기
-  walkLoop: async L => { await L.spawn('c', 70, FLOOR - 7); await L.place(52, 200); await L.step(2); await L.down('KeyD');
+  walkLoop: async L => { await L.spawn('c', 160, FLOOR - 7); await L.place(142, 200); await L.step(2); await L.down('KeyD');
     for (let i = 0; i < 90; i++) { if (i % 8 === 0) await L.tap('KeyJ'); else await L.step(1); } await L.up('KeyD'); },
   // 2) 던지기 → 끌려가기 → 튕겨 오를 때 공중 베기
   throwPullAir: async L => { await L.spawn('c', 120, FLOOR - 7); await L.place(40, 200); await L.step(2);

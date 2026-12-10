@@ -732,16 +732,15 @@ function updatePlayer() {
   if (!P.slam) {
     if (ix && !swinging) P.face = ix;
     const max = P.atk && P.ground ? (curHit().heavy && P.atk.t < curHit().a1 ? .35 : RUN_ATK) : RUN;
-    if (P.ground) {
-      if (ix && !busy) {
-        // 내딛기·튕김으로 최고 속도를 넘었으면 줄어들기만 함(누르고 있다고 계속 빨라지지 않게)
-        if (Math.sign(P.vx) === ix && Math.abs(P.vx) > max) P.vx = ix * Math.max(max, Math.abs(P.vx) * .9);
-        else { P.vx += ix * RUN_ACC; if (Math.abs(P.vx) > max) P.vx = Math.sign(P.vx) * max; }
-      } else P.vx *= .5;
-    } else {
-      if (ix && (Math.abs(P.vx) < max || Math.sign(P.vx) !== ix)) P.vx += ix * .18;
-      if (Math.abs(P.vx) > max) P.vx *= .985;
-    }
+    // 공중도 땅과 같은 조작(같은 가속, 키를 떼면 바로 멈춤).
+    // 끌려가기·맞고 튕김처럼 바깥에서 받은 속도(최고 속도 초과)만 공중에서 천천히 줄어듦
+    const fling = !P.ground && Math.abs(P.vx) > max && Math.sign(P.vx) !== -ix;
+    if (fling) P.vx *= .985;
+    else if (ix && !busy) {
+      // 내딛기·튕김으로 최고 속도를 넘었으면 줄어들기만 함(누르고 있다고 계속 빨라지지 않게)
+      if (Math.sign(P.vx) === ix && Math.abs(P.vx) > max) P.vx = ix * Math.max(max, Math.abs(P.vx) * .9);
+      else { P.vx += ix * RUN_ACC; if (Math.abs(P.vx) > max) P.vx = Math.sign(P.vx) * max; }
+    } else P.vx *= .5;
     let g = P.vy < 0 ? .17 : .25;
     if (Math.abs(P.vy) < .5) g = .11;   // 점프 꼭대기에서 살짝 머묾. 점프 높이는 누른 길이와 상관없이 일정(약 5칸)
     if (swinging && !P.ground) { g = .08; if (P.vy > 1) P.vy *= .8; if (P.vy < 0) P.vy *= .7; }   // 공중에서 휘두르면 그 높이에 잠깐 머묾(올라가던 힘도 멈춤)
