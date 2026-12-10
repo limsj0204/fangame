@@ -2190,8 +2190,9 @@ function txt(t, x, y, c, align, font) {
   const f = setFont(font); ctx.textBaseline = 'top'; ctx.textAlign = align || 'left';
   const m = ctx.getTransform(), k = m.a, sx = (Math.round(m.e + x * k) - m.e) / k, sy = (Math.round(m.f + y * k) - m.f) / k;   // 화면 픽셀에 맞춤
   const sh = Math.max(f.px, 1 / k);   // 그림자: 글자 한 칸만큼
-  ctx.fillStyle = '#05080a'; ctx.fillText(t, sx + sh, sy + sh);
-  ctx.fillStyle = c; ctx.fillText(t, sx, sy);
+  const bw = Math.max(1, Math.round(f.px * k / 2)) / k;   // 살짝 굵게: 화면 픽셀 1~2칸 옆으로 한 번 더
+  ctx.fillStyle = '#05080a'; ctx.fillText(t, sx + sh, sy + sh); ctx.fillText(t, sx + sh + bw, sy + sh);
+  ctx.fillStyle = c; ctx.fillText(t, sx, sy); ctx.fillText(t, sx + bw, sy);
 }
 function hud() {
   if (mouse.seen && !isTouch) {
