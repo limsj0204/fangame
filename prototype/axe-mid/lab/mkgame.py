@@ -2,8 +2,9 @@
 import os
 H = os.path.dirname(os.path.abspath(__file__))
 s = open(os.path.join(H, '..', 'index.html')).read()
-a = "function damage(e, dmg, kx, ky, big) {"
-s = s.replace(a, a + """
+a = "/*LOG*/"
+assert a in s
+s = s.replace(a, """
   { const st = new Error().stack; let src = st.includes('updateBolts') ? 'wave' : st.includes('blinkBoom') ? 'blink' : P.dash ? 'dash' : st.includes('updateAxe') ? 'axe-' + axe.st : st.includes('pullHit') ? 'pull' : P.slamRec === 10 ? 'shock' : P.slam ? 'slam' : P.atk ? 'swing' + P.atk.stage + (P.ground ? '' : '-air') : '?';
     if (e.hp > 0) (window.__log = window.__log || []).push({f: frame, k: e.k, dmg, src, hp: e.k === 'dummy' ? 0 : e.hp - dmg}); }""")
 s = s.replace("window.__G = {", "window.__G = {get frame() { return frame; }, ")

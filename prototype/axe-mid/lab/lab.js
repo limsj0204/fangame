@@ -26,7 +26,7 @@ async function open(opts = {}) {
   L.rclick = async () => { await p.mouse.down({ button: 'right' }); await L.step(1); await p.mouse.up({ button: 'right' }); };
   L.start = async () => { await p.mouse.move(1000, 80); await L.tap('KeyX'); await L.step(30); };
   // 테스트용: 현재 방에 적 배치 / 플레이어 위치
-  L.spawn = (k, x, y) => p.evaluate(([k, x, y]) => { const g = __G, room = g.cur; g.enemies.push(k === 'c' ? { k, room, x, y, w: 10, h: 7, vx: .5, vy: 0, hp: 8, hit: 0, stun: 0, face: 1 } : { k, room, x, y, w: 9, h: 7, vx: 0, vy: 0, hp: 6, hit: 0, stun: 0, t: 999, ph: 0 }); }, [k, x, y + DY]);
+  L.spawn = (k, x, y) => p.evaluate(([k, x, y]) => { const g = __G, room = g.cur; g.enemies.push(k === 'c' ? { k, room, x, y, w: 10, h: 7, vx: .5, vy: 0, hp: 80, hit: 0, stun: 0, face: 1 } : { k, room, x, y, w: 9, h: 7, vx: 0, vy: 0, hp: 60, hit: 0, stun: 0, t: 999, ph: 0 }); }, [k, x, y + DY]);
   L.place = (x, y) => p.evaluate(([x, y]) => { __G.P.x = x; __G.P.y = y; __G.P.vx = 0; __G.P.vy = 0; }, [x, y + DY]);
   L.clear = () => p.evaluate(() => { const g = __G; g.enemies.splice(0, g.enemies.length, ...g.enemies.filter(e => e.k === 'dummy')); });
   L.axe = () => p.evaluate(() => __G.axe.st);
