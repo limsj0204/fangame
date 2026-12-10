@@ -61,7 +61,7 @@ function spawnMob(k, b, x, y, D) {
     case 's': return {...b, x: x - 3, y: y + T - 18, w: 14, h: 18, t: 90, ph: 0};
     case 'egg': return {...b, w: 7, h: 7, t: 150};
     case 'kc': return {...b, y: y - 22, w: 12, h: 22, st: 'wind', t: 30, life: 520};
-    case 'Q': return {...b, x: x - 14, y: y + T - 18, w: 30, h: 18, face: -1, st: 'idle', t: 80, n: 0, boss: true};
+    case 'Q': return {...b, x: x - 16, y: y + T - 22, w: 34, h: 22, face: -1, st: 'idle', t: 80, n: 0, boss: true};
     case 'M': return {...b, x: x - 12, y: y + T - 30, w: 26, h: 30, face: -1, st: 'idle', t: 70, n: 0, heat: 0, boss: true};
     case 'K': return {...b, x: x - 6, y: y + T - 22, w: 12, h: 22, face: -1, st: 'idle', t: 70, n: 0, boss: true};
   }
@@ -584,182 +584,148 @@ function drawBul(b, bx, by) {
   }
   return false;
 }
+// ---------- 몬스터 그림: GPT로 그린 도트 아틀라스(assets/mob/mobs.png) ----------
+// MOB_META[k][자세] = [x, y, w, h, ax, ay]: 아틀라스 칸과 기준점(발 가운데. 매달린 것은 위 가운데). 그림 1픽셀 = 월드 0.5
+const MOB_META = __MOBMETA__;
+const mobImg = new Image(); mobImg.src = '__MOBS__';
+let mobWhite = null, mobViolet = null;
+function mobTinted(fill, mix) {   // 맞았을 때 흰 실루엣, 분신용 보라 덧칠
+  const c = document.createElement('canvas'); c.width = mobImg.width; c.height = mobImg.height;
+  const x = c.getContext('2d'); x.drawImage(mobImg, 0, 0); x.globalCompositeOperation = 'source-atop'; x.globalAlpha = mix; x.fillStyle = fill; x.fillRect(0, 0, c.width, c.height);
+  return c;
+}
+function ms(k, pose, cx, by, flip, fl, o) {
+  const m = MOB_META[k] && MOB_META[k][pose];
+  if (!m || !mobImg.complete || !mobImg.width) return;
+  const [sx, sy, w, h, ax, ay] = m;
+  let img = mobImg;
+  if (fl) img = mobWhite || (mobWhite = mobTinted('#ffffff', 1));
+  else if (o && o.tint) img = mobViolet || (mobViolet = mobTinted('#b04aff', .45));
+  ctx.save();
+  if (o && o.a != null) ctx.globalAlpha *= o.a;
+  ctx.translate(Math.round(cx * 2) / 2, Math.round(by * 2) / 2);
+  if (o && o.clip != null) { ctx.beginPath(); ctx.rect(-40, -60, 80, 60 - o.clip); ctx.clip(); }
+  ctx.scale(flip ? -.5 : .5, .5);
+  ctx.drawImage(img, sx, sy, w, h, -ax, -ay + (o && o.dy ? o.dy * 2 : 0), w, h);
+  ctx.restore();
+}
+const alt = (n, sp, x = 0) => Math.floor(frame / sp + x) % n;   // 걷는 그림 번갈아
+function dizzy(x, y, n = 3, r = 5) { for (let i = 0; i < n; i++) { const a = frame * .12 + i * 6.28 / n; ctx.fillStyle = '#ffd34d'; ctx.fillRect(Math.round((x + Math.cos(a) * r) * 2) / 2, Math.round((y + Math.sin(a) * 1.5) * 2) / 2, 1, 1); } }
 function drawMob(e, fl, jx) {
-  const f = e.face < 0, X = e.x + jx;
+  const f = e.face < 0, X = e.x + jx, cx = X + e.w / 2, by = e.y + e.h, st = e.st, mv = Math.abs(e.vx) > .05;
+  const shk = frame % 4 < 2 ? .5 : -.5;
   switch (e.k) {
-  case 'b': {
-    const d = pen(X, e.y, 18, f, fl), hop = !e.ground, step = Math.floor(frame / 6 + e.x) % 2;
-    d(3, 1, 12, 11, OL); d(4, 2, 10, 9, '#d8a838'); d(4, 2, 10, 2, '#f0c858'); d(4, 9, 10, 1, '#8a6420');
-    d(9, 4, 5, 4, OL); d(10, 5, 3, 2, hop ? '#ff5233' : '#5ef0c8'); d(11, 5, 1, 1, '#ffffff');
-    d(6, 0, 1, 2, '#9aa8ad'); d(5, -1, 3, 1, frame % 30 < 15 ? '#ff5233' : '#6b7c84');
-    for (const [lx, o] of [[5, step], [11, 1 - step]]) { d(lx, 11, 3, 5 - (hop ? 1 : o), OL); d(lx + .5 | 0, 11, 2, 3 - (hop ? 1 : o), '#6b7c84'); }
+  // ---- 1챕터 ----
+  case 'c': ms('c', mv ? 'ab'[alt(2, 9, e.x * .1)] : 'a', cx, by + .5, f, fl); break;
+  case 'k': {
+    const p = st === 'wind' ? 'wind' : st === 'rush' ? 'rush' : st === 'daze' ? 'daze' : 'walk';
+    ms('k', p, cx + (st === 'wind' ? shk : 0), by + .5 - (p === 'walk' && mv ? alt(2, 8) * .5 : 0), f, fl);
+    if (st === 'daze') dizzy(cx, e.y - 4);
     break; }
+  case 'm':
+    if (st === 'hang' || st === 'shake') ms('m', 'hang', cx + (st === 'shake' ? shk : Math.round(Math.sin(frame * .05 + e.x) * 2) / 4), e.y - 1, false, fl);
+    else ms('m', e.ground ? 'sit' : 'hop', cx, by + .5, f, fl);
+    break;
+  case 'j': ms('j', e.t < 30 && frame % 6 < 4 ? 'puff' : Math.sin(e.ph) > 0 ? 'a' : 'b', cx, e.y - 2, false, fl); break;
+  case 'n': ms('n', e.t < 40 ? (frame % 6 < 3 ? 'swell' : 'idle') : e.t > 222 ? 'spit' : 'idle', cx, by + .5, false, fl); break;
+  case 'r':
+    ms('r', st === 'flee' ? 'flee' : mv ? 'ab'[alt(2, 5)] : 'a', cx, by + .5, f, fl);
+    if (st === 'flee') { wtxt(e.loot + '셀', cx, e.y - 9, '#ffd34d', 'center', F7); ctx.fillStyle = '#05080a'; ctx.fillRect(e.x - 1, e.y - 6, 11, 1.5); ctx.fillStyle = '#ffd34d'; ctx.fillRect(e.x - .5, e.y - 5.5, 10 * e.t / 330, .5); }
+    break;
+  case 'g':
+    if (e.under) {   // 땅속: 흙더미만
+      const y = e.fy + e.h, w = st === 'warn' ? 1 : 0, sx = st === 'warn' ? shk : 0;
+      ctx.fillStyle = '#4a3818'; ctx.fillRect(e.x + 1 + sx - w, y - 1.5 - w, e.w - 2 + w * 2, 1.5 + w);
+      ctx.fillStyle = '#9a7a42'; ctx.fillRect(e.x + 2 + sx - w, y - 2 - w, e.w - 4 + w * 2, .5); ctx.fillRect(e.x + 4 + sx, y - 2.5 - w, 3, .5);
+    } else if (st === 'dig') { const sink = Math.max(0, (26 - e.t) / 26) * 9; ms('g', 'dig', cx, by + .5, f, fl, {dy: sink, clip: 0}); }
+    else { ms('g', st === 'exposed' ? 'tired' : 'leap', cx, by + .5, f, fl); if (st === 'exposed' && e.t > 40) dizzy(cx, e.y - 3, 2, 4); }
+    break;
+  case 'u': {
+    const warn = e.hp < e.max * .35 && frame % 8 < 4;
+    ms('u', e.sw < .45 ? 'small' : warn ? 'boom' : 'big', cx, by + .5, f, fl);
+    break; }
+  case 'egg': ms('egg', e.t < 50 ? 'crack' : 'egg', cx + (e.t < 50 ? Math.round(Math.sin(frame * .6) * 2) / 4 : 0), by + .5, false, fl); break;
+  // ---- 2챕터 ----
+  case 'b': ms('b', !e.ground ? 'hop' : 'ab'[alt(2, 6, e.x * .1)], cx, by + .5, f, fl); break;
   case 'w': {
-    const d = pen(X, e.y, 24, f, fl), wind = e.st === 'wind', fire = e.st === 'flame', roll = Math.floor(frame / 4 + e.x) % 2;
-    d(2, 21, 18, 7, OL); d(3, 22, 16, 5, '#3a4048'); for (let i = 0; i < 4; i++) d(4 + i * 4 + roll, 23, 2, 2, '#6b7c84');
-    d(4, 8, 14, 14, OL); d(5, 9, 12, 12, '#7a8a96'); d(5, 9, 12, 2, '#a8b8c4'); d(5, 17, 12, 2, '#e0a030'); d(7, 17, 2, 2, OL); d(11, 17, 2, 2, OL); d(15, 17, 2, 2, OL);
-    d(6, 2, 11, 7, OL); d(7, 3, 9, 5, '#5a6872'); d(11, 4, 5, 2, fire ? '#ffffff' : wind ? (frame % 4 < 2 ? '#ffd34d' : '#ff8a3a') : '#ffb040');
-    d(16, 11, 5, 4, OL); d(17, 12, 4, 2, '#9aa8ad'); d(20, 9, 4, 7, OL); d(21, 10, 2, 5, '#c8d2d6'); d(21, 9, 2, 1, wind || fire ? '#ffd34d' : '#ff8a3a');
-    if (fire) { const x0 = e.face > 0 ? X + e.w : X - 24; for (let i = 0; i < 24; i += 1.5) { const k = e.face > 0 ? i : 24 - i, w = 2 + i / 6; ctx.fillStyle = ['#ffffff', '#ffd34d', '#ff8a3a'][Math.floor((i + frame) / 2) % 3]; ctx.fillRect(Math.round((x0 + k) * 2) / 2, Math.round((e.y + 7 - w / 2 + Math.sin(frame + i) * .5) * 2) / 2, 1.5, Math.round(w * 2) / 2); } }
+    const p = st === 'flame' ? 'fire' : st === 'wind' ? 'wind' : 'idle';
+    ms('w', p, cx + (st === 'wind' ? shk : 0), by + .5 - (p === 'idle' && mv ? alt(2, 4) * .5 : 0), f, fl);
+    if (st === 'flame') { const x0 = e.face > 0 ? X + e.w + 2 : X - 26; for (let i = 0; i < 24; i += 1.5) { const k = e.face > 0 ? i : 24 - i, w = 2 + i / 6; ctx.fillStyle = ['#ffffff', '#ffd34d', '#ff8a3a'][Math.floor((i + frame) / 2) % 3]; ctx.fillRect(Math.round((x0 + k) * 2) / 2, Math.round((e.y + 6 - w / 2 + Math.sin(frame + i) * .5) * 2) / 2, 1.5, Math.round(w * 2) / 2); } }
     break; }
   case 't': {
-    const d = pen(X, e.y, 24, false, fl), aim = e.st === 'aim', cx = X + e.w / 2, cy = e.y + 3;
+    const aim = st === 'aim', cy = e.y + 2;
     if (aim) { const end = rayEnd(cx, cy, e.ang, 260), n = Math.ceil(Math.hypot(end.x - cx, end.y - cy) / 1.5); ctx.fillStyle = e.t < 16 ? (frame % 4 < 2 ? '#ffffff' : '#ff5233') : '#ff5233'; ctx.globalAlpha = e.t < 16 ? .9 : .5;
       for (let i = 2; i < n; i += 2) ctx.fillRect(Math.round((cx + (end.x - cx) * i / n) * 2) / 2, Math.round((cy + (end.y - cy) * i / n) * 2) / 2, .5, .5); ctx.globalAlpha = 1; }
-    ctx.fillStyle = OL; for (let i = 0; i <= 8; i += .5) ctx.fillRect(Math.round((cx + Math.cos(e.ang) * i) * 2) / 2 - .5, Math.round((cy + Math.sin(e.ang) * i) * 2) / 2 - .5, 1.5, 1.5);
-    ctx.fillStyle = fl || '#9aa8ad'; for (let i = 0; i <= 7.5; i += .5) ctx.fillRect(Math.round((cx + Math.cos(e.ang) * i) * 2) / 2 - .25, Math.round((cy + Math.sin(e.ang) * i) * 2) / 2 - .25, .5, .5);
-    d(1, 12, 22, 8, OL); d(2, 13, 20, 6, '#4a5560'); d(2, 13, 20, 1, '#6b7c84'); d(4, 16, 16, 1, '#e0a030');
-    ell(cx, cy + 2, 6, 4.5, fl || OL); ell(cx, cy + 2, 5, 3.5, fl || '#7a8a96'); ell(cx - 1, cy + .5, 2.5, 1.5, fl || '#a8b8c4');
-    ctx.fillStyle = aim || e.st === 'fire' ? (frame % 4 < 2 ? '#ff5233' : '#ffd34d') : '#5ef0c8'; ctx.fillRect(Math.round(cx * 2) / 2 - .5, cy + 2, 1, 1);
+    ctx.fillStyle = OL; for (let i = 0; i <= 9; i += .5) ctx.fillRect(Math.round((cx + Math.cos(e.ang) * i) * 2) / 2 - .5, Math.round((cy + Math.sin(e.ang) * i) * 2) / 2 - .5, 1.5, 1.5);
+    ctx.fillStyle = fl || '#9aa8ad'; for (let i = 0; i <= 8.5; i += .5) ctx.fillRect(Math.round((cx + Math.cos(e.ang) * i) * 2) / 2 - .25, Math.round((cy + Math.sin(e.ang) * i) * 2) / 2 - .25, .5, .5);
+    ms('t', aim || st === 'fire' ? 'alert' : 'scan', cx, by + .5, Math.cos(e.ang) < 0, fl);
     break; }
   case 'y': {
-    const tx = X - 1, ty = e.y0, cx = X + e.w / 2;
+    const tx = X - 1, ty = e.y0;
     ctx.fillStyle = OL; ctx.fillRect(tx, ty, e.w + 2, 4.5); ctx.fillStyle = fl || '#5a6872'; ctx.fillRect(tx + .5, ty, e.w + 1, 4); ctx.fillStyle = '#e0a030'; for (let i = 0; i < e.w; i += 2) ctx.fillRect(tx + 1 + i, ty + 2.5, 1, 1);
-    ctx.fillStyle = e.st === 'warn' ? (frame % 4 < 2 ? '#ff5233' : '#ffffff') : '#ff5233'; ctx.fillRect(cx - .5, ty + 1, 1, 1);
-    ctx.fillStyle = '#9aa8ad'; for (let y = ty + 4.5; y < e.y; y += 1) ctx.fillRect(cx - .25, Math.round(y * 2) / 2, .5, .5);
-    const d = pen(X, e.y, 24, false, fl), open = e.st === 'warn' || e.st === 'drop' ? 3 : 0;
-    d(7, 0, 10, 6, OL); d(8, 1, 8, 4, '#7a8a96'); d(8, 1, 8, 1, '#a8b8c4');
-    d(3 - open, 4, 5, 10, OL); d(4 - open, 5, 3, 8, '#c8d2d6'); d(5 - open, 12, 3, 3, OL);
-    d(16 + open, 4, 5, 10, OL); d(17 + open, 5, 3, 8, '#c8d2d6'); d(16 + open, 12, 3, 3, OL);
+    ctx.fillStyle = st === 'warn' ? (frame % 4 < 2 ? '#ff5233' : '#ffffff') : '#ff5233'; ctx.fillRect(cx - .5, ty + 1, 1, 1);
+    ctx.fillStyle = OL; for (let y = ty + 4.5; y < e.y + 1; y += 1) ctx.fillRect(cx - .5, Math.round(y * 2) / 2, 1, .5);
+    ctx.fillStyle = '#9aa8ad'; for (let y = ty + 4.5; y < e.y + 1; y += 1) ctx.fillRect(cx - .25, Math.round(y * 2) / 2, .5, .5);
+    ms('y', st === 'warn' || st === 'drop' ? 'open' : 'shut', cx + (st === 'warn' ? shk : 0), e.y, false, fl);
     break; }
-  case 'p': {
-    const d = pen(X, e.y, 32, false, fl), op = e.open ? 1 : 0;
-    d(0, 2, 32, 22, OL); d(1, 3, 30, 20, '#4a5560'); d(1, 3, 30, 2, '#6b7c84');
-    for (let i = 0; i < 30; i += 4) d(1 + i, 19, 2, 3, '#e0a030');
-    d(9, 7, 14, 12, OL); d(10, 8, 12, 10, op ? '#ffd34d' : '#1d272d'); if (!op) { d(15, 8, 2, 10, '#3a4650'); d(10, 12, 12, 1, '#3a4650'); }
-    d(14, -2, 4, 4, OL); d(15, -1, 2, 2, Math.sin(e.ph * 3) > 0 ? '#5ef0c8' : '#2f8f7a');
-    d(3, 6, 3, 3, frame % 40 < 20 ? '#ff5233' : '#5a1a12'); d(26, 6, 3, 3, frame % 40 >= 20 ? '#ff5233' : '#5a1a12');
-    break; }
-  case 'v': drawTrooper(e, X, f, fl); break;
+  case 'p': ms('p', e.open ? 'open' : 'shut', cx, by + .5, false, fl); break;
+  // ---- 3챕터 ----
+  case 'v': ms('v', st === 'aim' ? 'aim' : mv ? 'ab'[alt(2, 7, e.x * .1)] : 'a', cx, by + .5, f, fl); break;
   case 'i': {
-    const d = pen(X, e.y, 24, f, fl), bash = e.st === 'bash' || e.st === 'wind', step = e.vx ? Math.floor(frame / 7) % 2 : 0;
-    d(5, 22, 4, 10 - step, OL); d(6, 23, 2, 8 - step, '#3a2a55'); d(11, 22, 4, 9 + step, OL); d(12, 23, 2, 7 + step, '#3a2a55');
-    d(3, 9, 13, 14, OL); d(4, 10, 11, 12, '#5a3a85'); d(4, 10, 11, 2, '#7a55aa'); d(6, 15, 7, 2, '#2a1a40');
-    d(4, 1, 11, 9, OL); d(5, 2, 9, 7, '#4a2a70'); d(9, 4, 5, 2, '#ff6fc0'); d(6, 0, 7, 2, '#7a55aa');
-    if (e.cracks < 3) { const sx = bash ? 17 : 15; d(sx, 4, 7, 24, OL); d(sx + 1, 5, 5, 22, '#2a4a5a'); d(sx + 5, 5, 1, 22, frame % 20 < 10 ? '#5ef0c8' : '#9ffff0'); d(sx + 1, 5, 5, 1, '#5ef0c8');
-      for (let c = 0; c < e.cracks; c++) d(sx + 2 + c, 9 + c * 6, 2, 3, '#ffffff'); }
-    else { d(15, 13, 6, 3, OL); d(16, 14, 4, 1, '#7a55aa'); }
+    const p = e.cracks >= 3 ? 'broken' : st === 'bash' || st === 'wind' ? 'bash' : 'guard';
+    ms('i', p, cx + (st === 'wind' ? shk : 0), by + .5 - (mv && p !== 'bash' ? alt(2, 7) * .5 : 0), f, fl);
+    if (p === 'guard' && e.cracks) { ctx.fillStyle = '#ffffff'; const sx = cx + e.face * 6.5; for (let c = 0; c < e.cracks; c++) { const y = by - 14 + c * 4; ctx.fillRect(sx - .5, y, 1, .5); ctx.fillRect(sx, y + .5, .5, 1); ctx.fillRect(sx - .5, y + 1.5, .5, 1); } }
     break; }
   case 'l': {
-    const d = pen(X, e.y, 20, f, fl), aim = e.st === 'aim';
+    const aim = st === 'aim';
     if (aim) { const ox = e.x + e.w / 2 + e.face * 5, oy = e.y + 5, end = rayEnd(ox, oy, e.ang, 300), n = Math.ceil(Math.hypot(end.x - ox, end.y - oy) / 1.5), lock = e.t <= 22;
       ctx.fillStyle = lock ? (frame % 4 < 2 ? '#ffffff' : '#ff6fc0') : '#ff6fc0'; ctx.globalAlpha = lock ? .95 : .45;
       for (let i = 1; i < n; i += lock ? 1 : 2) ctx.fillRect(Math.round((ox + (end.x - ox) * i / n) * 2) / 2, Math.round((oy + (end.y - oy) * i / n) * 2) / 2, .5, .5); ctx.globalAlpha = 1; }
-    d(6, 20, 3, 10, OL); d(7, 21, 1, 8, '#2a1a40'); d(11, 20, 3, 10, OL); d(12, 21, 1, 8, '#2a1a40');
-    d(4, 8, 11, 13, OL); d(5, 9, 9, 11, '#3a2a55'); d(4, 14, 11, 7, OL); d(5, 15, 9, 5, '#2a1a40');
-    d(5, 0, 10, 9, OL); d(6, 1, 8, 7, '#2a1a40'); d(5, 0, 10, 3, '#3a2a55'); d(10, 4, 3, 2, aim ? '#ffffff' : '#ff6fc0');
-    d(10, 9, 10, 3, OL); d(11, 10, 9, 1, '#9aa8ad'); d(17, 8, 2, 2, '#ff6fc0');
+    ms('l', aim ? 'aim' : 'idle', cx, by + .5, f, fl, st === 'warp' ? {a: frame % 4 < 2 ? .3 : .7} : null);
     break; }
   case 'x': {
-    const vis = e.st === 'appear' || e.st === 'slash' || e.st === 'exposed' || e.stun;
-    ctx.globalAlpha = vis ? 1 : e.st === 'vanish' ? .1 : .18 + Math.sin(frame * .2) * .06;
-    const d = pen(X, e.y, 20, f, fl);
-    d(4, 4, 12, 22, OL); d(5, 5, 10, 20, '#1a1426'); d(5, 5, 10, 3, '#3a2a55'); d(3, 18, 14, 10, OL); d(4, 19, 12, 8, '#1a1426');
-    ctx.globalAlpha = 1;
-    if (vis || frame % 40 < 4) { d(10, 8, 2, 1, '#ff3a5a'); d(13, 8, 2, 1, '#ff3a5a'); }
-    if (e.st === 'appear' && frame % 4 < 2) { d(15, 10, 6, 1, '#ffffff'); }
-    if (e.st === 'slash') { ctx.fillStyle = '#ff6fc0'; for (let i = 0; i < 16; i++) { const a = -1 + i / 8, r = 12; ctx.fillRect(Math.round((X + e.w / 2 + e.face * Math.cos(a) * r) * 2) / 2, Math.round((e.y + 7 + Math.sin(a) * r) * 2) / 2, 1, 1); } }
-    if (e.st === 'exposed' && e.t > 30) for (let i = 0; i < 2; i++) { const a = frame * .14 + i * 3.1; ctx.fillStyle = '#ffd34d'; ctx.fillRect(Math.round((X + e.w / 2 + Math.cos(a) * 4) * 2) / 2, Math.round((e.y - 2 + Math.sin(a)) * 2) / 2, 1, 1); }
+    const vis = st === 'appear' || st === 'slash' || st === 'exposed' || e.stun;
+    const a = vis ? 1 : st === 'vanish' ? .1 : .2 + Math.sin(frame * .2) * .06;
+    ms('x', st === 'slash' ? 'slash' : st === 'exposed' || e.stun ? 'dizzy' : 'stalk', cx + (st === 'appear' ? shk : 0), by + .5, f, fl || (st === 'appear' && frame % 6 < 2 ? '#ffffff' : null), {a});
+    if (!vis && frame % 40 < 4) { ctx.fillStyle = '#ff3a5a'; ctx.fillRect(cx + e.face * 2 - .5, e.y + 3, 1, .5); ctx.fillRect(cx + e.face * 3.5 - .5, e.y + 3, 1, .5); }
+    if (st === 'exposed' && e.t > 30) dizzy(cx, e.y - 6, 2, 4);
     break; }
   case 's': {
-    const cx = X + e.w / 2, cy = e.y + e.h / 2, pul = Math.sin(e.ph) * .5;
-    ell(cx, cy, 7.5 + pul, 9.5 + pul, fl || OL); ell(cx, cy, 6.5 + pul, 8.5 + pul, fl || (e.flash ? '#ffffff' : '#d06bff')); ell(cx, cy, 5, 7, fl || '#3a1a55'); ell(cx, cy, 3, 5, fl || '#1a0a2a');
-    for (let i = 0; i < 6; i++) { const a = e.ph * 1.5 + i * 1.05, r = 2 + (i % 3) * 1.3; ctx.fillStyle = i % 2 ? '#ff6fc0' : '#d06bff'; ctx.fillRect(Math.round((cx + Math.cos(a) * r) * 2) / 2, Math.round((cy + Math.sin(a) * r * 1.4) * 2) / 2, .5, .5); }
-    ctx.fillStyle = OL; ctx.fillRect(cx - 6, e.y + e.h - 1.5, 12, 2); ctx.fillStyle = '#6b7c84'; ctx.fillRect(cx - 5.5, e.y + e.h - 1, 11, 1);
+    const on = e.flash || Math.sin(e.ph * .7) > .85;
+    ms('s', on ? 'on' : 'idle', cx, by + .5, false, fl);
+    const cy = by - 10;
+    for (let i = 0; i < 6; i++) { const a = e.ph * 1.5 + i * 1.05, r = 2 + (i % 3) * 1.3; ctx.fillStyle = i % 2 ? '#ff6fc0' : '#ffffff'; ctx.globalAlpha = .7; ctx.fillRect(Math.round((cx + Math.cos(a) * r) * 2) / 2, Math.round((cy + Math.sin(a) * r * 1.6) * 2) / 2, .5, .5); }
+    ctx.globalAlpha = 1;
     break; }
-  case 'egg': {
-    const w = e.t < 50 ? Math.sin(frame * .6) * .5 : 0;
-    ell(X + 3.5 + w, e.y + 3.5, 3.5, 4, fl || OL); ell(X + 3.5 + w, e.y + 3.5, 2.5, 3, fl || (e.t < 50 && frame % 8 < 4 ? '#ffffff' : '#e8f0c8')); ctx.fillStyle = '#8fb83a'; ctx.fillRect(X + 2.5 + w, e.y + 2, 1, 1); ctx.fillRect(X + 4 + w, e.y + 4.5, 1, .5);
-    break; }
-  case 'kc': ctx.globalAlpha = .7; drawKnight(e, X, f, fl || null, true); ctx.globalAlpha = 1; break;
-  case 'Q': drawQueen(e, X, f, fl); break;
-  case 'M': drawMech(e, X, f, fl); break;
-  case 'K': drawKnight(e, X, f, fl, false); break;
+  case 'kc': ms('K', st === 'dash' ? 'dash' : st === 'rest' ? 'rest' : 'raise', cx, by + .5, f, fl, {tint: true, a: .75}); break;
+  // ---- 보스 ----
+  case 'Q': drawQueen(e, cx, by, f, fl); break;
+  case 'M': drawMech(e, cx, by, f, fl); break;
+  case 'K': drawKnight(e, cx, by, f, fl); break;
   default: return false;
   }
   return true;
 }
-function drawTrooper(e, X, f, fl) {
-  const d = pen(X, e.y, 20, f, fl), aim = e.st === 'aim', step = e.vx ? Math.floor(frame / 7 + e.x) % 2 : 0;
-  d(5, 20, 4, 10 - step, OL); d(6, 21, 2, 8 - step, '#2a1a40'); d(11, 20, 4, 9 + step, OL); d(12, 21, 2, 7 + step, '#2a1a40');
-  d(4, 9, 11, 12, OL); d(5, 10, 9, 10, '#5a3a85'); d(5, 10, 9, 2, '#7a55aa'); d(5, 16, 9, 1, '#ff6fc0');
-  d(4, 1, 11, 9, OL); d(5, 2, 9, 7, '#4a2a70'); d(5, 2, 9, 2, '#6a4a95'); d(9, 4, 5, 2, '#ff6fc0');
-  d(11, 11, 9, 4, OL); d(12, 12, 7, 2, '#9aa8ad'); d(18, 12, 2, 2, aim ? (frame % 4 < 2 ? '#ffffff' : '#d06bff') : '#d06bff');
+function drawQueen(e, cx, by, f, fl) {
+  const st = e.st, wind = st === 'wind' || st === 'crouch';
+  const p = st === 'stun' ? 'stun' : wind || st === 'air' ? 'wind' : st === 'spit' && e.t < 22 ? 'spit' : st === 'charge' ? 'ab'[alt(2, 3)] : Math.abs(e.vx) > .05 ? 'ab'[alt(2, 9)] : 'a';
+  ms('Q', p, cx + (wind ? Math.sin(frame * .8) * .5 : 0), by + 1, f, fl);
+  if (st === 'stun') dizzy(cx + (f ? -14 : 14), e.y - 6, 3, 6);
 }
-function drawQueen(e, X, f, fl) {
-  // 몸 길이 30 × 높이 18(월드). 등껍질(돔) + 앞머리(턱·눈) + 다리 여섯
-  const st = e.st, open = st === 'stun', wind = st === 'wind' || st === 'crouch', cx = X + e.w / 2, by = e.y + e.h, s = f ? -1 : 1;
-  const rear = wind ? Math.sin(frame * .8) * .5 : 0, step = st === 'charge' ? Math.floor(frame / 2) % 2 : Math.floor(frame / 8) % 2;
-  // 다리
-  for (let i = 0; i < 3; i++) { const lx = cx + s * (-9 + i * 8), up = (i + step) % 2 ? 1 : 0;
-    ctx.fillStyle = OL; ctx.fillRect(Math.round(lx * 2) / 2 - 1, by - 5 - up, 2, 5 + up); ctx.fillStyle = fl || '#3a2a14'; ctx.fillRect(Math.round(lx * 2) / 2 - .5, by - 4.5 - up, 1, 4 + up); }
-  // 몸통(배)
-  ell(cx, by - 6, 13, 3.5, fl || OL); ell(cx, by - 6, 12, 2.5, fl || '#3f8f7a');
-  // 등껍질
-  const sy = by - 10 - (open ? 3 : 0) + rear;
-  ell(cx - s * 2, sy, 13.5, 8, fl || OL); ell(cx - s * 2, sy, 12.5, 7, fl || (e.ph2 ? '#7a5a2a' : '#8a6a32')); ell(cx - s * 3, sy - 2.5, 9, 3.5, fl || '#c8a05a'); ell(cx - s * 4, sy - 3.5, 4, 1.5, fl || '#e8c888');
-  ctx.fillStyle = fl || '#5a4422'; for (let k = -1; k <= 1; k++) ctx.fillRect(Math.round((cx - s * 2 + k * 6) * 2) / 2, sy - 6, .5, 12);
-  if (open) { ell(cx - s * 2, sy + 4, 9, 2.5, fl || '#ff8ab0'); ell(cx - s * 2, sy + 4, 6, 1.5, fl || (frame % 10 < 5 ? '#ffd0e0' : '#ff6fc0')); }
-  if (e.ph2) { ctx.fillStyle = OL; for (const [ox, oy] of [[-6, -4], [-5, -3], [-4, -3], [3, -5], [4, -4], [4, -3], [5, -2]]) ctx.fillRect(Math.round((cx - s * 2 + s * ox) * 2) / 2, sy + oy, .5, .5); }
-  // 포자 혹
-  for (const [ox, r] of [[-8, 2], [-2, 2.5], [5, 1.5]]) { ell(cx - s * 2 + s * ox, sy - 6.5, r + .5, r * .8 + .5, fl || OL); ell(cx - s * 2 + s * ox, sy - 6.5, r, r * .8, fl || '#8fb83a'); ctx.fillStyle = fl || '#d8f07a'; ctx.fillRect(Math.round((cx - s * 2 + s * ox) * 2) / 2, sy - 7.5, .5, .5); }
-  // 머리
-  const hx = cx + s * 11, hy = by - 8 + rear;
-  ell(hx, hy, 5.5, 4.5, fl || OL); ell(hx, hy, 4.5, 3.5, fl || '#3f8f7a'); ell(hx - s, hy - 1.5, 3, 1.5, fl || '#6fc2a8');
-  const eye = wind || st === 'charge' ? (frame % 4 < 2 ? '#ff5233' : '#ffffff') : open ? '#9aa8ad' : '#ffd34d';
-  ctx.fillStyle = OL; ctx.fillRect(Math.round((hx + s * 1.5) * 2) / 2 - .5, hy - 2, 2, 2); ctx.fillStyle = fl || eye; ctx.fillRect(Math.round((hx + s * 1.5) * 2) / 2, hy - 1.5, 1, 1);
-  // 턱
-  const jaw = st === 'spit' && e.t < 18 ? 1.5 : wind ? 1 : 0;
-  ctx.fillStyle = OL; ctx.fillRect(Math.round((hx + s * 4) * 2) / 2 - 1, hy - 1 - jaw, 3, 1.5); ctx.fillRect(Math.round((hx + s * 4) * 2) / 2 - 1, hy + 1.5 + jaw, 3, 1.5);
-  ctx.fillStyle = fl || '#c8a05a'; ctx.fillRect(Math.round((hx + s * 4) * 2) / 2 - .5, hy - .5 - jaw, 2, .5); ctx.fillRect(Math.round((hx + s * 4) * 2) / 2 - .5, hy + 2 + jaw, 2, .5);
-  if (st === 'spit' && e.t < 18) ell(hx + s * 5, hy + .5, 1.5, 1.5, '#d8f07a');
-  if (open) for (let i = 0; i < 3; i++) { const a = frame * .12 + i * 2.1; ctx.fillStyle = '#ffd34d'; ctx.fillRect(Math.round((hx + Math.cos(a) * 6) * 2) / 2, Math.round((hy - 7 + Math.sin(a) * 1.5) * 2) / 2, 1, 1); }
+function drawMech(e, cx, by, f, fl) {
+  const st = e.st, heat = st === 'heat';
+  const p = heat ? 'heat' : st === 'aim' ? 'aim' : st === 'pods' ? 'pods' : st === 'lift' ? 'stomp' : Math.abs(e.vx) > .05 ? 'ab'[alt(2, 10)] : 'a';
+  ms('M', p, cx, by + 1 - (st === 'lift' ? Math.min(3, (22 - e.t) / 4) : 0), f, fl);
+  if (st === 'aim' && frame % 4 < 2) { ctx.fillStyle = '#ffffff'; ctx.fillRect(Math.round((cx + (f ? -17.5 : 16.5)) * 2) / 2, by - 18, 1.5, 1.5); }   // 팔 대포 끝 번쩍
+  if (heat) dizzy(cx, e.y - 6, 3, 8);
 }
-function drawMech(e, X, f, fl) {
-  // 키 30 × 너비 26: 두 다리, 상자 몸통(가운데 노심), 머리 외눈, 어깨 미사일 통
-  const s = f ? -1 : 1, cx = X + e.w / 2, by = e.y + e.h, heat = e.st === 'heat', lift = e.st === 'lift' ? Math.min(6, (22 - e.t) / 2) : 0;
-  const walk = e.vx ? Math.floor(frame / 10) % 2 : 0;
-  const R = (x, y, w, h, c) => { ctx.fillStyle = fl && c !== OL ? fl : c; ctx.fillRect(Math.round(x * 2) / 2, Math.round(y * 2) / 2, w, h); };
-  // 다리
-  for (const [k, ox] of [[0, -7], [1, 3]]) { const up = k === 0 ? lift + (walk ? 1 : 0) : (walk ? 0 : 1) * (e.vx ? 1 : 0);
-    R(cx + ox - .5, by - 13 - up, 5, 13, OL); R(cx + ox, by - 12.5 - up, 4, 8, '#5a5048'); R(cx + ox - 1.5, by - 4 - up, 7, 4, OL); R(cx + ox - 1, by - 3.5 - up, 6, 3, '#c8a040'); R(cx + ox - 1, by - 3.5 - up, 6, 1, '#e8c860'); }
-  // 몸통
-  R(cx - 11, by - 26, 22, 14, OL); R(cx - 10.5, by - 25.5, 21, 13, '#c8a040'); R(cx - 10.5, by - 25.5, 21, 2, '#e8c860'); R(cx - 10.5, by - 15, 21, 2.5, '#4a4038');
-  for (let i = 0; i < 21; i += 3) R(cx - 10.5 + i, by - 15, 1.5, 2.5, '#e0a030');
-  // 노심
-  const core = heat ? (frame % 6 < 3 ? '#ffffff' : '#ffd34d') : '#7a2a1a';
-  R(cx - 4, by - 23, 8, 7, OL); R(cx - 3.5, by - 22.5, 7, 6, heat ? '#ff8a3a' : '#3a1a10'); R(cx - 2, by - 21.5, 4, 4, core);
-  if (!heat) { R(cx - 3.5, by - 22.5, 7, 1, '#9aa8ad'); R(cx - 3.5, by - 20, 7, 1, '#9aa8ad'); R(cx - 3.5, by - 17.5, 7, 1, '#9aa8ad'); }
-  // 어깨 미사일 통
-  const pod = e.st === 'pods';
-  for (const sd of [-1, 1]) { const px = cx + sd * 12 - 3.5; R(px, by - 30, 7, 7, OL); R(px + .5, by - 29.5, 6, 6, '#7a6a48'); for (let k = 0; k < 2; k++) for (let j = 0; j < 2; j++) R(px + 1 + k * 3, by - 29 + j * 3, 2, 2, pod ? (frame % 4 < 2 ? '#ff5233' : '#ffd34d') : '#2a2420'); }
-  // 머리
-  R(cx - 5, by - 31, 10, 6, OL); R(cx - 4.5, by - 30.5, 9, 5, '#8a8070');
-  const aim = e.st === 'aim', eye = aim ? (frame % 4 < 2 ? '#ffffff' : '#ff5233') : heat ? '#56676f' : '#ff5233';
-  R(cx + s * 1 - 1.5, by - 29, 3, 2, OL); R(cx + s * 1 - 1, by - 28.5, 2, 1, eye);
-  // 팔 대포
-  R(cx + s * 11 - (s > 0 ? 0 : 7), by - 22, 7, 4, OL); R(cx + s * 11 - (s > 0 ? -.5 : 6.5), by - 21.5, 6, 3, '#5a5048'); R(cx + s * 17 - (s > 0 ? 0 : 2), by - 21, 2, 2, aim ? '#ff5233' : '#2a2420');
-  if (heat) for (let i = 0; i < 3; i++) { const a = frame * .12 + i * 2.1; R(cx + Math.cos(a) * 8, by - 34 + Math.sin(a) * 1.5, 1, 1, '#ffd34d'); }
-}
-function drawKnight(e, X, f, fl, clone) {
+function drawKnight(e, cx, by, f, fl) {
   if (e.hid) return;
-  const s = f ? -1 : 1, cx = X + e.w / 2, by = e.y + e.h, st = e.st, step = Math.abs(e.vx) > .2 && st === 'idle' ? Math.floor(frame / 6) % 2 : 0;
-  const R = (x, y, w, h, c) => { ctx.fillStyle = fl && c !== OL ? fl : c; ctx.fillRect(Math.round(x * 2) / 2, Math.round(y * 2) / 2, w, h); };
-  const body = clone ? '#4a2a70' : '#2a1a40', trim = clone ? '#d06bff' : '#ffd34d', cape = clone ? '#3a1a55' : '#7a1a2a';
-  // 망토
-  R(cx - s * 5 - (s > 0 ? 0 : 3), by - 19, 4, 16, OL); R(cx - s * 5 - (s > 0 ? -.5 : 2.5), by - 18.5, 3, 15, cape);
-  // 다리
-  R(cx - 3.5, by - 8, 3, 8 - step, OL); R(cx - 3, by - 7.5, 2, 7 - step, body); R(cx + .5, by - 8, 3, 7 + step, OL); R(cx + 1, by - 7.5, 2, 6.5 + step, body);
-  // 몸통 · 머리(뿔 투구)
-  R(cx - 4.5, by - 17, 9, 10, OL); R(cx - 4, by - 16.5, 8, 9, body); R(cx - 4, by - 16.5, 8, 1, trim); R(cx - 1, by - 13, 2, 2, trim);
-  R(cx - 3.5, by - 22, 7, 6, OL); R(cx - 3, by - 21.5, 6, 5, body); R(cx + s * .5 - 1, by - 20, 3, 1, clone ? '#ff6fc0' : '#ff3a5a');
-  R(cx - 4.5, by - 24, 1.5, 3, OL); R(cx + 3, by - 24, 1.5, 3, OL);
-  // 칼
-  const wind = st === 'wind' || st === 'raise', glow = wind ? (frame % 4 < 2 ? '#ffffff' : '#d06bff') : '#d06bff';
-  if (st === 'raise') { R(cx + s * 3 - .5, by - 34, 1.5, 14, OL); R(cx + s * 3 - .25, by - 33.5, 1, 13, glow); }
-  else if (st === 'dash' || st === 'plunge') { for (let i = 0; i < 14; i++) R(cx + s * (4 + i), by - 12 + (st === 'plunge' ? i * .3 : 0), 1, 1, i < 2 ? OL : glow); }
-  else { for (let i = 0; i < 12; i++) R(cx + s * (3 + i * .7), by - 9 - i * .6, 1, 1, i < 2 ? OL : glow); }
-  if (st === 'rest' && !clone) for (let i = 0; i < 2; i++) { const a = frame * .14 + i * 3.1; R(cx + Math.cos(a) * 5, by - 27 + Math.sin(a), 1, 1, '#ffd34d'); }
+  const st = e.st;
+  const p = st === 'raise' || st === 'call' || st === 'call3' || st === 'sweepW' ? 'raise' : st === 'dash' ? 'dash' : st === 'plunge' ? 'plunge' : st === 'rest' ? 'rest' : 'idle';
+  const o = st === 'vanish' ? {a: e.t / 16} : null;
+  ms('K', p, cx + (st === 'wind' ? (frame % 4 < 2 ? .5 : -.5) : 0), by + .5 - (p === 'idle' && Math.abs(e.vx) > .2 ? alt(2, 6) * .5 : 0), f, fl || (st === 'wind' && frame % 6 < 2 ? '#ffffff' : null), o);
+  if (st === 'rest') dizzy(cx, e.y - 6, 2, 5);
 }
 // 3챕터 보스 마지막: 어둠(캐릭터와 보스 둘레만 보임)
 let darkCv = null;

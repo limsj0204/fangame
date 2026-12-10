@@ -451,29 +451,7 @@ const CAP = ["..hhhh..", ".hhhhhh.", ".hhvvvv.", ".hhvvvv.", "..hhhh..", ".cssgs
 const CAPP = {h: '#6b7c84', v: '#5aa9ff', s: '#e8eef0', b: '#5aa9ff', g: '#ffd34d', c: '#c0393f', k: '#2a3439'};
 const AXE = ["..rrr...", "..rrrrs.", "..hrrrss", "..hrrrss", "..rrrrs.", "..hrr...", "..h.....", "..h.....", "..h.....", "..h.....", "..k....."];
 const AXP = {r: '#c0393f', s: '#e8eef0', h: '#ffd34d', k: '#2a3439'};
-const CRAWL = ["...mmmm...", ".mmmmmmmm.", "mmmmmmmeem", "mmmmmmmeem", "dmmmmmmmmd", ".d.d..d.d.", "d.d....d.d"];
-const CRP = {m: '#3f8f7a', d: '#1f4a40', e: '#ffd34d'};
-const DRONE = ["...mmm...", ".mmmmmmm.", "mmdeeedmm", "mmdewedmm", ".mmmmmmm.", "..m...m..", ".m.....m."];
-const DRP = {m: '#8c3b30', d: '#3a1a17', e: '#ff5233', w: '#ffd0c4'};
-const DUMMY = ["..bbbb..", ".bbbbbb.", ".bwbbwb.", ".bbbbbb.", "..bbbb..", "...pp...", ".pppppp.", "pppppppp", "pyyyyyyp", ".pppppp.", "...pp...", "...pp...", "..pppp..", ".pppppp."];
-const DUP = {b: '#8a989e', w: '#5aa9ff', p: '#4b5d65', y: '#ffd34d'};
-// 적·허수아비: 캐릭터·맵과 같은 밀도(1칸 = 월드 0.5)로 다시 그림
-const CRAWL2 = [
-  "......oooooooo......",
-  "....oomMMmmmmmoo....",
-  "...omMMmmmmmmmmmo...",
-  "..omMmmmmmmmmmmmmo..",
-  ".ommmmmmmmmmmmmmmmo.",
-  "ommmmmmmmmmmmoeeYmmo",
-  "ommmmmmmmmmmmoeeemmo",
-  "odmmmmmmmmmmmmoommmo",
-  "oddmmmdmmmmdmmmmmddo",
-  ".oddddddddddddddddo.",
-  "..odo..odo..odo.odo.",
-  ".odo..odo..odo..odo.",
-  ".oo...oo...oo...oo..",
-  "...................."];
-const CRP2 = {m: '#3f8f7a', M: '#6fc2a8', d: '#1f4a40', e: '#ffd34d', Y: '#fff0a8', o: '#0f2420'};
+// 허수아비 · (쓰지 않는) 드론: 캐릭터·맵과 같은 밀도(1칸 = 월드 0.5). 몬스터 그림은 chapters.js 의 아틀라스
 const DRONE2 = [
   "......oooooo......",
   "....oommmmmmoo....",
@@ -520,22 +498,6 @@ const DUMMY2 = [
   "..oPppppppppPo..",
   "..oooooooooooo.."];
 const DUP2 = {b: '#8a989e', B: '#b7c3c8', w: '#5aa9ff', W: '#bfe0ff', p: '#4b5d65', P: '#6b7c84', y: '#ffd34d', Y: '#fff0a8', o: '#1d272d'};
-// 1챕터(격납고·감염) 몬스터: 껍질벌레 · 천장 매달이 · 포자 해파리 · 포자 주머니
-const KBEET = ["............oooooooo........", ".........oooHHHSSSSSooo.....", ".......ooHHHSSSSSSSSSSSoo...", "......oHHSSSSSSSSSSSSSSSFo..", ".....oHSSSSSSSSSSSSSSSSSFFo.", "....oSSSSSSSSSSSSSSSSSSSFFFo", "...oSSSSSSSSSSSSSSSSSSSSFFFo", "..odSSSSSSSSSSSSSSSSSSSSFFFo", "..oddSSSSSSSSSSSSSSSSSSSFFFo", ".ommdddSSSSSSSSSSSSSSdddFFFo", ".ommmmmddddddddddddddmmoeeFo", "ommmmmmmmmmmmmmmmmmmmmmoeeYo", "odmmmmmmmmmmmmmmmmmmmmmmmmmo", ".oddddddddddddddddddddddddo.", "..odo..odo...odo...odo..odo.", ".odo..odo...odo...odo..odo..", ".oo...oo....oo....oo...oo..."];
-const DROP = ["........oo........", "........od........", ".......oddo.......", ".....ooMMMMoo.....", "....oMMmmmmmMo....", "...oMmmmmmmmmmo...", "...ommmmmmmmmmo...", "...ommeYmmeYmmo...", "...ommeemmeemmo...", "....ommmmmmmmo....", ".....oddddddo.....", "....odo.oo.odo....", "...odo..dd..odo...", "...oo...oo...oo..."];
-const JELLY = ["......oooooooo......", "....ooMMMMmmmmoo....", "...oMMmmmmmmmmmmo...", "..oMmmmpmmmmpmmmmo..", "..ommmmmmmmmmmmmmo..", "..ommmmmmmmmmmmmmo..", "...oddddddddddddo..."];
-const SAC = ["........oooooooo........", "......ooMMMmmmmmoo......", ".....oMMmmmmmmmmmmo.....", "....oMmmmvmmmmmvmmmo....", "...oMmmmmmvmmmvmmmmmo...", "...ommmmmmmvvvmmmmmmo...", "..ommmmmpmmmmmmmpmmmmo..", "..ommmmmmmmmmmmmmmmmmo..", "..ommvmmmmmmmmmmmmvmmo..", "..ommmvmmmmpmmmmmvmmmo..", "..ommmmvmmmmmmmmvmmmmo..", "...ommmmmmmmmmmmmmmmo...", "...odmmmmmmmmmmmmmmdo...", "....oddmmmmmmmmmmddo....", "...ooddddddddddddddoo...", "..odddooddddddooddddo...", ".oddoo..oooooo..ooddo...", ".oo..................o.."];
-// 연료 도둑 · 굴착충 · 부풀이
-const THIEF = ["..........oo......", ".........oYYo.....", "....ooooooYYo.....", "..oommmmmmooo.....", ".ommMmmmmmmmoo....", "ommmmmmmmmmmmeo...", "ommmmmmmmmmmeeoo..", ".odmmmmmmmmmmmmmo.", "..oddddddddddddo..", "...od.od..od.od...", "..od..od.od..od...", "..o...o..o...o...."];
-const BURW = ["......oooooooo........", "....ooMMmmmmmmoo......", "...oMmmmvmmmvmmmoo....", "..oMmmmmmvmmmvmmmmoo..", ".ommmmmmmmmmmmmmmmeeo.", ".ommmmmmmmmmmmmmmeeeYo", "oddmmmmmmmmmmmmmmmmmko", "odddmmmmmmmmmmmmmmmkko", ".oddddddddddddddddkkko", "..ooooooooooooooooooo."];
-const BLOAT = [".......oooooo.......", ".....ooMMMmmmoo.....", "....oMMmmmmmmmmo....", "...oMmmmpmmmmpmmo...", "..oMmmmmmmmmmmmmmo..", "..ommmmmmmmmmmmmmo..", ".ommmmeYmmmmeYmmmmo.", ".ommmmeemmmmeemmmmo.", ".ommmmmmmmmmmmmmmmo.", ".ommmmmmooooommmmmo.", "..ommmmmmmmmmmmmmo..", "..odmmmmmmmmmmmmdo..", "...oddmmmmmmmmddo...", "....ooddddddddoo....", "....od.od..od.do....", "....oo.oo..oo.oo...."];
-const THP = {m: '#7a8a3a', M: '#b8c86a', d: '#3a4418', e: '#ff5233', Y: '#ffd34d', o: '#141808'};
-const BWP = {m: '#9a7a42', M: '#c8a46a', v: '#6b5228', d: '#4a3818', e: '#ff8a3a', Y: '#fff0a8', k: '#d8dde0', o: '#140e06'};
-const BLP = {m: '#a8c84a', M: '#e8f8a0', p: '#ffd34d', d: '#5a7a20', e: '#3a1a10', Y: '#ffffff', o: '#141c08'};
-const KBP = {S: '#8a6a32', H: '#c8a05a', F: '#5a4422', m: '#3f8f7a', d: '#1f4a40', e: '#ffd34d', Y: '#fff0a8', o: '#14100a'};
-const DRP3 = {M: '#d8f07a', m: '#8fb83a', d: '#3a5418', e: '#ff5233', Y: '#ffd0c4', o: '#141c08'};
-const JLP = {M: '#f0ffd0', m: '#b8e07a', p: '#ff8a3a', d: '#6f9a2e', o: '#1c2a10'};
-const SCP = {M: '#d8f07a', m: '#8fb83a', v: '#5a7a20', p: '#ffd34d', d: '#3a5418', o: '#141c08'};
 function spr(a, pal, x, y, flip, over, s = 1) {
   const w = a[0].length;
   x = Math.round(x / s) * s; y = Math.round(y / s) * s;
@@ -1197,7 +1159,7 @@ function spawn(k, x, y, room) {
   const D = mode === 'run' ? DIFF[run.ch] : DIFF[0], rs = Math.random() < .5 ? -1 : 1, b = {k, room, x, y, vx: 0, vy: 0, hit: 0, stun: 0, face: 1};
   let e;
   if (MOB_HP[k]) { e = spawnMob(k, b, x, y, D); e.hp = MOB_HP[k]; }
-  else if (k === 'c') e = {...b, w: 10, h: 7, vx: .5 * rs, hp: 80};
+  else if (k === 'c') e = {...b, x: x - 3, w: 14, h: 7, vx: .5 * rs, hp: 80};
   else if (k === 'B') e = {...b, y: y - 8, w: 22, h: 15, hp: 700, face: -1, t: 150, adds: false, air: false};   // 거대 포자충: 큰 유충
   else if (k === 'k') e = {...b, y: y + T - 9, w: 14, h: 9, hp: 150, face: rs, st: 'walk', t: 0, cd: 60, turn: 0};   // 껍질벌레
   else if (k === 'm') {   // 천장 매달이: 위쪽 천장·발판 밑에 붙음
@@ -1211,6 +1173,7 @@ function spawn(k, x, y, room) {
   else if (k === 'g') e = {...b, y: y + T - 7, w: 11, h: 7, hp: 110, st: 'under', under: true, fy: y + T - 7, dir: rs, t: 60};   // 굴착충: 땅속에서 시작
   else if (k === 'u') e = {...b, y: y + T - 9, w: 10, h: 9, hp: 90, sw: .15, dir: rs};   // 부풀이: sw 부푼 정도(가만히 .15, 깨면 .75)
   else e = {...b, w: 9, h: 7, hp: 60, t: 120, ph: Math.random() * 6};
+  if (k === 'c') for (const d of [0, 3, -3, 6, -6]) { e.x += d; if (!overlapSolid(e)) break; e.x -= d; }   // 유충은 한 칸보다 길어서 벽에 박히지 않게
   if (k === 'g') e.y = e.fy + 99999;   // 땅속: 판정이 안 닿게 멀리
   if (k === 'j') { e.x = e.cx + Math.cos(e.a) * e.rx - e.w / 2; e.y = e.cy + Math.sin(e.a) * e.ry - e.h / 2; }
   e.hp = Math.round(e.hp * D.hp); e.max = e.hp; e.dmg = k === 'B' || e.boss ? D.dmg + 6 : D.dmg;
@@ -2164,47 +2127,6 @@ function draw() {
       ctx.save(); ctx.translate(e.x + 4 + jx, e.y + 14); ctx.rotate(e.wob * .03); spr(DUMMY2, DUP2, -4, -14, false, fl, .5); ctx.restore();
       wtxt('훈련용', e.x + 4, e.y - 10, '#9aa8ad', 'center');
       if (e.total) wtxt('합계 ' + e.total, e.x + 4, e.y - 16, '#ffd34d', 'center');
-    } else if (e.k === 'c') spr(CRAWL2, CRP2, e.x + jx, e.y, e.face < 0, fl, .5);
-    else if (e.k === 'B') spr(CRAWL2, CRP2, e.x + jx, e.y - 1, e.face < 0, fl, 1.1);
-    else if (e.k === 'k') {
-      const wind = e.st === 'wind', daze = e.st === 'daze', sx = wind ? (frame % 4 < 2 ? .5 : -.5) : 0;
-      spr(KBEET, wind && frame % 8 < 4 ? {...KBP, e: '#ff5233', Y: '#ffffff'} : KBP, e.x + jx + sx, e.y - .5 - (daze ? 1 : 0), e.face < 0, fl, .5);
-      if (daze) for (let i = 0; i < 3; i++) { const a = frame * .12 + i * 2.1; ctx.fillStyle = '#ffd34d'; ctx.fillRect(Math.round((e.x + e.w / 2 + Math.cos(a) * 5) * 2) / 2, Math.round((e.y - 3 + Math.sin(a) * 1.5) * 2) / 2, 1, 1); }
-    }
-    else if (e.k === 'm') {
-      const hang = e.st === 'hang' || e.st === 'shake', sx = e.st === 'shake' ? (frame % 4 < 2 ? .5 : -.5) : hang ? Math.round(Math.sin(frame * .05 + e.x) * 2) / 4 : 0;
-      if (hang) spr(DROP, DRP3, e.x + jx + sx, e.y - 1.5, false, fl, .5);
-      else spr(DROP.slice(3), DRP3, e.x + jx, e.y + .5, e.face < 0, fl, .5);
-    }
-    else if (e.k === 'j') {
-      for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) {   // 촉수
-        ctx.fillStyle = fl || (j < 2 ? '#6f9a2e' : '#3a5418');
-        ctx.fillRect(Math.round((e.x + 2 + i * 2 + Math.sin(e.ph + i + j * .8) * .6) * 2) / 2, e.y + 3 + j * 1, .5, 1);
-      }
-      spr(JELLY, e.t < 30 && frame % 6 < 3 ? {...JLP, p: '#ffffff'} : JLP, e.x + jx, e.y - .5, false, fl, .5);
-    }
-    else if (e.k === 'r') {
-      spr(THIEF, e.st === 'flee' && frame % 10 < 5 ? {...THP, Y: '#ffffff'} : THP, e.x + jx - .5, e.y - .5, e.face < 0, fl, .5);
-      if (e.st === 'flee') { wtxt(e.loot + '셀', e.x + e.w / 2, e.y - 6, '#ffd34d', 'center', F7); ctx.fillStyle = '#05080a'; ctx.fillRect(e.x - 1, e.y - 3, 11, 1.5); ctx.fillStyle = '#ffd34d'; ctx.fillRect(e.x - .5, e.y - 2.5, 10 * e.t / 330, .5); }
-    }
-    else if (e.k === 'g') {
-      if (e.under) {   // 땅속: 흙더미만
-        const y = e.fy + e.h, w = e.st === 'warn' ? 1 : 0, sx = e.st === 'warn' ? (frame % 4 < 2 ? .5 : -.5) : 0;
-        ctx.fillStyle = '#4a3818'; ctx.fillRect(e.x + 1 + sx - w, y - 1.5 - w, e.w - 2 + w * 2, 1.5 + w);
-        ctx.fillStyle = '#9a7a42'; ctx.fillRect(e.x + 2 + sx - w, y - 2 - w, e.w - 4 + w * 2, .5); ctx.fillRect(e.x + 4 + sx, y - 2.5 - w, 3, .5);
-      } else {
-        const sink = e.st === 'dig' ? Math.floor((26 - e.t) / 26 * 10) : 0;
-        spr(BURW.slice(0, 10 - sink), BWP, e.x + jx - .5, e.y + 2 + sink * .5 - 1.5, e.face < 0, fl, .5);
-        if (e.st === 'exposed' && e.t > 40) for (let i = 0; i < 2; i++) { const a = frame * .14 + i * 3.1; ctx.fillStyle = '#ffd34d'; ctx.fillRect(Math.round((e.x + e.w / 2 + Math.cos(a) * 4) * 2) / 2, Math.round((e.y - 2 + Math.sin(a)) * 2) / 2, 1, 1); }
-      }
-    }
-    else if (e.k === 'u') {
-      const s0 = .5 + e.sw * .25 + (e.awake ? 0 : Math.sin(frame * .05) * .01), warn = e.hp < e.max * .35 && frame % 8 < 2;   // 체력 적으면 깜빡임(곧 터짐)
-      spr(BLOAT, warn ? {...BLP, m: '#ff8a5a', M: '#ffd0b0'} : BLP, e.x + e.w / 2 - 10 * s0 + jx, e.y + e.h - 16 * s0, e.face < 0, fl, s0);
-    }
-    else if (e.k === 'n') {
-      const glow = e.t < 40 ? (frame % 6 < 3 ? '#ffffff' : '#ffd34d') : Math.sin(e.ph) > .3 ? '#ffd34d' : '#b8862a';
-      spr(SAC, {...SCP, p: glow}, e.x + jx, e.y - .5, false, fl, .5);
     }
     else spr(DRONE2, e.t < 24 && frame % 6 < 3 ? {...DRP2, e: '#ffffff'} : DRP2, e.x + jx, e.y + Math.sin(e.ph * 2) * .8, false, fl, .5);
   }
