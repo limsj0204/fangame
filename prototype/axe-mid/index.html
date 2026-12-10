@@ -1019,7 +1019,7 @@ function spawn(k, x, y, room) {
   else if (k === 'n') e = {...b, x: x - 2, y: y + T - 9, w: 12, h: 9, hp: 170, t: 150, ph: 0};   // 포자 주머니: 유충을 뽑음
   else if (k === 'r') e = {...b, y: y + T - 6, w: 9, h: 6, hp: 50, st: 'seek', dir: rs, cd: 30, cd2: 0, t: 0, loot: 0};   // 연료 도둑
   else if (k === 'g') e = {...b, y: y + T - 7, w: 11, h: 7, hp: 110, st: 'under', under: true, fy: y + T - 7, dir: rs, t: 60};   // 굴착충: 땅속에서 시작
-  else if (k === 'u') e = {...b, y: y + T - 9, w: 10, h: 9, hp: 90, sw: Math.random() * .2, dir: rs};   // 부풀이: sw 부푼 정도 0→1
+  else if (k === 'u') e = {...b, y: y + T - 9, w: 10, h: 9, hp: 90, sw: .15, dir: rs};   // 부풀이: sw 부푼 정도(가만히 .15, 깨면 .75)
   else e = {...b, w: 9, h: 7, hp: 60, t: 120, ph: Math.random() * 6};
   if (k === 'g') e.y = e.fy + 99999;   // 땅속: 판정이 안 닿게 멀리
   if (k === 'j') { e.x = e.cx + Math.cos(e.a) * e.rx - e.w / 2; e.y = e.cy + Math.sin(e.a) * e.ry - e.h / 2; }
@@ -1103,6 +1103,7 @@ function dot(e, n, col) {
 function addBurn(e, k) { if (e.hp > 0) e.burn = {t: 180, n: Math.max(1, Math.round(stat('z') * k / 2))}; }
 function damage(e, coef, kx, ky, big, forceCrit) {
   if (e.hp <= 0) return;
+  if (e.k === 'u') e.awake = true;
   const r = calcDmg(coef, forceCrit);
   // 껍질벌레: 앞에서 친 건 껍질이 막음(피해 20%). 위에서·뒤에서·전기만 있는 타격·멍한 동안은 그대로
   const shell = e.k === 'k' && e.st !== 'daze' && kx && Math.sign(kx) === -e.face && P.y + P.h > e.y + 3 && !(typeof coef === 'object' && coef.e && !coef.p && !coef.z);
@@ -1704,19 +1705,18 @@ function updateEnemies() {
           if (r.hy) { if (r.ground && e.st === 'pop') { e.st = 'exposed'; e.t = 100; } e.vy = 0; }
         }
       }
-    } else if (e.k === 'u') {   // 부풀이: 느리게 다가오며 8초에 걸쳐 부풂. 다 부풀면 조금 빨라지고, 가까이 오면 0.7초 깜빡이다 터짐. 죽어도 0.4초 뒤 터짐(적도 맞음)
-      e.sw = Math.min(1, e.sw + 1 / 480);
+    } else if (e.k === 'u') {   // 부풀이: 오므라든 채 가만히 있다가, 가까이 가거나 맞으면 부풀어 오르며 느리게 쫓아옴. 체력이 다 닳을 때만 터짐(0.4초 뒤, 적도 맞음)
+      if (!e.awake && !P.dead && Math.abs(dx) < 56 && Math.abs(dy) < 28) { e.awake = true; snd(240, .15, 'sine', .05, 420); }
+      e.sw += ((e.awake ? .75 : .15) - e.sw) * .08;
       if (e.stun) {
         e.stun--; e.vx *= .96;
         if (Math.abs(e.vx) > 1.2) for (const o of enemies) if (o !== e && o.hp > 0 && o.room === cur && !o.under && overlaps(e, o)) { e.fuse = 4; e.hp = 0; killed(e); break; }   // 날아가다 적에 부딪히면 바로 터짐
-      } else if (e.fz) e.vx = 0;   // 터지기 직전: 멈춰서 깜빡임
-      else { const dir = Math.abs(dx) > 6 ? Math.sign(dx) : e.dir; e.dir = dir; e.vx = groundAhead(e, dir) ? dir * (e.sw >= 1 ? .45 : .2) : 0; }
+      } else if (!e.awake) e.vx = 0;
+      else { const dir = Math.abs(dx) > 6 ? Math.sign(dx) : e.dir; e.dir = dir; e.vx = groundAhead(e, dir) ? dir * .32 : 0; }
       if (e.hp > 0) {
         e.vy = Math.min(e.vy + .3, 5); const r = move(e, false); if (r.hy) e.vy = 0; if (r.hx) e.vx = -e.vx * .3;
         e.face = e.dir;
         const nw = 10 + e.sw * 5, nh = 9 + e.sw * 4; e.x -= (nw - e.w) / 2; e.y -= nh - e.h; e.w = nw; e.h = nh;
-        if (e.sw >= 1 && !e.fz && !P.dead && Math.abs(dx) < 22 && Math.abs(P.y + P.h / 2 - (e.y + e.h / 2)) < 18) { e.fz = 42; booms.push({x: e.x + e.w / 2, y: e.y + e.h / 2, t: 42, dmg: Math.round(e.dmg * 1.5)}); snd(300, .25, 'sawtooth', .05, 900); }
-        if (e.fz && --e.fz <= 0) { e.hp = 0; e.gone = true; }   // 터짐 자체는 booms 가 처리(범위는 미리 깜빡여 보여줌)
       }
     } else if (e.k === 'n') {   // 포자 주머니: 움직이지 않고 4초쯤마다 유충을 뱉음(자기 새끼 둘까지)
       e.ph += .06; e.vx = 0;
@@ -1973,7 +1973,7 @@ function draw() {
       }
     }
     else if (e.k === 'u') {
-      const s0 = .5 + e.sw * .25 + (e.fz ? Math.sin(frame * .8) * .02 : 0), warn = e.fz ? frame % 4 < 2 : e.sw >= 1 && frame % 14 < 2;
+      const s0 = .5 + e.sw * .25 + (e.awake ? 0 : Math.sin(frame * .05) * .01), warn = e.hp < e.max * .35 && frame % 8 < 2;   // 체력 적으면 깜빡임(곧 터짐)
       spr(BLOAT, warn ? {...BLP, m: '#ff8a5a', M: '#ffd0b0'} : BLP, e.x + e.w / 2 - 10 * s0 + jx, e.y + e.h - 16 * s0, e.face < 0, fl, s0);
     }
     else if (e.k === 'n') {
