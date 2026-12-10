@@ -1369,7 +1369,6 @@ function updatePlayer() {
     } else P.vx *= .5;
     let g = P.vy < 0 ? .17 : .25;
     if (Math.abs(P.vy) < .5) g = .11;   // 점프 꼭대기에서 살짝 머묾. 점프 높이는 누른 길이와 상관없이 일정(약 5칸)
-    if (swinging && !P.ground && wpn >= 2) { g = .08; if (P.vy > 1) P.vy *= .8; if (P.vy < 0) P.vy *= .7; }   // 공중에서 휘두르면 그 높이에 잠깐 머묾(올라가던 힘도 멈춤). 선원 도끼·손도끼는 안 머묾(점프 그대로)
     P.vy = Math.min(P.vy + g, 3.8);
     if (P.ground) P.coyote = 6; else if (P.coyote) P.coyote--;
     if (P.jbuf && P.coyote && !(down && P.ground && standingOnPlatform())) { if (P.atk && P.atk.t > curHit().a1) { P.atk = null; P.again = false; }   // 휘두른 뒤 빈틈은 점프로 끊을 수 있음(띄우고 따라가기)
