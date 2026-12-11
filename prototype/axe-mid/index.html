@@ -2341,8 +2341,8 @@ function burst(x, y, n, cols, sp, grav) {
 }
 // 피해 숫자는 가장 큰 몫을 낸 속성 색. 치명타는 크게 + '!'
 function popNum(e, r, big) { nums.push({x: e.x + e.w / 2 + (Math.random() - .5) * 6, y: e.y - 2, t: 40, s: r.n + (r.crit ? '!' : ''), c: r.col, big: big || r.crit}); }
-const BOOM_R = 26;   // 부풀이 터지는 반지름
-function killed(e) { kills++; dropCells(e); mobKilled(e); if (e.k === 'u' && !e.fz) booms.push({x: e.x + e.w / 2, y: e.y + e.h / 2, t: e.fuse || 24, dmg: Math.round(e.dmg * 1.5)}); if (has('adren')) P.adren = 180; if (has('solar') && e.burn) { burst(e.x + e.w / 2, e.y + e.h / 2, 18, ['#ff6fc0', '#ffd0ea', '#ffffff'], 2.6); for (const o of enemies) if (o !== e && o.hp > 0 && o.room === cur && !o.under && Math.hypot(o.x + o.w / 2 - e.x - e.w / 2, o.y + o.h / 2 - e.y - e.h / 2) < 26) damage(o, {z: 1.2}, Math.sign(o.x - e.x || 1) * 1.6, -1.6); } burst(e.x + e.w / 2, e.y + e.h / 2, 22, MOB_FX[e.k] ? MOB_FX[e.k] : e.k === 'c' || e.k === 'B' ? ['#3f8f7a', '#1f4a40', '#ffd34d'] : e.k === 'k' ? ['#c8a05a', '#3f8f7a', '#ffd34d'] : 'mjnru'.includes(e.k) ? ['#8fb83a', '#3a5418', '#d8f07a'] : e.k === 'g' ? ['#9a7a42', '#4a3818', '#ffd34d'] : ['#ff5233', '#8c3b30', '#ffd34d'], 2.2, .08); noise(.25, .25, 150); }
+const BOOM_R = 26, BOOM_FUSE = 60;   // 부풀이 터지는 반지름 · 죽고 나서 터지기까지(60 = 1초)
+function killed(e) { kills++; dropCells(e); mobKilled(e); if (e.k === 'u' && !e.fz) booms.push({x: e.x + e.w / 2, y: e.y + e.h / 2, t: e.fuse || BOOM_FUSE, t0: e.fuse || BOOM_FUSE, dmg: Math.round(e.dmg * 1.5)}); if (has('adren')) P.adren = 180; if (has('solar') && e.burn) { burst(e.x + e.w / 2, e.y + e.h / 2, 18, ['#ff6fc0', '#ffd0ea', '#ffffff'], 2.6); for (const o of enemies) if (o !== e && o.hp > 0 && o.room === cur && !o.under && Math.hypot(o.x + o.w / 2 - e.x - e.w / 2, o.y + o.h / 2 - e.y - e.h / 2) < 26) damage(o, {z: 1.2}, Math.sign(o.x - e.x || 1) * 1.6, -1.6); } burst(e.x + e.w / 2, e.y + e.h / 2, 22, MOB_FX[e.k] ? MOB_FX[e.k] : e.k === 'c' || e.k === 'B' ? ['#3f8f7a', '#1f4a40', '#ffd34d'] : e.k === 'k' ? ['#c8a05a', '#3f8f7a', '#ffd34d'] : 'mjnru'.includes(e.k) ? ['#8fb83a', '#3a5418', '#d8f07a'] : e.k === 'g' ? ['#9a7a42', '#4a3818', '#ffd34d'] : ['#ff5233', '#8c3b30', '#ffd34d'], 2.2, .08); noise(.25, .25, 150); }
 // 지속 피해(화상 등): 경직·밀림 없음
 function dot(e, n, col) {
   if (e.hp <= 0) return;
@@ -2979,7 +2979,7 @@ function updateEnemies() {
           if (r.hy) { if (r.ground && e.st === 'pop') { e.st = 'exposed'; e.t = 100; } e.vy = 0; }
         }
       }
-    } else if (e.k === 'u') {   // 부풀이: 오므라든 채 가만히 있다가, 가까이 가거나 맞으면 부풀어 오르며 느리게 쫓아옴. 체력이 다 닳을 때만 터짐(0.4초 뒤, 적도 맞음)
+    } else if (e.k === 'u') {   // 부풀이: 오므라든 채 가만히 있다가, 가까이 가거나 맞으면 부풀어 오르며 느리게 쫓아옴. 체력이 다 닳을 때만 터짐(1초 뒤, 적도 맞음)
       if (!e.awake && !P.dead && Math.abs(dx) < 56 && Math.abs(dy) < 28) { e.awake = true; snd(240, .15, 'sine', .05, 420); }
       e.sw += ((e.awake ? .75 : .15) - e.sw) * .08;
       if (e.stun) {
@@ -3230,7 +3230,7 @@ function draw() {
   }
   for (const b of booms) {   // 부풀이 터지기 직전: 터질 범위를 깜빡여 보여줌
     ctx.strokeStyle = frame % 4 < 2 ? '#ff5233' : '#ffd34d'; ctx.lineWidth = .5; ctx.beginPath(); ctx.arc(b.x, b.y, BOOM_R, 0, 6.29); ctx.stroke();
-    ctx.fillStyle = 'rgba(255,82,51,.15)'; ctx.beginPath(); ctx.arc(b.x, b.y, BOOM_R * Math.max(0, 1 - b.t / 26), 0, 6.29); ctx.fill();
+    ctx.fillStyle = 'rgba(255,82,51,.15)'; ctx.beginPath(); ctx.arc(b.x, b.y, BOOM_R * Math.max(0, 1 - b.t / (b.t0 + 2)), 0, 6.29); ctx.fill();
   }
   for (const b of ebul) {
     const bx = Math.round(b.x * 2) / 2, by2 = Math.round(b.y * 2) / 2;
