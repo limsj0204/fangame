@@ -107,8 +107,8 @@ function mobContact(e) {
     case 'v': return 1;
     case 'kc': return e.st === 'dash' ? 2 : 0;
     case 'Q': return e.st === 'stun' ? 0 : e.st === 'charge' || e.st === 'air' ? 2 : 1;
-    case 'M': return e.st === 'stomp' ? 2 : 1;
-    case 'K': return e.st === 'dash' || e.st === 'plunge' ? 2 : e.hid ? 0 : 1;
+    case 'M': return e.st === 'heat' ? 0 : e.st === 'stomp' ? 2 : 1;   // 과열(장갑 열림) 중엔 붙어서 때려도 안 아픔
+    case 'K': return e.st === 'dash' || e.st === 'plunge' ? 2 : e.hid || e.st === 'rest' ? 0 : 1;   // 쉬는 틈도
   }
   return -1;   // 예전 몬스터: 원래 규칙
 }
