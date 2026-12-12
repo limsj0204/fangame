@@ -25,7 +25,7 @@ function ell(cx, cy, rx, ry, c) {   // 도트 타원(0.5 줄 단위)
 function los(x0, y0, x1, y1) { const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / 3); for (let i = 1; i < n; i++) if (solidAt(x0 + (x1 - x0) * i / n, y0 + (y1 - y0) * i / n)) return false; return true; }
 function rayEnd(x, y, a, max = 400) { const c = Math.cos(a), s = Math.sin(a); let d = 0; while (d < max && !solidAt(x + c * d, y + s * d)) d += 2; return {x: x + c * d, y: y + s * d}; }
 function floorBelow(x, y) { for (let yy = y; yy < y + 200; yy += 2) { const c = tile(Math.floor(x / T), Math.floor(yy / T)); if (isSolid(c) || c === '-' && yy % T < 2) return Math.floor(yy / T) * T; } return y + 40; }
-const pc = () => ({x: P.x + P.w / 2, y: P.y + P.h / 2});
+const pc = () => pcLag || {x: P.x + P.w / 2, y: P.y + P.h / 2};   // 몹 생각 중엔 늦게 본 자리(updateEnemies)
 const hideE = e => { if (!e.hid) { e.hid = true; e.y += 99999; } }, showE = e => { if (e.hid) { e.hid = false; e.y -= 99999; } };
 const grav = (e, g = .3) => { e.vy = Math.min(e.vy + g, 5); const r = move(e, false); e.ground = r.ground; if (r.hy) e.vy = 0; return r; };
 function kids(e) { return enemies.filter(o => o.par === e && o.hp > 0).length; }

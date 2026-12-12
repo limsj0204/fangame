@@ -1290,7 +1290,7 @@ function camFor(k, px, py) {
 }
 function enterRoom(k) {
   const prev = cur;
-  cur = k; visited.add(k);
+  cur = k; visited.add(k); pHist = [];
   if (axe.st !== 'hand') axeHome();
   axe.st = 'hand'; P.pull = null; ebul = []; pbul = []; parts = []; booms = []; haz = []; flames = [];
   P.safe = Math.max(P.safe, 60);
@@ -1973,8 +1973,13 @@ function drawWave(b) {
 }
 
 // ---------- 적 ----------
+// 몬스터 반응 속도: 일반 몹은 플레이어를 REACT 프레임 늦게 '본다'(그때 있던 자리로 방향·추적·조준). 보스는 그대로. 닿기·맞기 판정은 실제 위치
+const REACT = 15;   // 0.25초
+let pHist = [], pcLag = null;
 function updateEnemies() {
   const ro = roomOrigin(cur);
+  pHist.push({x: P.x + P.w / 2, y: P.y + P.h / 2}); while (pHist.length > REACT + 1) pHist.shift();
+  const seen = pHist[0];
   for (const e of enemies) {
     if (e.room !== cur) continue;
     if (e.hit) e.hit--;
@@ -1988,8 +1993,10 @@ function updateEnemies() {
     if (e.freeze) { e.freeze--; continue; }
     if (e.k === 'dummy') { e.wob *= .8; if (e.tt) e.tt--; else e.total = 0; continue; }
     if (axe.st === 'stuckE' && axe.tgt === e && e.stun < 4) e.stun = 4;
-    const dx = P.x + P.w / 2 - (e.x + e.w / 2), dy = P.y + P.h / 2 - (e.y + e.h / 2), d = Math.hypot(dx, dy) || 1;
-    if (updateMob(e, dx, dy, d)) { if (!NO_KB.has(e.k) && e.k !== 'y' && !e.hid) convPush(e); }
+    const sx = e.boss ? P.x + P.w / 2 : seen.x, sy = e.boss ? P.y + P.h / 2 : seen.y;
+    const dx = sx - (e.x + e.w / 2), dy = sy - (e.y + e.h / 2), d = Math.hypot(dx, dy) || 1;
+    pcLag = e.boss ? null : seen; const mobOk = updateMob(e, dx, dy, d); pcLag = null;
+    if (mobOk) { if (!NO_KB.has(e.k) && e.k !== 'y' && !e.hid) convPush(e); }
     else if (e.k === 'B') {   // 예전 보스(지금은 안 나옴): 다가오다가 가끔 크게 뛰어 덮침, 내려앉으면 바닥 충격파 둘. 체력 절반에 졸개 둘
       if (!e.air) { e.face = Math.sign(dx) || e.face; e.vx += (e.face * .45 - e.vx) * .08; }
       if (--e.t <= 0 && !e.air && !P.dead) { e.vy = -4.2; e.vx = Math.max(-1.8, Math.min(1.8, dx / 40)); e.air = true; e.t = 140 + Math.random() * 60; snd(110, .25, 'square', .08, 60); }
