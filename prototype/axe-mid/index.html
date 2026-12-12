@@ -2305,7 +2305,8 @@ function spawn(k, x, y, room) {
 // 카메라: 캐릭터를 가운데 두되 방 밖은 안 보이게. 방이 화면보다 작은 쪽은 가운데 맞춤
 function camFor(k, px, py) {
   const o = roomOrigin(k), vw = VW / Z, vh = VH / Z, {w: rw, h: rh} = roomSize(k);
-  const ax = (p, o0, r, v) => r <= v ? o0 - (v - r) / 2 : Math.min(Math.max(p - v / 2, o0), o0 + r - v);
+  // 방이 화면보다 아주 조금(한 칸 미만) 크면 따라가지 않고 바닥 쪽에 고정(한 칸짜리 방 136 vs 화면 135에서 1픽셀 흔들림 방지)
+  const ax = (p, o0, r, v) => r <= v ? o0 - (v - r) / 2 : r - v < T ? o0 + r - v : Math.min(Math.max(p - v / 2, o0), o0 + r - v);
   return {x: ax(px, o.x, rw, vw), y: ax(py - 8, o.y, rh, vh)};
 }
 function enterRoom(k) {
