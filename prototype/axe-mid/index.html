@@ -749,11 +749,12 @@ function updateMob(e, dx, dy, d) {
 }
 
 // ---------- 보스 1: 철갑 젤리 여왕 ----------
-// 돌진(앞 껍질은 피해 25%) → 벽에 박으면 낙석 + 기절(껍질이 열려 피해 160%) · 알 뱉기(깨어나면 말랑이) · 체력 절반부터 벽에 한 번 튕겨 되돌진 · 덮치기
+// 돌진(앞 껍질은 피해 25%, 약 16칸) → 벽에 박으면 낙석 + 기절(껍질이 열려 피해 160%) · 알 뱉기(깨어나면 말랑이) · 체력 절반부터 벽에 한 번 튕겨 되돌진 · 덮치기
 function rocks(n, dmg) {
   const o = roomOrigin(cur), w = roomSize(cur).w;
   for (let i = 0; i < n; i++) { const x = i === 0 && !P.dead ? P.x + P.w / 2 + (Math.random() - .5) * 20 : o.x + T * 2 + Math.random() * (w - T * 4); haz.push({k: 'rock', x, y: o.y + T + 2, warn: 40 + i * 7, dmg}); }
 }
+const Q_CHARGE = 44;   // 돌진 길이(프레임): 약 16칸. 벽 가까이에서 시작해야(=벽 쪽으로 꾀어야) 박힘
 function updateQueen(e, dx, dy, D) {
   const ph2 = e.hp < e.max * .5;
   if (ph2 && !e.ph2) { e.ph2 = true; e.st = 'roar'; e.t = 50; banner = {text: '철갑 젤리 여왕의 갑옷이 갈라졌다! 더 사나워진다', c: '#ff5233', t: 120}; shake = 8; snd(90, .5, 'sawtooth', .1, 50); }
@@ -771,16 +772,21 @@ function updateQueen(e, dx, dy, D) {
   case 'wind':
     e.vx = -e.face * .15;
     if (frame % 3 === 0) parts.push({x: e.x + e.w / 2 - e.face * 12, y: e.y + e.h, vx: -e.face * .8, vy: -.5, life: 14, c: '#6b7c84', g: .05});
-    if (--e.t <= 0) { e.st = 'charge'; e.t = 160; e.bounce = e.ph2 ? 1 : 0; }
+    if (--e.t <= 0) { e.st = 'charge'; e.t = Q_CHARGE; e.bounce = e.ph2 ? 1 : 0; }
     break;
   case 'charge':
     e.vx = e.face * (e.ph2 ? 3.4 : 2.9);
     if (frame % 2 === 0) parts.push({x: e.x + e.w / 2 - e.face * 14, y: e.y + e.h, vx: -e.face, vy: -.6, life: 12, c: '#9aa8ad', g: .06});
     if (r.hx) {
-      if (e.bounce > 0) { e.bounce--; e.face = -e.face; shake = Math.max(shake, 5); noise(.15, .25, 200); rocks(2, D.dmg - 2); }
+      if (e.bounce > 0) { e.bounce--; e.face = -e.face; e.t = Q_CHARGE; shake = Math.max(shake, 5); noise(.15, .25, 200); rocks(2, D.dmg - 2); }
       else { e.st = 'stun'; e.t = e.ph2 ? 125 : 150; e.vx = 0; shake = 10; hitstop = 6; noise(.35, .35, 90); snd(70, .4, 'square', .12, 40); burst(e.x + (e.face > 0 ? e.w : 0), e.y + e.h / 2, 20, ['#c8a05a', '#ffffff', '#9aa8ad'], 2.6); rocks(e.ph2 ? 6 : 4, D.dmg - 2);
         banner = banner || {text: '껍질이 열렸다! 지금 공격!', c: '#ffd34d', t: 70}; }
-    } else if (--e.t <= 0) { e.st = 'idle'; e.t = 40; }
+    } else if (--e.t <= 0) { e.st = 'skid'; e.t = 22; }   // 벽까지 못 가면 미끄러지며 멈춤
+    break;
+  case 'skid':
+    e.vx *= .86;
+    if (frame % 2 === 0) parts.push({x: e.x + e.w / 2 + e.face * 10, y: e.y + e.h, vx: e.face * .6, vy: -.5, life: 12, c: '#9aa8ad', g: .06});
+    if (r.hx || --e.t <= 0) { e.st = 'idle'; e.t = 40; e.vx = 0; }
     break;
   case 'stun': e.vx *= .8; if (--e.t <= 0) { e.st = 'idle'; e.t = 50; } break;
   case 'spit':
