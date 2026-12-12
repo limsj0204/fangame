@@ -1654,7 +1654,7 @@ const SKILL = [
 const ELC = {p: '#ffffff', e: '#5ef0c8', z: '#ff6fc0'};
 const BASE_ST = {p: 10, e: 10, z: 10, crit: 5, critDmg: 150, armor: 0, hp: 100, cdr: 0, aspd: 0, pot: 2};   // aspd 공격 속도(%), pot 포션 최대
 const ST_LABEL = [['p', '물리'], ['e', '전기'], ['z', '플라즈마'], ['crit', '치명'], ['armor', '방어']];
-const ST_COL = {p: ELC.p, e: ELC.e, z: ELC.z, crit: '#ffd34d', armor: '#9fb8ff'};
+const ST_COL = {p: ELC.p, e: ELC.e, z: ELC.z, crit: '#ffd34d', armor: '#9fb8ff', mix: '#ffb070'};
 let bonus = {}, upg = [0, 0, 0, 0];
 // 도끼별 강화 갈래(기본 도끼·손도끼 4갈래, 나머지는 아직 2갈래. 테스트: U 키로 기본 → 갈래 1 → … → 기본). st 능력치 보너스(그 도끼를 들었을 때만),
 // hit 휘두르기·기술에 더하는 계수, hitMul 물리 계수 배율, 나머지는 갈래 고유 기능
@@ -1671,8 +1671,10 @@ const UPG = [
    {name: '뇌신 대도끼', short: '전기 · 높이 뛰어 번개처럼 내려찍기 · 바닥 번개 셋', el: 'e', desc: '전기 · 내려찍기가 높이 뛰어올라 마우스 쪽으로 번개처럼 꽂힘 · 높이 떨어질수록 셈(최대 2배) · 착지하면 바닥을 달리는 번개 셋(전기)', hit: {e: .4}, shock: {e: 1.2}, thunder: true},
    {name: '용암 대도끼', short: '플라즈마 · 휘두르면 바닥에 불길 · 모을수록 멀리', el: 'z', desc: '플라즈마 · 휘두르기 + 플라즈마 0.8 · 휘두르면 바닥을 타고 불길이 굴러감(플라즈마 1.2·화상) · 꾹 눌러 모을수록 멀리(최대 1초)', hit: {z: .8}, hold: 60, lava: true},
    {name: '전기톱 대도끼', short: '치명 · 맞히면 톱 게이지 · 우클릭 꾹 = 마우스 쪽으로 전기톱(치명↑)', el: 'crit', desc: '치명타 · 치명 +10% · 휘둘러 적을 맞힐 때마다 톱 게이지 +0.5초(한 번 휘두를 때 1번, 최대 3초) · 우클릭을 꾹 누르는 동안 게이지를 쓰며 마우스 쪽으로 전기톱(내려찍기 대신): 닿은 적을 계속 갈아냄(물리 1.1 + 전기 0.4, 0.13초마다) · 작동 중 치명 +30%·치명 피해 +50%, 일반 적은 붙잡힘 · 떼면 남은 게이지는 그대로', st: {crit: 10}, saw: true, sawMax: 180, sawGain: 30}],
-  [{name: '아크 검기', short: '전기 · 검기에 전기 · 옆 적에 튐', el: 'e', desc: '전기 · 검기 + 전기 0.5 · 맞힌 적 옆으로 전기가 튐(전기 1.0)', hit: {e: .5}, arc: 1},
-   {name: '결정 도끼', short: '방어 · 방어 +20 · 점멸하면 보호막', el: 'armor', desc: '방어도 · 방어 +20 · 검기 + 방어도 0.5 · 점멸하면 방어도만큼 보호막', st: {armor: 20}, hit: {a: .5}, blinkShield: 1}],
+  [{name: '위성 도끼', short: '물리 · 작은 도끼 셋이 몸 둘레를 돎 · 휘두르면 하나씩 날아갔다 돌아옴', el: 'p', desc: '물리 · 작은 도끼 셋이 몸 둘레를 돌며 닿은 적을 벰(물리 0.6) · 휘두르면 검기 대신 하나씩 마우스 쪽으로 날아갔다 돌아옴(갈 때·올 때 각각 물리 1.6, 적을 뚫음) · 셋 다 나가 있으면 보통 검기', sat: true, satOrb: {p: .6}, satThrow: {p: 1.6}},
+   {name: '번개 검기', short: '전기 · 검기가 적을 맞히면 다음 적으로 꺾임(최대 4번)', el: 'e', desc: '전기 · 검기 + 전기 0.6 · 검기가 적을 맞히면 가까운 다른 적에게 꺾여 날아감(최대 4번, 꺾일 때마다 빨라짐)', hit: {e: .6}, chain: 4},
+   {name: '성운 도끼', short: '플라즈마 · 꾹 눌러 성운 구체 · 닿으면 폭발·화상', el: 'z', desc: '플라즈마 · 검기 + 플라즈마 0.3 · 휘두르기를 꾹 누르면 성운을 모음(최대 1초) · 놓으면 천천히 나아가는 플라즈마 구체: 적·벽에 닿으면 폭발(플라즈마 2~5·화상), 모을수록 크고 셈 · 짧게 누르면 보통 검기', hit: {z: .3}, nebula: true, hold: 60},
+   {name: '불안정 도끼', short: '복합 · 물리·전기·플라즈마 검기 · 불안정 70%↑ 강해짐 · 100% 자폭', el: 'mix', desc: '복합 · 검기가 물리·전기·플라즈마 0.8씩 · 휘두르고 맞힐수록 불안정 상승 · 70% 이상이면 검기 피해 +50%·크기 1.5배 · 100%면 자폭(주변 적에게 물리·전기·플라즈마 2씩, 내 최대 체력 15% 잃음) 후 0으로 · 점멸하면 불안정 -20% · 3초 안 휘두르면 천천히 내려감', waveC: {p: .8, e: .8, z: .8}, unstable: true}],
 ];
 const curUpg = () => upg[wpn] ? UPG[wpn][upg[wpn] - 1] : null;
 function stat(k) {
@@ -2310,7 +2312,7 @@ function enterRoom(k) {
   const prev = cur;
   cur = k; visited.add(k); pHist = [];
   if (axe.st !== 'hand') axeHome();
-  axe.st = 'hand'; P.pull = null; ebul = []; pbul = []; parts = []; booms = []; haz = []; flames = []; runs = [];
+  axe.st = 'hand'; P.pull = null; ebul = []; pbul = []; parts = []; booms = []; haz = []; flames = []; runs = []; for (const q of sats) { q.st = 'orb'; q.hits.clear(); }
   P.safe = Math.max(P.safe, 60);
   const r = ROOMS[k], o = roomOrigin(k);
   if (r.spawns.length && !cleared.has(k) && !enemies.some(e => e.room === k)) {
@@ -2579,6 +2581,7 @@ function updatePlayer() {
   if (P.thrCd && !--P.thrCd) snd(1500, .04, 'square', .03, 1900);
   if (P.landT) P.landT--;
   if (P.shadowT) P.shadowT--;
+  if (P.unst && (P.unstT = (P.unstT || 0) + 1) > 180) P.unst = Math.max(0, P.unst - .25);   // 불안정 도끼: 3초 안 휘두르면 내려감
   if (P.over && !--P.over) { P.cool = 60; P.heat = 0; snd(180, .3, 'triangle', .05, 90); }
   else if (P.cool) P.cool--;
   else if (P.heat && (P.heatT = (P.heatT || 0) + 1) > 60) P.heat = Math.max(0, P.heat - .5);   // 1초 안 때리면 식기 시작
@@ -2732,12 +2735,20 @@ function updatePlayer() {
         if (hu.lava && frame % 3 === 0) parts.push({x: P.x + P.w / 2 + P.face * 8 + (Math.random() - .5) * 6, y: P.y + P.h - 2, vx: 0, vy: -.6, life: 12, c: Math.random() < .5 ? ELC.z : '#ffb13d', g: 0});
       } else a.rel = true;
     }
+    const mu = wpn === 3 && curUpg();
+    if (mu && mu.nebula && h.wave && !a.rel && a.t >= h.a0 - 1) {   // 성운 도끼: 누르는 동안 검기 직전에 멈춰 모음
+      if (lHeld() && (a.ch || 0) < mu.hold) {
+        a.t = h.a0 - 1; a.ch = (a.ch || 0) + 1;
+        if (a.ch > 12 && frame % 2 === 0) { const hd = hand(), an = Math.random() * 6.28, r = 10 + Math.random() * 6; parts.push({x: hd.x + Math.cos(an) * r, y: hd.y + Math.sin(an) * r, vx: -Math.cos(an) * r / 8, vy: -Math.sin(an) * r / 8, life: 8, c: Math.random() < .5 ? ELC.z : '#c9a2ff', g: 0}); }
+        if (a.ch === mu.hold) snd(900, .1, 'sine', .05, 1400);
+      } else a.rel = true;
+    }
     if (h.heavy && a.t < h.a0) {   // 대도끼 모으기: 거의 멈추고, 끝 무렵 번쩍
       if (P.ground) P.vx *= .7;
       if (a.t === h.a0 - 6) snd(260, .12, 'triangle', .06, 520);
     }
     if (a.t === h.a0) {
-      if (h.wave) { castWave(h); sWhoosh(false); }
+      if (h.wave) { castWave(h, a.ch || 0); sWhoosh(false); }
       else { swingSnd(h); if (P.ground) P.vx += P.face * h.lunge; }
       if (h.heavy && hu) heavyRelease(a, hu);
     }
@@ -2902,7 +2913,7 @@ function blink() {
   for (let k = 0; k < ok; k += 4) parts.push({x: cx + a.ux * k, y: cy + a.uy * k, vx: 0, vy: 0, life: 10 + k / 6, c: '#c9a2ff', g: 0});
   P.x += a.ux * ok; P.y += a.uy * ok; P.vx *= .3; P.vy = Math.min(P.vy, 0) * .3;
   P.atk = null; P.again = false; P.safe = Math.max(P.safe, 20); P.skCd = cdv(S.cd);
-  if (curUpg() && curUpg().blinkShield) { P.shield = Math.round(stat('armor') * curUpg().blinkShield); P.shieldT = 180; }   // 결정 도끼
+  if (curUpg() && curUpg().unstable && P.unst) { P.unst = Math.max(0, P.unst - 20); nums.push({x: P.x + P.w / 2, y: P.y - 8, t: 30, s: '불안정 -20', c: '#ffd34d', small: true}); }   // 불안정 도끼
   blinkBoom(P.x + P.w / 2, P.y + P.h / 2);
   snd(1300, .12, 'sine', .07, 500);
 }
@@ -2957,7 +2968,7 @@ function startAtk(stage) {
 }
 // 테스트용 강화: 지금 도끼를 기본 → 갈래 1 → 갈래 2 → 기본
 function cycleUpg() {
-  upg[wpn] = (upg[wpn] + 1) % (UPG[wpn].length + 1); P.shield = 0; P.shieldT = 0; P.spark = 0; P.heat = 0; P.over = 0; P.cool = 0; P.shadowT = 0; P.saw = false; P.sawG = 0;
+  upg[wpn] = (upg[wpn] + 1) % (UPG[wpn].length + 1); P.shield = 0; P.shieldT = 0; P.spark = 0; P.heat = 0; P.over = 0; P.cool = 0; P.shadowT = 0; P.saw = false; P.sawG = 0; P.unst = 0; sats = [];
   const u = curUpg();
   banner = u ? {text: u.name + ' · ' + (u.short || u.desc), c: ST_COL[u.el], t: 200} : {text: WEAPONS[wpn].name + ' · 기본', c: WEAPONS[wpn].col[1], t: 90};
   snd(u ? 520 : 330, .1, 'square', .06, u ? 1040 : 220);
@@ -2971,13 +2982,45 @@ function setWeapon(i) {
 }
 // 검기: 휘두른 손앞에서 마우스 쪽으로 날아가는 작은 초승달(터치·패드면 바라보는 방향, ▲▼로 대각선).
 // 적을 뚫고 지나가며 한 번씩 베고, 적 탄을 지움. 끝 무렵 옅어지며 사라짐
-function castWave(h) {
-  const hd = hand(), mw = mouseWorld(), oy = P.y + P.h - 9;
+function castWave(h, ch = 0) {
+  const hd = hand(), mw = mouseWorld(), oy = P.y + P.h - 9, u = curUpg();
   let dx = mw.x - hd.x, dy = mw.y - oy;
   if (!mouse.seen || isTouch || Math.hypot(dx, dy) < 2) { const up = keys.KeyW || keys.ArrowUp, dn = keys.KeyS || keys.ArrowDown; dx = P.face; dy = up ? -1 : dn ? 1 : 0; }
   const m = Math.hypot(dx, dy), ux = dx / m, uy = dy / m;
-  pbul.push({x: hd.x + ux * 5, y: oy + uy * 5, vx: ux * h.speed, vy: uy * h.speed, life: h.life, max: h.life, coef: upCoef(h.dmg), arc: curUpg() && curUpg().arc, hit: new Set(), flip: h.arc[0] > h.arc[1]});
+  if (u && u.sat) {   // 위성 도끼: 돌고 있는 작은 도끼 하나를 던짐
+    const s = sats.filter(q => q.st === 'orb').sort((a, b) => Math.hypot(a.x - hd.x, a.y - oy) - Math.hypot(b.x - hd.x, b.y - oy))[0];
+    if (s) { s.st = 'out'; s.t = 0; s.x = hd.x; s.y = oy; s.vx = ux * 6.5; s.vy = uy * 6.5; s.hits.clear(); snd(1400, .08, 'square', .04, 2000); return; }
+  }
+  if (u && u.nebula && ch >= 15) {   // 성운 구체
+    const f = Math.min(1, ch / u.hold);
+    pbul.push({x: hd.x + ux * 6, y: oy + uy * 6, vx: ux * 2.2, vy: uy * 2.2, life: 120, max: 120, orb: true, r: 3 + 3 * f, R: 22 + 18 * f, coef: upCoef({z: 2 + 3 * f}), hit: new Set()});
+    snd(400, .3, 'sine', .08, 160); noise(.1, .1, 600); return;
+  }
+  let coef = u && u.waveC ? upCoef(u.waveC) : upCoef(h.dmg), sz = 1, pal = null;
+  if (u && u.unstable) {
+    P.unstT = 0; if (P.unst >= 70) { coef = scaleC(coef, 1.5); sz = 1.5; }
+    pal = P.unst >= 70 ? ['#ffffff', frame % 2 ? ELC.z : ELC.e, '#ffd34d'] : ['#ffffff', '#ffd34d', '#8a5ad8'];
+    unstAdd(4);
+  }
+  if (u && u.chain) pal = ['#ffffff', ELC.e, '#2a8f6a'];
+  pbul.push({x: hd.x + ux * 5, y: oy + uy * 5, vx: ux * h.speed, vy: uy * h.speed, life: h.life, max: h.life, coef, chain: u && u.chain || 0, unst: u && u.unstable, sz, pal, hit: new Set(), flip: h.arc[0] > h.arc[1]});
   snd(980, .1, 'sine', .06, 1700);
+}
+// 폭발 범위 테두리: 원 둘레에서 바깥으로 퍼지는 점
+function ringFx(x, y, r, cols) { for (let i = 0; i < 28; i++) { const an = i / 28 * 6.283; parts.push({x: x + Math.cos(an) * r * .8, y: y + Math.sin(an) * r * .8, vx: Math.cos(an) * .8, vy: Math.sin(an) * .8, life: 10, c: cols[i % cols.length], g: 0}); } }
+// 불안정 도끼: 게이지가 100이 되면 자폭
+function unstAdd(n) {
+  P.unst = Math.min(100, (P.unst || 0) + n);
+  if (P.unst < 100) return;
+  P.unst = 0;
+  const cx = P.x + P.w / 2, cy = P.y + P.h / 2, R0 = 56;
+  shake = 12; hitstop = 8; noise(.45, .4, 90); snd(80, .5, 'square', .12, 30);
+  for (let i = 0; i < 30; i++) { const an = Math.random() * 6.28, sp = 1 + Math.random() * 3; parts.push({x: cx, y: cy, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, life: 18 + Math.random() * 10, c: ['#ffffff', ELC.e, ELC.z, '#ffd34d'][i % 4], g: .02}); }
+  ringFx(cx, cy, R0, ['#ffffff', ELC.e, ELC.z, '#ffd34d']);
+  breakCrates({x: cx - R0, y: cy - R0, w: R0 * 2, h: R0 * 2});
+  for (const e of enemies) if (e.hp > 0 && e.room === cur && !e.under && !e.hid && Math.hypot(e.x + e.w / 2 - cx, e.y + e.h / 2 - cy) < R0 + Math.max(e.w, e.h) / 2) damage(e, upCoef({p: 2, e: 2, z: 2}), Math.sign(e.x + e.w / 2 - cx || 1) * 3, -2.5, true);
+  const lose = Math.max(1, Math.round(stat('hp') * .15)); P.hp = Math.max(1, P.hp - lose);
+  nums.push({x: cx, y: P.y - 4, t: 40, s: '-' + lose, c: '#ff5a5a'}); nums.push({x: cx, y: P.y - 16, t: 44, s: '자폭!', c: '#ffd34d'});
 }
 // 빠른 이동 가능: 잠긴 전투 중이 아니고 이 방에 살아 있는 적이 없음(정리한 방·시작방·상점 등)
 const roomCalm = () => !arenaOn && !enemies.some(e => e.room === cur && e.hp > 0);
@@ -3003,7 +3046,30 @@ function arcFrom(src, k) {
   snd(1800, .06, 'square', .04, 2600);
 }
 // 부메랑 도끼가 지나간 자리 불꽃: 0.7초 남음, 닿은 적에게 화상(적마다 0.5초에 한 번)
-let flames = [], runs = [];
+let flames = [], runs = [], sats = [];
+// 위성 도끼: 작은 도끼 셋이 몸 둘레를 돎(닿은 적마다 0.4초에 한 번). 던지면 날아갔다가 제자리로 끌려 돌아옴
+function updateSats() {
+  const u = wpn === 3 && curUpg();
+  if (!u || !u.sat || P.dead) { sats = []; return; }
+  if (!sats.length) for (let i = 0; i < 3; i++) sats.push({i, st: 'orb', x: P.x + P.w / 2, y: P.y + P.h / 2, vx: 0, vy: 0, t: 0, hits: new Map()});
+  const cx = P.x + P.w / 2, cy = P.y + P.h / 2 - 2, base = frame * .07;
+  for (const s of sats) {
+    const an = base + s.i * 2.094, ox = cx + Math.cos(an) * 15, oy = cy + Math.sin(an) * 11;
+    if (s.st === 'orb') { s.x = ox; s.y = oy; }
+    else if (s.st === 'out') { s.x += s.vx; s.y += s.vy; s.vx *= .95; s.vy *= .95; if (++s.t > 20 || s.t > 2 && solidAt(s.x, s.y)) { s.st = 'back'; s.t = 0; s.hits.clear(); } }
+    else { s.t++; const dx = ox - s.x, dy = oy - s.y, d = Math.hypot(dx, dy) || 1, sp = Math.min(d, 2 + s.t * .3); s.x += dx / d * sp; s.y += dy / d * sp; if (d < 4 || s.t > 90) { s.st = 'orb'; s.hits.clear(); } }
+    const thrown = s.st !== 'orb';
+    if (thrown) parts.push({x: s.x, y: s.y, vx: 0, vy: 0, life: 6, c: '#c9a2ff', g: 0});
+    for (const e of enemies) {
+      if (e.hp <= 0 || e.room !== cur || e.under || e.hid || !(s.x > e.x - 3 && s.x < e.x + e.w + 3 && s.y > e.y - 3 && s.y < e.y + e.h + 3)) continue;
+      const last = s.hits.get(e);
+      if (last !== undefined && (thrown || frame - last < 24)) continue;
+      s.hits.set(e, frame);
+      damage(e, upCoef(thrown ? u.satThrow : u.satOrb), Math.sign(e.x + e.w / 2 - cx || 1) * (thrown ? 1 : .4), -.6);
+      burst(s.x, s.y, 4, ['#ffffff', '#c9a2ff'], 1.2);
+    }
+  }
+}
 const scaleC = (c, m) => { const o = typeof c === 'number' ? {p: c} : {...c}; for (const k in o) o[k] *= m; return o; };
 // 바닥을 타고 달리는 공격(뇌신 번개 · 용암 불길): 벽이나 낭떠러지에서 멈춤, 적마다 한 번
 function updateRuns() {
@@ -3047,17 +3113,44 @@ function updateFlames() {
   }
   flames = flames.filter(f => f.t > 0);
 }
+function orbBoom(b) {
+  b.life = 0;
+  shake = Math.max(shake, 6); hitstop = Math.max(hitstop, 4); noise(.25, .25, 300); snd(160, .3, 'square', .08, 60);
+  ringFx(b.x, b.y, b.R, [ELC.z, '#c9a2ff', '#ffffff']);
+  for (let i = 0; i < 18; i++) { const an = Math.random() * 6.28, sp = .6 + Math.random() * 2.4; parts.push({x: b.x, y: b.y, vx: Math.cos(an) * sp, vy: Math.sin(an) * sp, life: 14 + Math.random() * 8, c: i % 3 ? ELC.z : '#c9a2ff', g: 0}); }
+  breakCrates({x: b.x - b.R, y: b.y - b.R, w: b.R * 2, h: b.R * 2});
+  for (const e of enemies) if (e.hp > 0 && e.room === cur && !e.under && !e.hid && Math.hypot(e.x + e.w / 2 - b.x, e.y + e.h / 2 - b.y) < b.R + Math.max(e.w, e.h) / 2) { damage(e, b.coef, Math.sign(e.x + e.w / 2 - b.x || 1) * 2, -2, true); addBurn(e, .5); }
+}
 function updateBolts() {
   for (const b of pbul) {
+    if (b.orb) {   // 성운 구체: 천천히 나아가다 닿으면 폭발
+      b.x += b.vx; b.y += b.vy;
+      if (frame % 2 === 0) parts.push({x: b.x + (Math.random() - .5) * b.r * 2, y: b.y + (Math.random() - .5) * b.r * 2, vx: -b.vx * .3, vy: -b.vy * .3, life: 10, c: Math.random() < .5 ? ELC.z : '#c9a2ff', g: 0});
+      if (solidAt(b.x, b.y) || --b.life <= 0) { orbBoom(b); continue; }
+      for (const e of enemies) if (e.hp > 0 && e.room === cur && !e.under && !e.hid && b.x > e.x - b.r && b.x < e.x + e.w + b.r && b.y > e.y - b.r && b.y < e.y + e.h + b.r) { orbBoom(b); break; }
+      for (const q of ebul) if (Math.abs(q.x - b.x) < b.r + 2 && Math.abs(q.y - b.y) < b.r + 2) { q.life = 0; burst(q.x, q.y, 5, ['#ff6fc0', '#ffffff'], 1.3); }
+      continue;
+    }
+    const sz = b.sz || 1;
     for (let i = 0; i < 2 && b.life > 0; i++) {
       b.x += b.vx / 2; b.y += b.vy / 2;
       if (solidAt(b.x, b.y)) { if (tile(Math.floor(b.x / T), Math.floor(b.y / T)) === '=') breakCrate(Math.floor(b.x / T), Math.floor(b.y / T)); b.life = 0; burst(b.x, b.y, 6, ['#c9a2ff', '#f3e8ff'], 1.2); break; }
       for (const e of enemies) {
-        if (e.hp <= 0 || e.room !== cur || b.hit.has(e) || !(b.x > e.x - 3 && b.x < e.x + e.w + 3 && b.y > e.y - 4 && b.y < e.y + e.h + 4)) continue;
+        if (e.hp <= 0 || e.room !== cur || b.hit.has(e) || !(b.x > e.x - 3 * sz && b.x < e.x + e.w + 3 * sz && b.y > e.y - 4 * sz && b.y < e.y + e.h + 4 * sz)) continue;
         b.hit.add(e); damage(e, b.coef, Math.sign(b.vx) * .8, -.8);
-        if (b.arc) arcFrom(e, b.arc);
+        if (b.unst && curUpg() && curUpg().unstable) unstAdd(4);
+        if (b.chain > 0) {   // 번개 검기: 가까운 다른 적으로 꺾임
+          let best = null, bd = 90;
+          for (const o of enemies) { if (o.hp <= 0 || o.room !== cur || o.under || o.hid || b.hit.has(o)) continue; const d = Math.hypot(o.x + o.w / 2 - b.x, o.y + o.h / 2 - b.y); if (d < bd) { bd = d; best = o; } }
+          if (best) {
+            const tx = best.x + best.w / 2 - b.x, ty = best.y + best.h / 2 - b.y, m = Math.hypot(tx, ty) || 1, sp = Math.hypot(b.vx, b.vy) + .6;
+            zaps.push({x1: e.x + e.w / 2, y1: e.y + e.h / 2, x2: best.x + best.w / 2, y2: best.y + best.h / 2, t: 6});
+            b.vx = tx / m * sp; b.vy = ty / m * sp; b.chain--; b.life = Math.max(b.life, 26); b.max = Math.max(b.max, b.life); b.flip = !b.flip;
+            snd(1800, .06, 'square', .04, 2600); break;
+          } else b.chain = 0;
+        }
       }
-      for (const q of ebul) if (Math.abs(q.x - b.x) < 5 && Math.abs(q.y - b.y) < 6) { q.life = 0; burst(q.x, q.y, 5, ['#c9a2ff', '#ffffff'], 1.3); }
+      for (const q of ebul) if (Math.abs(q.x - b.x) < 5 * sz && Math.abs(q.y - b.y) < 6 * sz) { q.life = 0; burst(q.x, q.y, 5, ['#c9a2ff', '#ffffff'], 1.3); }
     }
     b.life--;
   }
@@ -3065,17 +3158,25 @@ function updateBolts() {
 }
 // 검기 그리기: 진행 방향으로 볼록한 초승달(반지름 5.5, 두께 2.5), 반 픽셀 격자
 function drawWave(b) {
+  if (b.orb) {   // 성운 구체
+    const r = b.r + Math.sin(frame * .4) * .6;
+    ctx.fillStyle = 'rgba(255,111,192,.25)'; ctx.beginPath(); ctx.arc(b.x, b.y, r + 2, 0, 6.29); ctx.fill();
+    ctx.fillStyle = frame % 4 < 2 ? ELC.z : '#c9a2ff'; ctx.beginPath(); ctx.arc(b.x, b.y, r, 0, 6.29); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.beginPath(); ctx.arc(b.x - r * .3, b.y - r * .3, r * .35, 0, 6.29); ctx.fill();
+    return;
+  }
+  const sz = b.sz || 1, pal = b.pal || ['#ffffff', '#c9a2ff', '#8a5ad8'], G = Math.ceil(12 * sz);
   const ang = Math.atan2(b.vy, b.vx), ca = Math.cos(ang), sa = Math.sin(ang), fade = Math.min(1, b.life / 10);
-  const cx = b.x - ca * 3.5, cy = b.y - sa * 3.5;
-  for (let j = -12; j <= 12; j++) for (let i = -12; i <= 12; i++) {
-    const px = cx + i / 2 + .25, py = cy + j / 2 + .25, rx = px - cx, ry = py - cy, d = Math.hypot(rx, ry);
+  const cx = b.x - ca * 3.5 * sz, cy = b.y - sa * 3.5 * sz;
+  for (let j = -G; j <= G; j++) for (let i = -G; i <= G; i++) {
+    const px = cx + i / 2 + .25, py = cy + j / 2 + .25, rx = px - cx, ry = py - cy, d = Math.hypot(rx, ry) / sz;
     if (d < 3 || d > 5.5) continue;
     const along = (rx * ca + ry * sa) / d, side = (ry * ca - rx * sa) / d * (b.flip ? -1 : 1);
     if (along < .2) continue;
     const w = (d - 3) / 2.5, tip = 1 - along;   // tip: 끝으로 갈수록 가늘게
     if (w < tip * 1.4 - .1 || (side > 0 && w < tip * 2)) continue;
     ctx.globalAlpha = fade * (w > .55 ? 1 : .75);
-    ctx.fillStyle = w > .7 ? '#ffffff' : w > .4 ? '#c9a2ff' : '#8a5ad8';
+    ctx.fillStyle = w > .7 ? pal[0] : w > .4 ? pal[1] : pal[2];
     ctx.fillRect(Math.round(px * 2) / 2, Math.round(py * 2) / 2, .5, .5);
   }
   ctx.globalAlpha = 1;
@@ -3360,7 +3461,7 @@ function update() {
   if (mode === 'run' && !P.dead && !trans) { const o = press.down && nearObj(); if (o) useObj(o); }
   if (mode === 'run') updateDrops();
   updateAxe();
-  updateFlames(); updateRuns();
+  updateFlames(); updateRuns(); updateSats();
   updateBolts();
   updateEnemies();
   if (P.shieldT && --P.shieldT === 0) P.shield = 0;
@@ -3607,6 +3708,14 @@ function draw() {
       }
       if (P.sawG > 0 || P.saw) { const f = P.sawG / bu.sawMax; ctx.fillStyle = '#05080a'; ctx.fillRect(Math.round(cx - 9), Math.round(by - 28), 18, 3); ctx.fillStyle = f >= 1 && !P.saw && frame % 6 < 3 ? '#ffffff' : '#ffd34d'; ctx.fillRect(Math.round(cx - 8), Math.round(by - 27), Math.round(16 * f), 1); }
     }
+    const mg = wpn === 3 && curUpg();
+    if (mg && mg.nebula && P.atk && P.atk.ch > 12) { const f = Math.min(1, P.atk.ch / mg.hold); ctx.fillStyle = '#05080a'; ctx.fillRect(Math.round(cx - 9), Math.round(by - 28), 18, 3); ctx.fillStyle = f >= 1 && frame % 4 < 2 ? '#ffffff' : ELC.z; ctx.fillRect(Math.round(cx - 8), Math.round(by - 27), Math.round(16 * f), 1); }
+    if (mg && mg.unstable && P.unst > 0) { const f = P.unst / 100; ctx.fillStyle = '#05080a'; ctx.fillRect(Math.round(cx - 9), Math.round(by - 28), 18, 3); ctx.fillStyle = f >= .9 && frame % 4 < 2 ? '#ffffff' : f >= .7 ? (frame % 6 < 3 ? ELC.z : ELC.e) : '#ffd34d'; ctx.fillRect(Math.round(cx - 8), Math.round(by - 27), Math.round(16 * f), 1); ctx.fillStyle = '#56676f'; ctx.fillRect(Math.round(cx - 8 + 16 * .7), Math.round(by - 28), 1, 1); }
+    for (const q of sats) {   // 위성 도끼: 작은 도끼(머리 3×3 + 자루)
+      const sp = q.st === 'orb' ? frame * .25 + q.i : frame * .6, hx = Math.round(q.x), hy = Math.round(q.y);
+      ctx.fillStyle = '#56676f'; ctx.fillRect(hx + Math.round(Math.cos(sp) * 3) - 0, hy + Math.round(Math.sin(sp) * 3), 1, 1);
+      ctx.fillStyle = q.st === 'orb' ? '#c9a2ff' : '#f3e8ff'; ctx.fillRect(hx - 1, hy - 1, 3, 3); ctx.fillStyle = '#ffffff'; ctx.fillRect(hx - Math.round(Math.cos(sp)), hy - Math.round(Math.sin(sp)), 1, 1);
+    }
     if (u && u.spark && P.spark) for (let i = 0; i < P.spark; i++) { ctx.fillStyle = P.spark >= 10 && frame % 6 < 3 ? '#ffffff' : ELC.e; ctx.fillRect(Math.round(cx - 10 + i * 2), Math.round(by - 27), 1, 1); }
     if (u && u.heat && (P.heat || P.over || P.cool)) {
       const f = P.over ? P.over / 180 : P.cool ? 0 : P.heat / 100;
@@ -3663,7 +3772,7 @@ function hud() {
     { const a = stat('aspd') + (P.adren ? 30 : 0); if (a) txt('공속 ' + (a > 0 ? '+' : '') + a + '%', x, y, '#ffa24d', 'left', F7); } }
   const st = {hand: '도끼: 손', fly: '도끼: 날아가는 중', stuck: '도끼: 박힘 · 우클릭으로 끌려가기', stuckE: curUpg() && curUpg().yank && canYank(axe.tgt) ? '도끼: 적에게 박힘 · 우클릭으로 끌어오기' : '도끼: 적에게 박힘 · 우클릭으로 날아가기', ret: '도끼: 돌아오는 중', boom: '도끼: 휘어 돌아오는 중', yank: '도끼: 끌어오는 중'}[axe.st];
   if (wpn) {   // 기본 도끼가 아니면 우클릭 스킬과 쿨타임
-    const S = SKILL[wpn], c = WEAPONS[wpn].col[1], cu = curUpg(), t = '우클릭: ' + (wpn === 2 && cu && cu.saw ? '전기톱(꾹) ' + Math.round(100 * (P.sawG || 0) / cu.sawMax) + '%' : wpn === 2 && cu && cu.thunder ? '번개 내려찍기' : S.name) + (wpn === 1 && cu && cu.spark ? ' · 스파크 ' + (P.spark || 0) + '/10' : '') + (wpn === 1 && cu && cu.heat ? (P.over ? ' · 과열!' : P.cool ? ' · 식는 중' : ' · 열 ' + Math.round(P.heat || 0) + '%') : '');
+    const S = SKILL[wpn], c = WEAPONS[wpn].col[1], cu = curUpg(), t = '우클릭: ' + (wpn === 2 && cu && cu.saw ? '전기톱(꾹) ' + Math.round(100 * (P.sawG || 0) / cu.sawMax) + '%' : wpn === 2 && cu && cu.thunder ? '번개 내려찍기' : S.name) + (wpn === 1 && cu && cu.spark ? ' · 스파크 ' + (P.spark || 0) + '/10' : '') + (wpn === 3 && cu && cu.unstable ? ' · 불안정 ' + Math.round(P.unst || 0) + '%' : '') + (wpn === 1 && cu && cu.heat ? (P.over ? ' · 과열!' : P.cool ? ' · 식는 중' : ' · 열 ' + Math.round(P.heat || 0) + '%') : '');
     txt(t, 12, 28, P.skCd ? '#56676f' : c);
     if (P.skCd) { const x = 12 + Math.ceil(ctx.measureText(t).width) + 5;
       ctx.fillStyle = '#05080a'; ctx.fillRect(x, 30, 32, 5);
@@ -4011,7 +4120,7 @@ function start() {
   requestAnimationFrame(loop);
 }
 // 자동 플레이 녹화용 읽기 창구 (게임 동작에는 영향 없음)
-window.__G = {get mouse() { return mouse; }, loadTest, damage, hurt, openBag, bagClose, bagClick, bagDrop, bagRecalc, RELIC, RELICS, TAGS, LINES, has, stat, curUpg, startRun, nextMap, loadMapFor: (ch, mi) => loadMap(ch, mi), openRelic: (h, l) => openRelicChoice(h, l), setTxtStroke: v => { TXT_STROKE = v; pxfCache.clear(); }, get run() { return run; }, get ui() { return ui; }, set ui(v) { ui = v; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, get grid() { return grid; }, spawn: (k, x, y) => spawn(k, x, y, cur), setWeapon, get booms() { return booms; }, uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }, get haz() { return haz; }, get traps() { return traps; }, get ebul() { return ebul; }, get frame() { return frame; }, enterRoom, roomOrigin, tick: n => { for (let i = 0; i < n; i++) update(); }, draw: () => draw(), get ROOM() { return ROOMS[cur]; }};
+window.__G = {get mouse() { return mouse; }, get pbul() { return pbul; }, get sats() { return sats; }, loadTest, damage, hurt, openBag, bagClose, bagClick, bagDrop, bagRecalc, RELIC, RELICS, TAGS, LINES, has, stat, curUpg, startRun, nextMap, loadMapFor: (ch, mi) => loadMap(ch, mi), openRelic: (h, l) => openRelicChoice(h, l), setTxtStroke: v => { TXT_STROKE = v; pxfCache.clear(); }, get run() { return run; }, get ui() { return ui; }, set ui(v) { ui = v; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, get grid() { return grid; }, spawn: (k, x, y) => spawn(k, x, y, cur), setWeapon, get booms() { return booms; }, uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }, get haz() { return haz; }, get traps() { return traps; }, get ebul() { return ebul; }, get frame() { return frame; }, enterRoom, roomOrigin, tick: n => { for (let i = 0; i < n; i++) update(); }, draw: () => draw(), get ROOM() { return ROOMS[cur]; }};
 const fontsReady = document.fonts?.load ? Promise.all([document.fonts.load(F9), document.fonts.load(F7)]).catch(() => {}) : Promise.resolve();
 fontsReady.then(start, start);
 }
