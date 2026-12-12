@@ -656,7 +656,7 @@ const UPG = [
   [{name: '해머 대도끼', short: '물리 · 꾹 눌러 3단 모으기 · 3단은 방 전체 기절', el: 'p', desc: '물리 · 휘두르기를 꾹 누르면 모음(0.5초마다 1단, 피해 1.4·1.8·2.4배) · 3단(1.5초)으로 내리치면 방 안 땅 위 적 모두 1.5초 기절(보스 제외)', hitMul: 1.1, hold: 180, hammer: true},
    {name: '뇌신 대도끼', short: '전기 · 높이 뛰어 번개처럼 내려찍기 · 바닥 번개 셋', el: 'e', desc: '전기 · 내려찍기가 높이 뛰어올라 마우스 쪽으로 번개처럼 꽂힘 · 높이 떨어질수록 셈(최대 2배) · 착지하면 바닥을 달리는 번개 셋(전기)', hit: {e: .4}, shock: {e: 1.2}, thunder: true},
    {name: '용암 대도끼', short: '플라즈마 · 휘두르면 바닥에 불길 · 모을수록 멀리', el: 'z', desc: '플라즈마 · 휘두르기 + 플라즈마 0.8 · 휘두르면 바닥을 타고 불길이 굴러감(플라즈마 1.2·화상) · 꾹 눌러 모을수록 멀리(최대 1초)', hit: {z: .8}, hold: 60, lava: true},
-   {name: '전기톱 대도끼', short: '치명 · 맞히면 톱 충전 · 6 모이면 우클릭 3초 전기톱(치명↑)', el: 'crit', desc: '치명타 · 치명 +10% · 휘둘러 적을 맞힐 때마다 톱 충전 1(한 번 휘두를 때 1) · 6 모이면 우클릭으로 3초 동안 전기톱(내려찍기 대신): 앞의 적을 계속 갈아냄(물리 1.1 + 전기 0.4, 0.13초마다) · 작동 중 치명 +30%·치명 피해 +50%, 일반 적은 붙잡힘', st: {crit: 10}, saw: true, sawNeed: 6}],
+   {name: '전기톱 대도끼', short: '치명 · 맞히면 톱 게이지 · 우클릭 꾹 = 마우스 쪽으로 전기톱(치명↑)', el: 'crit', desc: '치명타 · 치명 +10% · 휘둘러 적을 맞힐 때마다 톱 게이지 +0.5초(한 번 휘두를 때 1번, 최대 3초) · 우클릭을 꾹 누르는 동안 게이지를 쓰며 마우스 쪽으로 전기톱(내려찍기 대신): 닿은 적을 계속 갈아냄(물리 1.1 + 전기 0.4, 0.13초마다) · 작동 중 치명 +30%·치명 피해 +50%, 일반 적은 붙잡힘 · 떼면 남은 게이지는 그대로', st: {crit: 10}, saw: true, sawMax: 180, sawGain: 30}],
   [{name: '아크 검기', short: '전기 · 검기에 전기 · 옆 적에 튐', el: 'e', desc: '전기 · 검기 + 전기 0.5 · 맞힌 적 옆으로 전기가 튐(전기 1.0)', hit: {e: .5}, arc: 1},
    {name: '결정 도끼', short: '방어 · 방어 +20 · 점멸하면 보호막', el: 'armor', desc: '방어도 · 방어 +20 · 검기 + 방어도 0.5 · 점멸하면 방어도만큼 보호막', st: {armor: 20}, hit: {a: .5}, blinkShield: 1}],
 ];
@@ -1648,22 +1648,30 @@ function updatePlayer() {
 
   // 전기톱 대도끼: 우클릭으로 3초 동안 앞의 적을 계속 갈아냄. 마우스 쪽을 봄
   if (P.saw) {
-    if (wpn !== 2 || !curUpg() || !curUpg().saw || P.dead) P.saw = 0;
+    const su = wpn === 2 && curUpg();
+    if (!su || !su.saw || P.dead || !rHeld() || P.sawG <= 0) { P.saw = false; snd(160, .12, 'triangle', .04, 60); }
     else {
-      P.saw--; P.atk = null; P.again = false;
-      if (mouse.seen && !isTouch) P.face = mouseWorld().x >= P.x + P.w / 2 ? 1 : -1;
-      const cx = P.x + P.w / 2, sb = {x: P.face > 0 ? cx + 2 : cx - 28, y: P.y - 2, w: 26, h: P.h + 4};
+      P.sawG--; P.atk = null; P.again = false;
+      const cx = P.x + P.w / 2, cy = P.y + P.h / 2;
+      let dx, dy;
+      if (mouse.seen && !isTouch) { const mw = mouseWorld(); dx = mw.x - cx; dy = mw.y - cy; }
+      if (dx === undefined || Math.hypot(dx, dy) < 3) { dx = P.face; dy = keys.KeyW || keys.ArrowUp ? -1 : keys.KeyS || keys.ArrowDown ? 1 : 0; }
+      const m = Math.hypot(dx, dy); P.sawUx = dx / m; P.sawUy = dy / m;
+      if (Math.abs(P.sawUx) > .15) P.face = Math.sign(P.sawUx);
       if (frame % 4 === 0) snd(70 + Math.random() * 30, .07, 'sawtooth', .035, 110);
-      if (P.saw % 8 === 0) {
-        breakCrates(sb); let hit = 0;
-        for (const e of enemies) if (e.hp > 0 && e.room === cur && !e.under && !e.hid && overlaps(sb, e)) {
-          damage(e, {p: 1.1, e: .4}, P.face * .3, 0); hit++;
+      if (P.sawHit > 0) P.sawHit--;
+      if (P.sawHit <= 0) {
+        P.sawHit = 8; let hit = 0;
+        const boxes = [8, 16, 24].map(d => ({x: cx + P.sawUx * d - 6, y: cy + P.sawUy * d - 6, w: 12, h: 12}));
+        for (const sb of boxes) breakCrates(sb);
+        for (const e of enemies) if (e.hp > 0 && e.room === cur && !e.under && !e.hid && boxes.some(sb => overlaps(sb, e))) {
+          damage(e, {p: 1.1, e: .4}, P.sawUx * .3, 0); hit++;
           if (!e.boss) { e.stun = Math.max(e.stun || 0, 10); e.vx = 0; }
-          for (let k = 0; k < 3; k++) parts.push({x: e.x + e.w / 2 - P.face * e.w / 3, y: P.y + P.h / 2 + (Math.random() - .5) * 6, vx: -P.face * (.5 + Math.random() * 1.5), vy: -Math.random() * 1.6, life: 10, c: k ? '#ffd34d' : ELC.e, g: .1});
+          const hx = Math.max(e.x, Math.min(e.x + e.w, cx + P.sawUx * 12)), hy = Math.max(e.y, Math.min(e.y + e.h, cy + P.sawUy * 12));
+          for (let k = 0; k < 3; k++) parts.push({x: hx, y: hy, vx: -P.sawUx * (.5 + Math.random() * 1.5) + (Math.random() - .5), vy: -P.sawUy * 1.2 - Math.random() * 1.2, life: 10, c: k ? '#ffd34d' : ELC.e, g: .1});
         }
         if (hit) { shake = Math.max(shake, 2); noise(.05, .08, 1500); }
       }
-      if (!P.saw) snd(160, .15, 'triangle', .05, 60);
     }
   }
   // 공격 입력
@@ -1686,10 +1694,9 @@ function updatePlayer() {
   } else if (press.thr && !P.slam && !P.slamHop) {
     if (wpn === 1) { startDash(); return; }
     if (wpn === 2 && curUpg() && curUpg().saw) {
-      const need = curUpg().sawNeed;
       if (P.saw) {}
-      else if ((P.sawN || 0) >= need) { P.saw = 180; P.sawN = 0; P.atk = null; P.again = false; snd(120, .25, 'sawtooth', .08, 240); nums.push({x: P.x + P.w / 2, y: P.y - 8, t: 36, s: '전기톱!', c: '#ffd34d'}); }
-      else { snd(140, .06, 'square', .04, 100); nums.push({x: P.x + P.w / 2, y: P.y - 8, t: 30, s: '톱 ' + (P.sawN || 0) + '/' + need, c: '#9aa8ad', small: true}); }
+      else if ((P.sawG || 0) > 0) { P.saw = true; P.sawHit = Math.min(P.sawHit || 0, 8); P.atk = null; P.again = false; snd(120, .2, 'sawtooth', .07, 240); }
+      else { snd(140, .06, 'square', .04, 100); nums.push({x: P.x + P.w / 2, y: P.y - 8, t: 30, s: '톱 게이지 없음', c: '#9aa8ad', small: true}); }
     }
     else if (wpn === 2) { if (P.ground) { P.slamHop = true; P.vy = curUpg() && curUpg().thunder ? -4.6 : -3.2; P.ground = false; P.coyote = 0; P.atk = null; sWhoosh(); } else startSlam(); }
     if (wpn === 3) blink();
@@ -1732,7 +1739,7 @@ function updatePlayer() {
           if (u && u.spark && P.spark < 10) { P.spark = (P.spark || 0) + 1; if (P.spark === 10) { nums.push({x: P.x + P.w / 2, y: P.y - 8, t: 36, s: '스파크 가득', c: ELC.e, small: true}); snd(2000, .06, 'square', .04, 2600); } }
           if (u && u.heat) heatHit(e);
           if (u && u.crack) addCrack(e, 1);
-          if (u && u.saw && !P.saw && !a.sawd && (P.sawN || 0) < u.sawNeed) { a.sawd = true; P.sawN = (P.sawN || 0) + 1; if (P.sawN === u.sawNeed) { nums.push({x: P.x + P.w / 2, y: P.y - 8, t: 36, s: '톱 준비!', c: '#ffd34d', small: true}); snd(900, .08, 'square', .04, 1400); } } }
+          if (u && u.saw && !a.sawd && (P.sawG || 0) < u.sawMax) { a.sawd = true; P.sawG = Math.min(u.sawMax, (P.sawG || 0) + u.sawGain); if (P.sawG === u.sawMax) { nums.push({x: P.x + P.w / 2, y: P.y - 8, t: 36, s: '톱 가득!', c: '#ffd34d', small: true}); snd(900, .08, 'square', .04, 1400); } } }
         if (!P.ground && has('ember') && !e.burn) addBurn(e, .3);
         if (has('ion6') && !e.burn) addBurn(e, .2);
         if (h.heavy) { hitstop = Math.max(hitstop, 6); shake = Math.max(shake, 7); noise(.2, .3, 90); }
@@ -1936,7 +1943,7 @@ function startAtk(stage) {
 }
 // 테스트용 강화: 지금 도끼를 기본 → 갈래 1 → 갈래 2 → 기본
 function cycleUpg() {
-  upg[wpn] = (upg[wpn] + 1) % (UPG[wpn].length + 1); P.shield = 0; P.shieldT = 0; P.spark = 0; P.heat = 0; P.over = 0; P.cool = 0; P.shadowT = 0; P.saw = 0; P.sawN = 0;
+  upg[wpn] = (upg[wpn] + 1) % (UPG[wpn].length + 1); P.shield = 0; P.shieldT = 0; P.spark = 0; P.heat = 0; P.over = 0; P.cool = 0; P.shadowT = 0; P.saw = false; P.sawG = 0;
   const u = curUpg();
   banner = u ? {text: u.name + ' · ' + (u.short || u.desc), c: ST_COL[u.el], t: 200} : {text: WEAPONS[wpn].name + ' · 기본', c: WEAPONS[wpn].col[1], t: 90};
   snd(u ? 520 : 330, .1, 'square', .06, u ? 1040 : 220);
@@ -2576,12 +2583,15 @@ function draw() {
       else { const f = Math.min(1, P.atk.ch / bu.hold); ctx.fillStyle = '#05080a'; ctx.fillRect(Math.round(cx - 9), Math.round(by - 28), 18, 3); ctx.fillStyle = f >= 1 && frame % 4 < 2 ? '#ffffff' : ELC.z; ctx.fillRect(Math.round(cx - 8), Math.round(by - 27), Math.round(16 * f), 1); }
     }
     if (bu && bu.saw) {
-      if (P.saw) { const x0 = Math.round(P.face > 0 ? cx + 4 : cx - 26), y0 = Math.round(by - 14), jt = frame % 2;
-        ctx.fillStyle = '#56676f'; ctx.fillRect(x0, y0, 22, 5); ctx.fillStyle = '#1b2226'; ctx.fillRect(x0 + 1, y0 + 2, 20, 1);
-        for (let i = 0; i < 6; i++) { ctx.fillStyle = (i + frame) % 2 ? '#e8eef0' : '#ffd34d'; ctx.fillRect(x0 + i * 4 + jt, y0 - 1, 2, 1); ctx.fillRect(x0 + i * 4 + 1 - jt, y0 + 5, 2, 1); }
-        if (frame % 3 === 0) zaps.push({x1: x0 + 2, y1: y0 + 2, x2: x0 + 20, y2: y0 + 2 + (Math.random() - .5) * 4, t: 2});
-        ctx.fillStyle = '#05080a'; ctx.fillRect(Math.round(cx - 9), Math.round(by - 28), 18, 3); ctx.fillStyle = '#ffd34d'; ctx.fillRect(Math.round(cx - 8), Math.round(by - 27), Math.round(16 * P.saw / 180), 1); }
-      else if (P.sawN) for (let i = 0; i < bu.sawNeed; i++) { ctx.fillStyle = i < P.sawN ? (P.sawN >= bu.sawNeed && frame % 6 < 3 ? '#ffffff' : '#ffd34d') : '#3a4448'; ctx.fillRect(Math.round(cx - 8 + i * 3), Math.round(by - 28), 2, 2); }
+      if (P.saw) {   // 전기톱: 마우스 쪽으로 뻗은 톱날
+        const ox = cx, oy = by - P.h / 2, ux = P.sawUx || P.face, uy = P.sawUy || 0, jt = frame % 2;
+        ctx.save(); ctx.translate(Math.round(ox), Math.round(oy)); ctx.rotate(Math.atan2(uy, ux));
+        ctx.fillStyle = '#56676f'; ctx.fillRect(4, -3, 24, 6); ctx.fillStyle = '#1b2226'; ctx.fillRect(5, -1, 22, 1);
+        for (let i = 0; i < 6; i++) { ctx.fillStyle = (i + frame) % 2 ? '#e8eef0' : '#ffd34d'; ctx.fillRect(5 + i * 4 + jt, -4, 2, 1); ctx.fillRect(6 + i * 4 - jt, 3, 2, 1); }
+        ctx.restore();
+        if (frame % 3 === 0) zaps.push({x1: ox + ux * 6, y1: oy + uy * 6, x2: ox + ux * 26 + (Math.random() - .5) * 4, y2: oy + uy * 26 + (Math.random() - .5) * 4, t: 2});
+      }
+      if (P.sawG > 0 || P.saw) { const f = P.sawG / bu.sawMax; ctx.fillStyle = '#05080a'; ctx.fillRect(Math.round(cx - 9), Math.round(by - 28), 18, 3); ctx.fillStyle = f >= 1 && !P.saw && frame % 6 < 3 ? '#ffffff' : '#ffd34d'; ctx.fillRect(Math.round(cx - 8), Math.round(by - 27), Math.round(16 * f), 1); }
     }
     if (u && u.spark && P.spark) for (let i = 0; i < P.spark; i++) { ctx.fillStyle = P.spark >= 10 && frame % 6 < 3 ? '#ffffff' : ELC.e; ctx.fillRect(Math.round(cx - 10 + i * 2), Math.round(by - 27), 1, 1); }
     if (u && u.heat && (P.heat || P.over || P.cool)) {
@@ -2639,7 +2649,7 @@ function hud() {
     { const a = stat('aspd') + (P.adren ? 30 : 0); if (a) txt('공속 ' + (a > 0 ? '+' : '') + a + '%', x, y, '#ffa24d', 'left', F7); } }
   const st = {hand: '도끼: 손', fly: '도끼: 날아가는 중', stuck: '도끼: 박힘 · 우클릭으로 끌려가기', stuckE: curUpg() && curUpg().yank && canYank(axe.tgt) ? '도끼: 적에게 박힘 · 우클릭으로 끌어오기' : '도끼: 적에게 박힘 · 우클릭으로 날아가기', ret: '도끼: 돌아오는 중', boom: '도끼: 휘어 돌아오는 중', yank: '도끼: 끌어오는 중'}[axe.st];
   if (wpn) {   // 기본 도끼가 아니면 우클릭 스킬과 쿨타임
-    const S = SKILL[wpn], c = WEAPONS[wpn].col[1], cu = curUpg(), t = '우클릭: ' + (wpn === 2 && cu && cu.saw ? (P.saw ? '전기톱 작동!' : '전기톱 ' + (P.sawN || 0) + '/' + cu.sawNeed) : wpn === 2 && cu && cu.thunder ? '번개 내려찍기' : S.name) + (wpn === 1 && cu && cu.spark ? ' · 스파크 ' + (P.spark || 0) + '/10' : '') + (wpn === 1 && cu && cu.heat ? (P.over ? ' · 과열!' : P.cool ? ' · 식는 중' : ' · 열 ' + Math.round(P.heat || 0) + '%') : '');
+    const S = SKILL[wpn], c = WEAPONS[wpn].col[1], cu = curUpg(), t = '우클릭: ' + (wpn === 2 && cu && cu.saw ? '전기톱(꾹) ' + Math.round(100 * (P.sawG || 0) / cu.sawMax) + '%' : wpn === 2 && cu && cu.thunder ? '번개 내려찍기' : S.name) + (wpn === 1 && cu && cu.spark ? ' · 스파크 ' + (P.spark || 0) + '/10' : '') + (wpn === 1 && cu && cu.heat ? (P.over ? ' · 과열!' : P.cool ? ' · 식는 중' : ' · 열 ' + Math.round(P.heat || 0) + '%') : '');
     txt(t, 12, 28, P.skCd ? '#56676f' : c);
     if (P.skCd) { const x = 12 + Math.ceil(ctx.measureText(t).width) + 5;
       ctx.fillStyle = '#05080a'; ctx.fillRect(x, 30, 32, 5);
