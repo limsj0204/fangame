@@ -2551,8 +2551,9 @@ function draw() {
       r(0, 0, 16, 16, TC.base);
       r(1, 1, 14, 1, TC.hi); r(1, 1, 1, 14, TC.hi);
       r(0, 0, 1, 16, TC.dark); r(0, 15, 16, 1, TC.dark);
-      for (const [px, py] of [[3, 3], [12, 3], [3, 12], [12, 12]]) r(px, py, 1, 1, TC.rivet);
-      if ((tx + ty) % 3 === 0) { r(5, 6, 6, 1, TC.groove); r(5, 9, 6, 1, TC.groove); }
+      // 너트: 테두리(왼쪽 위 밝은 선 · 오른쪽은 옆 칸 어두운 선 · 아래 어두운 선) 안쪽에서 네 방향 모두 2칸 떨어지게
+      for (const [px, py] of [[4, 4], [13, 4], [4, 12], [13, 12]]) r(px, py, 1, 1, TC.rivet);
+      if ((tx + ty) % 3 === 0) { r(6, 6, 6, 1, TC.groove); r(6, 9, 6, 1, TC.groove); }
       if (top) { r(0, 0, 16, 2, TC.top); r(0, 0, 16, 1, TC.top2); }
       if (chn) drawChapterDeco(chn, c, top, tx, ty, r);
       if (spore) {   // 1챕터: 벽 위 포자 덤불, 천장 밑 덩굴
