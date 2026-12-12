@@ -309,7 +309,7 @@ function rocks(n, dmg) {
   const o = roomOrigin(cur), w = roomSize(cur).w;
   for (let i = 0; i < n; i++) { const x = i === 0 && !P.dead ? P.x + P.w / 2 + (Math.random() - .5) * 20 : o.x + T * 2 + Math.random() * (w - T * 4); haz.push({k: 'rock', x, y: o.y + T + 2, warn: 40 + i * 7, dmg}); }
 }
-const Q_CHARGE = 44;   // 돌진 길이(프레임): 약 16칸. 벽 가까이에서 시작해야(=벽 쪽으로 꾀어야) 박힘
+const Q_CHARGE = 29;   // 돌진 길이(프레임): 약 11칸(미끄러짐 포함 약 13칸). 벽 가까이에서 시작해야(=벽 쪽으로 꾀어야) 박힘
 function updateQueen(e, dx, dy, D) {
   const ph2 = e.hp < e.max * .5;
   if (ph2 && !e.ph2) { e.ph2 = true; e.st = 'roar'; e.t = 50; banner = {text: '철갑 젤리 여왕의 갑옷이 갈라졌다! 더 사나워진다', c: '#ff5233', t: 120}; shake = 8; snd(90, .5, 'sawtooth', .1, 50); }
@@ -341,7 +341,8 @@ function updateQueen(e, dx, dy, D) {
   case 'skid':
     e.vx *= .86;
     if (frame % 2 === 0) parts.push({x: e.x + e.w / 2 + e.face * 10, y: e.y + e.h, vx: e.face * .6, vy: -.5, life: 12, c: '#9aa8ad', g: .06});
-    if (r.hx || --e.t <= 0) { e.st = 'idle'; e.t = 40; e.vx = 0; }
+    if (r.hx && e.t > 10) { e.st = 'charge'; e.t = 1; e.bounce = 0; e.vx = e.face; }   // 아직 빠를 때 벽에 닿으면 박힌 걸로(다음 프레임 기절)
+    else if (r.hx || --e.t <= 0) { e.st = 'idle'; e.t = 40; e.vx = 0; }
     break;
   case 'stun': e.vx *= .8; if (--e.t <= 0) { e.st = 'idle'; e.t = 50; } break;
   case 'spit':
