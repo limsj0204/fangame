@@ -1666,7 +1666,7 @@ const UPG = [
   [{name: '뼈부수기 손도끼', short: '물리 · 같은 적 5번 치면 부서짐 · 받는 물리 +30%', el: 'p', desc: '물리 · 같은 적을 칠 때마다 금 1(질주 베기는 2) · 금 5개면 부서짐: 물리 3 추가·0.5초 기절(보스는 기절 안 함) · 그 뒤 5초 동안 그 적이 받는 물리 피해 +30%, 그동안 금이 안 쌓임 · 2초 안 치면 금이 하나씩 사라짐', hitMul: 1.15, crack: true},
    {name: '축전 손도끼', short: '전기 · 때리면 스파크 · 질주가 스파크를 써서 강해짐', el: 'e', desc: '전기 · 휘두르기 + 전기 0.3 · 맞힐 때마다 스파크 1(최대 10) · 질주 베기가 스파크를 모두 써서 더 길고 세짐(스파크당 전기 0.25) · 지나간 길에 번개', hit: {e: .3}, spark: true},
    {name: '과열 손도끼', short: '플라즈마 · 때릴수록 과열 · 가득 차면 3초 폭발', el: 'z', desc: '플라즈마 · 휘두르기 + 플라즈마 0.2 · 맞힐수록 열이 오름(공격 속도 최대 +40%·플라즈마 최대 +0.6) · 가득 차면 3초 과열: 맞힐 때마다 폭발·화상 · 끝나면 1초 식음', hit: {z: .2}, heat: true},
-   {name: '그림자 손도끼', short: '치명 · 등 뒤 타격 확정 치명 · 질주로 적 뒤로', el: 'crit', desc: '치명타 · 치명 +10% · 등 뒤에서 치면 반드시 치명타 · 질주 베기가 처음 닿은 적 뒤로 돌아감 · 그 뒤 1.5초 안 첫 타 치명 피해 +50%', st: {crit: 10}, backstab: true, shadow: true}],
+   {name: '그림자 손도끼', short: '치명 · 등 뒤 확정 치명 · 질주 뒤 첫 타 그림자', el: 'crit', desc: '치명타 · 치명 +10% · 등 뒤에서 치면 반드시 치명타 · 질주 베기가 처음 닿은 적 뒤로 돌아감(막혀 있으면 그대로) · 질주로 맞힌 뒤 2초 안 첫 타는 반드시 치명타, 치명 피해 +50%', st: {crit: 10}, backstab: true, shadow: true}],
   [{name: '용단 대도끼', short: '플라즈마 · 한 방·충격파에 플라즈마 · 화상', el: 'z', desc: '플라즈마 · 한 방 + 플라즈마 2.0 · 충격파 + 1.5 · 화상', hit: {z: 2}, shock: {z: 1.5}, burn: .4},
    {name: '방벽 대도끼', short: '방어 · 방어 +30 · 방어도만큼 피해 · 모으는 중 안 끊김', el: 'armor', desc: '방어도 · 방어 +30 · 방어도만큼 피해 추가 · 모으는 동안 안 끊기고 피해 절반', st: {armor: 30}, hit: {a: 1}, shock: {a: .8}, guard: true}],
   [{name: '아크 검기', short: '전기 · 검기에 전기 · 옆 적에 튐', el: 'e', desc: '전기 · 검기 + 전기 0.5 · 맞힌 적 옆으로 전기가 튐(전기 1.0)', hit: {e: .5}, arc: 1},
@@ -2375,8 +2375,9 @@ function damage(e, coef, kx, ky, big, forceCrit) {
   if (e.k === 'u') e.awake = true;
   if (e.brokeT > 0 && (typeof coef === 'number' || coef.p)) coef = coefOf(coef, null, 1.3);   // 뼈부수기: 부서진 적은 물리 +30%
   const u0 = curUpg(), back = u0 && u0.backstab && e.face && Math.sign(P.x + P.w / 2 - e.x - e.w / 2) === -e.face;   // 그림자 손도끼: 적 등 뒤
-  const r = calcDmg(coef, forceCrit || back || has('exec') && e.k !== 'dummy' && e.hp <= e.max * .3);
-  if (u0 && u0.shadow && P.shadowT > 0) { P.shadowT = 0; if (r.crit) { r.n = r1(r.n * (stat('critDmg') + 50) / stat('critDmg')); big = true; nums.push({x: e.x + e.w / 2, y: e.y - 12, t: 36, s: '그림자!', c: '#c9a2ff', small: true}); } }
+  const shadow = u0 && u0.shadow && P.shadowT > 0;   // 그림자: 질주 뒤 2초 안 첫 타는 방향 상관없이 확정 치명 + 치명 피해 +50%
+  const r = calcDmg(coef, forceCrit || back || shadow || has('exec') && e.k !== 'dummy' && e.hp <= e.max * .3);
+  if (shadow) { P.shadowT = 0; { r.n = r1(r.n * (stat('critDmg') + 50) / stat('critDmg')); big = true; nums.push({x: e.x + e.w / 2, y: e.y - 12, t: 36, s: '그림자!', c: '#c9a2ff', small: true}); } }
   // 단단이: 앞에서 친 건 껍질이 막음(피해 20%). 위에서·뒤에서·전기만 있는 타격·멍한 동안은 그대로
   const shell = e.k === 'k' && e.st !== 'daze' && kx && Math.sign(kx) === -e.face && P.y + P.h > e.y + 3 && !(typeof coef === 'object' && coef.e && !coef.p && !coef.z);
   if (shell) { r.n = Math.max(.1, r1(r.n * .2)); r.crit = false; r.col = '#8a989e'; }
@@ -2627,14 +2628,15 @@ function updatePlayer() {
       if (du && du.crack) addCrack(e, 2);
       if (du && du.shadow && !d.shadow && e.hp > 0) {   // 그림자 손도끼: 처음 닿은 적 등 뒤로 돌아가 멈춤
         const side = Math.sign(d.ux || P.face), nx = side > 0 ? e.x + e.w + 2 : e.x - P.w - 2, ny = Math.min(P.y, e.y + e.h - P.h);
-        d.shadow = true;
+        d.shadow = true; d.giveShadow = true;   // 뒤로 못 돌아가도(벽에 붙은 적) 그림자는 줌
         if (!overlapSolid({x: nx, y: ny, w: P.w, h: P.h})) {
           burst(P.x + P.w / 2, P.y + P.h / 2, 8, ['#2a1f3d', '#8a5ad8'], 1.4);
-          P.x = nx; P.y = ny; P.face = -side; e.stun = Math.max(e.stun || 0, 24); P.shadowT = 90; d.t = d.T;
+          P.x = nx; P.y = ny; P.face = -side; e.stun = Math.max(e.stun || 0, 24); d.t = d.T;
           burst(P.x + P.w / 2, P.y + P.h / 2, 10, ['#2a1f3d', '#c9a2ff'], 1.8); snd(500, .1, 'sine', .06, 1200);
         }
       }
     }
+    if (d.giveShadow) { d.giveShadow = false; P.shadowT = 120; }   // 질주로 맞힌 뒤에 줌(같은 질주의 다른 타격이 써 버리지 않게)
     if (frame % 2 === 0) parts.push({x: P.x + P.w / 2, y: P.y + P.h / 2, vx: 0, vy: 0, life: 10, c: d.sp ? ELC.e : '#ffe08a', g: 0});
     if (d.t >= d.T || r.hx || (r.hy && d.uy < 0)) {
       P.dash = null; P.vx *= .3; P.vy = d.uy < -.3 ? -1.5 : Math.min(P.vy * .3, 1); P.safe = Math.max(P.safe, 20); P.coyote = r.ground ? 6 : 0;
