@@ -672,6 +672,8 @@ function coefOf(base, extra, mul) {
   return c;
 }
 const upCoef = (base, key) => { const u = curUpg(); return coefOf(base, u && (key && u[key] || u.hit), u && u.hitMul); };
+// 피해는 소수점 한 자리까지 계산(적 체력도 0.1 단위). 화면 숫자는 정수면 그대로, 아니면 한 자리까지
+const r1 = v => Math.round(v * 10) / 10, fmtN = v => Number.isInteger(v) ? String(v) : v.toFixed(1);
 function calcDmg(coef, forceCrit) {
   if (typeof coef === 'number') coef = {p: coef};
   let n = 0, best = 'p', bv = -1;
@@ -682,7 +684,7 @@ function calcDmg(coef, forceCrit) {
   const crit = !!forceCrit || Math.random() * 100 < stat('crit');
   if (crit) n *= stat('critDmg') / 100;
   if (god) n *= 5;
-  return {n: Math.max(1, Math.round(n)), col: ELC[best], crit};
+  return {n: Math.max(.1, r1(n)), col: ELC[best], crit};
 }
 const RUN = 1.7, RUN_ACC = .45, RUN_ATK = .45, SPRINT = 3.2;   // SPRINT: 적이 없는 방에서 Shift(터치: 빠르게 단추) 누르면   // 달리기 최고 속도(4프레임 만에 도달), 땅에서 휘두르는 중 최고 속도
 let speed = 1;
@@ -1335,38 +1337,38 @@ function burst(x, y, n, cols, sp, grav) {
   }
 }
 // 피해 숫자는 가장 큰 몫을 낸 속성 색. 치명타는 크게 + '!'
-function popNum(e, r, big) { nums.push({x: e.x + e.w / 2 + (Math.random() - .5) * 6, y: e.y - 2, t: 40, s: r.n + (r.crit ? '!' : ''), c: r.col, big: big || r.crit}); }
+function popNum(e, r, big) { nums.push({x: e.x + e.w / 2 + (Math.random() - .5) * 6, y: e.y - 2, t: 40, s: fmtN(r.n) + (r.crit ? '!' : ''), c: r.col, big: big || r.crit}); }
 const BOOM_R = 26, BOOM_FUSE = 60;   // 부풀이 터지는 반지름 · 죽고 나서 터지기까지(60 = 1초)
 function killed(e) { kills++; dropCells(e); mobKilled(e); if (e.k === 'u' && !e.fz) booms.push({x: e.x + e.w / 2, y: e.y + e.h / 2, t: e.fuse || BOOM_FUSE, t0: e.fuse || BOOM_FUSE, dmg: Math.round(e.dmg * 1.5)}); if (has('adren')) P.adren = 180; if (has('solar') && e.burn) { burst(e.x + e.w / 2, e.y + e.h / 2, 18, ['#ff6fc0', '#ffd0ea', '#ffffff'], 2.6); for (const o of enemies) if (o !== e && o.hp > 0 && o.room === cur && !o.under && Math.hypot(o.x + o.w / 2 - e.x - e.w / 2, o.y + o.h / 2 - e.y - e.h / 2) < 26) damage(o, {z: 1.2}, Math.sign(o.x - e.x || 1) * 1.6, -1.6); } burst(e.x + e.w / 2, e.y + e.h / 2, 22, MOB_FX[e.k] ? MOB_FX[e.k] : e.k === 'c' || e.k === 'B' ? ['#3f8f7a', '#1f4a40', '#ffd34d'] : e.k === 'k' ? ['#c8a05a', '#3f8f7a', '#ffd34d'] : 'mjnru'.includes(e.k) ? ['#8fb83a', '#3a5418', '#d8f07a'] : e.k === 'g' ? ['#9a7a42', '#4a3818', '#ffd34d'] : ['#ff5233', '#8c3b30', '#ffd34d'], 2.2, .08); noise(.25, .25, 150); }
 // 지속 피해(화상 등): 경직·밀림 없음
 function dot(e, n, col) {
   if (e.hp <= 0) return;
-  nums.push({x: e.x + e.w / 2 + (Math.random() - .5) * 8, y: e.y - 1, t: 26, s: String(n), c: col, small: true});
-  if (e.k === 'dummy') { e.total += n; e.tt = 90; return; }
-  e.hp -= n; if (e.hp <= 0) killed(e);
+  nums.push({x: e.x + e.w / 2 + (Math.random() - .5) * 8, y: e.y - 1, t: 26, s: fmtN(n), c: col, small: true});
+  if (e.k === 'dummy') { e.total = r1(e.total + n); e.tt = 90; return; }
+  e.hp = r1(e.hp - n); if (e.hp <= 0) killed(e);
 }
 // 화상(플라즈마 강화에서만): 3초 동안 0.5초마다 (플라즈마 × k)/2
-function addBurn(e, k) { if (e.hp > 0) e.burn = {t: 180, n: Math.max(1, Math.round(stat('z') * k / 2))}; }
+function addBurn(e, k) { if (e.hp > 0) e.burn = {t: 180, n: Math.max(.1, r1(stat('z') * k / 2))}; }
 function damage(e, coef, kx, ky, big, forceCrit) {
   if (e.hp <= 0) return;
   if (e.k === 'u') e.awake = true;
   const r = calcDmg(coef, forceCrit || has('exec') && e.k !== 'dummy' && e.hp <= e.max * .3);
   // 단단이: 앞에서 친 건 껍질이 막음(피해 20%). 위에서·뒤에서·전기만 있는 타격·멍한 동안은 그대로
   const shell = e.k === 'k' && e.st !== 'daze' && kx && Math.sign(kx) === -e.face && P.y + P.h > e.y + 3 && !(typeof coef === 'object' && coef.e && !coef.p && !coef.z);
-  if (shell) { r.n = Math.max(1, Math.round(r.n * .2)); r.crit = false; r.col = '#8a989e'; }
+  if (shell) { r.n = Math.max(.1, r1(r.n * .2)); r.crit = false; r.col = '#8a989e'; }
   const gm = mobGuard(e, kx, big);
   if (gm === 0) { e.hit = 3; nums.push({x: e.x + e.w / 2, y: e.y - 2, t: 30, s: '막음', c: '#8a989e', small: true}); burst(e.x + (e.face > 0 ? e.w : 0), e.y + e.h / 2, 5, ['#ffffff', '#5ef0c8'], 1.2); sTunk(); e.vx = kx * .3; hitstop = Math.max(hitstop, 1); return; }
-  if (gm !== 1) { r.n = Math.max(1, Math.round(r.n * gm)); if (gm < 1) { r.crit = false; r.col = '#8a989e'; } }
-  if (e.anchorT > 0) { r.n *= 2; e.anchorT = 0; big = true; }   // 닻 도끼로 끌어온 적: 첫 타 2배
-  if (mode === 'run') { let m = has('glass') ? 1.3 : 1; if (big) m *= 1 + (has('crush') ? .5 : 0) + (has('steel6') ? .25 : 0); if (m !== 1) r.n = Math.max(1, Math.round(r.n * m)); }
+  if (gm !== 1) { r.n = Math.max(.1, r1(r.n * gm)); if (gm < 1) { r.crit = false; r.col = '#8a989e'; } }
+  if (e.anchorT > 0) { r.n = r1(r.n * 2); e.anchorT = 0; big = true; }   // 닻 도끼로 끌어온 적: 첫 타 2배
+  if (mode === 'run') { let m = has('glass') ? 1.3 : 1; if (big) m *= 1 + (has('crush') ? .5 : 0) + (has('steel6') ? .25 : 0); if (m !== 1) r.n = Math.max(.1, r1(r.n * m)); }
   const dmg = r.n;
   /*LOG*/
   e.hit = 6;
   popNum(e, r, big);
   burst(e.x + e.w / 2, e.y + e.h / 2, big ? 14 : 7, ['#ffffff', '#ffd34d', '#c0393f'], big ? 2.4 : 1.6);
   hitstop = Math.max(hitstop, big ? 2 : 1); e.freeze = big ? 9 : 6; shake = Math.max(shake, big ? 4 : 2); sHit();
-  if (e.k === 'dummy') { e.wob = 10 * Math.sign(kx || 1); e.total += dmg; e.tt = 90; return r; }
-  e.hp -= dmg;
+  if (e.k === 'dummy') { e.wob = 10 * Math.sign(kx || 1); e.total = r1(e.total + dmg); e.tt = 90; return r; }
+  e.hp = r1(e.hp - dmg);
   if (has('vamp') && !P.dead) { run.vac = (run.vac || 0) + dmg * .04; const h = Math.floor(run.vac); if (h > 0) { run.vac -= h; P.hp = Math.min(stat('hp'), P.hp + h); } }   // 흡혈 나노봇
   if (e.k === 'B') e.vx += kx * .15;
   else if (e.k === 'n') {}
@@ -2299,7 +2301,7 @@ function draw() {
     if (e.k === 'dummy') {
       ctx.save(); ctx.translate(e.x + 4 + jx, e.y + 14); ctx.rotate(e.wob * .03); spr(DUMMY2, DUP2, -4, -14, false, fl, .5); ctx.restore();
       wtxt('훈련용', e.x + 4, e.y - 10, '#9aa8ad', 'center');
-      if (e.total) wtxt('합계 ' + e.total, e.x + 4, e.y - 16, '#ffd34d', 'center');
+      if (e.total) wtxt('합계 ' + fmtN(e.total), e.x + 4, e.y - 16, '#ffd34d', 'center');
     }
     else spr(DRONE2, e.t < 24 && frame % 6 < 3 ? {...DRP2, e: '#ffffff'} : DRP2, e.x + jx, e.y + Math.sin(e.ph * 2) * .8, false, fl, .5);
   }
