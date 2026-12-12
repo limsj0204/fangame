@@ -1427,7 +1427,6 @@ function throwAxe() {
   touchThrow = null;
   Object.assign(axe, {st: curUpg() && curUpg().boomer ? 'boom' : 'fly', x: h.x, y: h.y, vx: dx / m * AXV, vy: dy / m * AXV, dist: 0, spin: 0, tgt: null, t: 0, turned: false, bounce: 0});
   axe.hitSet = new Set(); axe.zapSet = new Set(); P.hunt = false;
-  if (axe.st === 'boom') axe.vx += P.vx;   // 부메랑: 달리던 속도를 실어 던짐(달리며 던져도 앞으로 충분히 나감)
   P.atk = null; P.thrT = 10;
   sWhoosh(true); snd(500, .1, 'triangle', .05, 900);
 }
