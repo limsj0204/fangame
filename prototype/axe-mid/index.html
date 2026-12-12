@@ -2506,7 +2506,8 @@ function updateAxe() {
       }
     }
     if (axe.t % 2 === 0) flames.push({x: axe.x, y: axe.y, t: 40});
-    if (axe.turned && hd < Math.max(8, axe.rs || 0) || axe.t > 150 || roomAt(axe.x, axe.y) !== cur) { axe.st = 'hand'; axeHome(); snd(1200, .05, 'square', .04); }
+    // 방 밖(입구 너머)으로 나가도 평소처럼 날아갔다 돌아옴(옆 방 적은 안 맞음)
+    if (axe.turned && hd < Math.max(8, axe.rs || 0) || axe.t > 150) { axe.st = 'hand'; axeHome(); snd(1200, .05, 'square', .04); }
   } else if (axe.st === 'yank') {   // 닻 도끼: 적을 손앞으로 끌어옴
     const e = axe.tgt;
     if (!e || e.hp <= 0 || e.room !== cur) { axe.st = 'hand'; axeHome(); return; }
