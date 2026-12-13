@@ -1815,7 +1815,7 @@ const RELICS = [
   // 효과형(한 판에 1개)
   {id: 'recoil', name: '반동 압축기', rare: 'r', tags: ['steel'], one: true, desc: '넉백 +50% · 날아간 적이 벽에 부딪히면 물리 1.5'},
   {id: 'frag', name: '파편 도끼날', rare: 'r', tags: ['steel'], one: true, desc: '큰 타격 때 앞으로 쇳조각 3개가 튐(각 물리 0.6)'},
-  {id: 'dazebomb', name: '기절 파쇄기', rare: 'r', tags: ['steel'], one: true, desc: '기절한 적을 처치하면 주변에 파편 폭발(물리 1.5)'},
+  {id: 'dazebomb', name: '기절 파쇄기', rare: 'r', tags: ['steel'], one: true, desc: '큰 타격이 적을 0.5초 기절시킴(같은 적은 3초에 한 번 · 보스 제외) · 기절한 적을 처치하면 주변에 파편 폭발(물리 1.5)'},
   {id: 'inertia', name: '관성 날', rare: 'r', tags: ['steel', 'swift'], one: true, desc: '빠르게 움직일수록 피해 증가(끌려가기·질주·내려찍기 직후 최대 +60%)'},
   {id: 'bigtgt', name: '대형 표적 조준기', rare: 'r', tags: ['steel', 'hone'], one: true, desc: '보스와 무거운 적에게 피해 +25%'},
   {id: 'loop', name: '전류 순환기', rare: 'r', tags: ['chg'], one: true, desc: '튀는 전기가 다른 적에게 한 번 더 튐(70%)'},
@@ -1824,11 +1824,11 @@ const RELICS = [
   {id: 'jail', name: '정전 감옥', rare: 'e', tags: ['chg', 'hone'], one: true, desc: '같은 적을 2초 안에 4번 맞히면 1초 기절(보스 제외 · 적마다 3초에 한 번)'},
   {id: 'fuze', name: '착탄 신관', rare: 'r', tags: ['ion'], one: true, desc: '던지기·질주·내려찍기·점멸이 끝나는 자리에서 플라즈마 폭발(플라즈마 1.0)'},
   {id: 'catalyst', name: '과열 촉매', rare: 'r', tags: ['ion', 'chg'], one: true, desc: '화상 입은 적에게 전기 피해를 주면 남은 화상 피해가 1.5배로 한꺼번에 터짐'},
-  {id: 'trail', name: '이온 잔상', rare: 'e', tags: ['ion'], one: true, desc: '휘두른 자리·검기가 지난 길에 0.5초 동안 잔상 · 닿은 적에게 화상(플라즈마 0.3)'},
+  {id: 'trail', name: '이온 잔상', rare: 'e', tags: ['ion'], one: true, desc: '휘두른 자리·검기가 지난 길에 1초 동안 잔상 · 닿은 적에게 화상(플라즈마 0.3)'},
   {id: 'overdrive', name: '폭주 반응로', rare: 'e', tags: ['ion'], one: true, desc: '플라즈마 2배 · 전투방에 들어갈 때마다 최대 체력의 5%를 잃음'},
   {id: 'weak', name: '약점 분석기', rare: 'c', tags: ['hone'], one: true, desc: '기절한 적에게 피해 +30%'},
   {id: 'echo', name: '메아리 칼날', rare: 'r', tags: ['hone'], one: true, desc: '연타 마지막 타에 맞은 적을 0.3초 뒤 한 번 더 벰(50%)'},
-  {id: 'opener', name: '개전 신호탄', rare: 'r', tags: ['hone'], one: true, desc: '전투방에서 처음 맞히는 적에게 확정 치명 + 피해 2배'},
+  {id: 'opener', name: '개전 신호탄', rare: 'r', tags: ['hone'], one: true, desc: '전투가 시작되고 3초 동안 모든 공격이 확정 치명타'},
   {id: 'loner', name: '외톨이 렌즈', rare: 'r', tags: ['hone'], one: true, desc: '가방에서 맞닿은 칸이 모두 비어 있으면 치명 +15%, 아니면 +3%'},
   {id: 'flawless', name: '무결 기록', rare: 'r', tags: ['hone', 'armor'], one: true, desc: '안 맞고 전투방을 정리할 때마다 치명 +2% (최대 +16%, 판 끝까지)'},
   {id: 'barrier', name: '비상 방벽', rare: 'r', tags: ['armor'], one: true, desc: '방마다 처음 맞는 피해를 막음'},
@@ -1845,22 +1845,21 @@ const RELICS = [
   {id: 'glass', name: '유리 대포', rare: 'e', tags: [], one: true, desc: '주는 피해 +30% · 받는 피해 +50%'},
   {id: 'bio', name: '생체 재활용기', rare: 'c', tags: [], one: true, desc: '적을 처치하면 20% 확률로 체력 구슬(회복 3)'},
   {id: 'coupon', name: '할인 쿠폰 묶음', rare: 'c', tags: [], one: true, desc: '상점 가격 -20%'},
-  {id: 'still', name: '포션 증류기', rare: 'r', tags: [], one: true, desc: '포션 회복량 +50% · 마시면 2초 무적'},
+  {id: 'still', name: '포션 증류기', rare: 'r', tags: [], one: true, desc: '포션 회복량 +50% · 마시면 피해를 한 번 막는 보호막'},
   {id: 'vault', name: '셀 금고', rare: 'r', tags: [], one: true, desc: '전투방을 정리할 때마다 가진 연료 셀의 5%를 이자로 받음(최대 10)'},
   {id: 'scrap', name: '고물 분해기', rare: 'r', tags: [], one: true, desc: '유물을 버리면 연료 셀을 받음(일반 10 / 고급 25 / 희귀 50)'},
   {id: 'freeroll', name: '공짜 리롤 칩', rare: 'r', tags: [], one: true, desc: '유물 선택지마다 리롤 1번 무료'},
   {id: 'dice', name: '도박사의 주사위', rare: 'r', tags: [], one: true, desc: '유물 선택지가 1개 줄지만 고급·희귀가 훨씬 자주 나옴'},
   {id: 'permit', name: '보스 사냥 허가증', rare: 'r', tags: [], one: true, desc: '보스를 잡으면 유물을 하나 더 고름(2개 → 3개)'},
   {id: 'socket', name: '와일드 소켓', rare: 'r', tags: [], one: true, desc: '가방 줄 완성을 셀 때 모든 태그로 쳐 줌 · 태그 개수에는 안 들어감'},
-  {id: 'minimal', name: '미니멀리스트 벨트', rare: 'r', tags: [], one: true, desc: '가방 빈 칸 하나당 피해 +3%'},
   {id: 'brink', name: '벼랑 끝', rare: 'e', tags: [], one: true, desc: '체력 30% 이하일 때 피해 +40% · 공격 속도 +20%'},
   {id: 'hunter', name: '사냥 기록기', rare: 'e', tags: [], one: true, desc: '적 20마리를 처치할 때마다 물리 +1 (판 끝까지)'},
   {id: 'amp', name: '증폭 코어', rare: 'e', tags: [], one: true, desc: '가방에서 맞닿은 유물들의 수치 효과 +50%'},
   {id: 'reson', name: '공명 프레임', rare: 'e', tags: [], one: true, desc: '가방에서 맞닿은 유물들의 태그를 두 번씩 셈(콤보 개수)'},
-  {id: 'vow', name: '금주 서약서', rare: 'e', tags: [], one: true, desc: '포션을 못 씀 · 전투방을 정리할 때마다 체력 15 회복'},
+  {id: 'vow', name: '금주 서약서', rare: 'e', tags: [], one: true, desc: '포션을 못 씀 · 전투방을 정리할 때마다 체력 10 회복'},
   {id: 'berserk', name: '광전사 각인', rare: 'e', tags: [], one: true, desc: '방어 0으로 고정 · 잃은 체력 10%마다 피해 +8%'},
   {id: 'timer', name: '초시계 기폭기', rare: 'e', tags: [], one: true, desc: '전투방을 10초 안에 정리하면 연료 셀 +10 · 체력 5 회복'},
-  {id: 'medal', name: '함장의 낡은 훈장', rare: 'e', tags: [], one: true, desc: '최대 체력 -30 · 유물 선택지가 모두 한 등급 위', st: {hp: -30}},
+  {id: 'medal', name: '함장의 낡은 훈장', rare: 'e', tags: [], one: true, desc: '최대 체력 -30 · 유물 선택지에 희귀 유물 칸이 하나 더 생김', st: {hp: -30}},
 ];
 // 유물이 모자랄 때 채우는 보급품(가방에 안 들어가고 바로 효과)
 const SUPPLIES = [
@@ -2139,9 +2138,9 @@ function pickRelic(rnd, odds, ex) {
 function relicOffer(n, boss) {
   const out = []; let odds = boss ? RARE_BOSS : RARE_ODDS[run.ch];
   if (has('dice')) { n = Math.max(2, n - 1); const w = [odds[0] * .4, odds[1] * 1.3, odds[2] * 2.5], s = w[0] + w[1] + w[2]; odds = w.map(v => v / s * 100); }   // 도박사의 주사위
-  if (has('medal')) odds = [0, odds[0], odds[1] + odds[2]];   // 함장의 낡은 훈장: 한 등급 위
   for (let k = 0; k < n; k++) { const id = pickRelic(Math.random, odds, out); if (id) out.push(id); }
   for (const sp of SUPPLIES) if (out.length < n) out.push(sp.id);
+  if (has('medal')) { const id = pickRelic(Math.random, [0, 0, 100], out); if (id && RELIC[id].rare === 'e') { out.push(id); out.medal = out.length - 1; } }   // 함장의 낡은 훈장: 희귀 전용 칸
   return out;
 }
 // 유물 선택창: 열릴 때 최대 체력의 heal 만큼 회복(전투방 25%, 보스 50%). left: 이번에 고를 개수(보스는 2개)
@@ -2174,7 +2173,7 @@ function onRoomClear(k) {
 }
 // 전투 시작(전투방 들어감 · 유물 시험실 새 무리): 개전 신호탄·무결 기록·초시계·폭주 반응로·장갑 8
 function relicRoomStart() {
-  run.opener = true; run.roomHurt = false; run.roomT0 = frame; run.barrier = true;
+  run.opener = frame + 180; run.roomHurt = false; run.roomT0 = frame; run.barrier = true;
   if (has('armor8')) { P.shield = Math.max(P.shield, 20); P.shieldT = 0; }   // 장갑 8: 보호막 20
   if (has('overdrive') && !P.dead) { const n = Math.max(1, Math.round(stat('hp') * .05)); P.hp = Math.max(1, P.hp - n); nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: '-' + n, c: ELC.z}); }
 }
@@ -2184,7 +2183,7 @@ function relicRoomClear() {
   const heal = n => { n = Math.min(n, stat('hp') - P.hp); if (n > 0) { P.hp += n; nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: '+' + n, c: '#7aff9a'}); } };
   if (has('flawless') && !run.roomHurt && (run.flaw || 0) < 8) { run.flaw = (run.flaw || 0) + 1; nums.push({x: P.x + P.w / 2, y: P.y - 14, t: 40, s: '무결! 치명 +' + run.flaw * 2 + '%', c: '#ffd34d', small: true}); }
   if (has('vault')) { const n = Math.min(10, Math.floor(run.cells * .05)); if (n) { run.cells += n; nums.push({x: P.x + P.w / 2, y: P.y - 22, t: 40, s: '이자 +' + n, c: '#ffd34d', small: true}); } }
-  if (has('vow')) heal(15);
+  if (has('vow')) heal(10);
   if (has('timer') && frame - (run.roomT0 ?? -1e9) <= 600) { run.cells += 10; heal(5); banner = {text: '초시계: 10초 안에 정리! 연료 셀 +10', c: '#ffd34d', t: 90}; }
 }
 // 연료 셀: 처치하면 튀어나왔다가 잠시 뒤 캐릭터에게 빨려 옴
@@ -2207,7 +2206,7 @@ function drinkPotion() {
   if (!run || !run.potions || P.dead || P.hp >= stat('hp')) return;
   if (has('vow')) { banner = {text: '금주 서약서: 포션을 마실 수 없어요', c: '#ff5a5a', t: 90}; return; }
   run.potions--; const n = Math.round(stat('hp') * .4 * (has('still') ? 1.5 : 1)); P.hp = Math.min(stat('hp'), P.hp + n);
-  if (has('still')) P.inv = Math.max(P.inv, 120);
+  if (has('still')) P.ward = 1;   // 포션 증류기: 다음 피격 한 번 막음
   nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: '+' + n, c: '#7aff9a'}); burst(P.x + P.w / 2, P.y + P.h / 2, 12, ['#7aff9a', '#e8eef0'], 1.4);
   snd(520, .15, 'sine', .07, 880);
 }
@@ -2255,7 +2254,7 @@ function uiChoose(i) {
 function uiReroll() {
   if (!ui || ui.k !== 'relic' || !(run.rerolls || ui.free)) return;
   if (ui.free) ui.free = false; else run.rerolls--;   // 공짜 리롤 칩: 선택지마다 1번 무료
-  ui.opts = relicOffer(ui.opts.length, ui.boss); snd(700, .08, 'square', .05, 500);
+  ui.opts = relicOffer(has('nut') ? 4 : 3, ui.boss); snd(700, .08, 'square', .05, 500);
 }
 function uiKey(code) {
   if (ui.k === 'intro') return introKey(code);
@@ -2646,7 +2645,7 @@ function damage(e, coef, kx, ky, big, forceCrit) {
   if (e.brokeT > 0 && (typeof coef === 'number' || coef.p)) coef = coefOf(coef, null, 1.3);   // 뼈부수기: 부서진 적은 물리 +30%
   const u0 = curUpg(), back = u0 && u0.backstab && e.face && Math.sign(P.x + P.w / 2 - e.x - e.w / 2) === -e.face;   // 그림자 손도끼: 적 등 뒤
   const shadow = u0 && u0.shadow && P.shadowT > 0;   // 그림자: 질주 뒤 2초 안 첫 타는 방향 상관없이 확정 치명 + 치명 피해 +50%
-  const open = has('opener') && run.opener; if (open) run.opener = false;   // 개전 신호탄: 이 방 첫 타
+  const open = has('opener') && run.opener > frame;   // 개전 신호탄: 전투 시작 3초
   const r = calcDmg(coef, forceCrit || open || back || shadow || has('exec') && e.k !== 'dummy' && e.hp <= e.max * .3);
   if (r.crit && has('hone8')) big = true;   // 연마 8: 치명타는 큰 타격
   if (shadow) { P.shadowT = 0; { r.n = r1(r.n * (stat('critDmg') + 50) / stat('critDmg')); big = true; nums.push({x: e.x + e.w / 2, y: e.y - 12, t: 36, s: '그림자!', c: '#c9a2ff', small: true}); } }
@@ -2659,13 +2658,11 @@ function damage(e, coef, kx, ky, big, forceCrit) {
   if (e.anchorT > 0) { r.n = r1(r.n * 3); e.anchorT = 0; big = true; }   // 닻 도끼로 끌어온 적: 첫 타 3배
   if (e.anchorMk > 0) r.n = r1(r.n * 1.1);   // 닻 표식(못 끌어오는 적): 받는 피해 +10%
   if (run) { let m = has('glass') ? 1.3 : 1; if (big) m *= 1 + (has('crush') ? .5 : 0) + (has('steel8') ? .5 : has('steel6') ? .25 : 0) + xst('big') / 100;
-    if (open) m *= 2;
     if (has('bigtgt') && (e.boss || NO_KB.has(e.k))) m *= 1.25;   // 대형 표적 조준기
     if (has('weak') && e.dazeT > frame) m *= 1.3;   // 약점 분석기
     if (has('inertia')) m *= 1 + Math.max(0, Math.min(1, ((P.spdPk || 0) - 1.9) / 3)) * .6;   // 관성 날
     if (has('revenge') && P.revT > 0) { m *= 1.5; P.revT = 0; }   // 복수 회로
     if (has('heated')) { if (frame - (P.heatL ?? -99) > 60) P.heatN = 0; if (P.heatL !== frame) { P.heatN = Math.min(9, (P.heatN || 0) + 1); P.heatL = frame; } m *= 1 + (P.heatN - 1) * .05; }   // 달궈진 날
-    if (has('minimal')) m *= 1 + (run.empty || 0) * .03;
     if (has('brink') && P.hp <= stat('hp') * .3) m *= 1.4;
     if (has('berserk')) m *= 1 + Math.floor(Math.max(0, 1 - P.hp / stat('hp')) * 10) * .08;
     if (m !== 1) r.n = Math.max(.1, r1(r.n * m)); }
@@ -2687,6 +2684,7 @@ function damage(e, coef, kx, ky, big, forceCrit) {
     const n = r1(e.burn.n * Math.ceil(e.burn.t / 30) * 1.5); e.burn = null;
     ringFx(e.x + e.w / 2, e.y + e.h / 2, 12, ['#ffffff', ELC.z, ELC.e]); dot(e, n, ELC.z); noise(.08, .12, 900);
   }
+  if (e.hp > 0 && big && has('dazebomb') && !e.boss && !(e.dbCd > frame)) { e.dbCd = frame + 180; daze(e, 30); nums.push({x: e.x + e.w / 2, y: e.y - 10, t: 30, s: '기절', c: '#ffd34d', small: true}); }   // 기절 파쇄기
   if (e.hp > 0 && has('jail') && !e.boss && !(e.jailCd > frame)) {   // 정전 감옥
     e.jl = (e.jl || []).filter(t => frame - t < 120); e.jl.push(frame);
     if (e.jl.length >= 4) { e.jl = []; e.jailCd = frame + 180; daze(e, 60); zaps.push({x1: e.x - 2, y1: e.y, x2: e.x + e.w + 2, y2: e.y + e.h, t: 10}, {x1: e.x + e.w + 2, y1: e.y, x2: e.x - 2, y2: e.y + e.h, t: 10}); nums.push({x: e.x + e.w / 2, y: e.y - 12, t: 40, s: '감금!', c: ELC.e, small: true}); }
@@ -2716,6 +2714,10 @@ function damage(e, coef, kx, ky, big, forceCrit) {
 // 적에게 닿거나 탄에 맞음: 기본 20. 방어도로 줄고, 보호막이 먼저 받음
 function hurt(sx, base = mode === 'run' || tch != null ? DIFF[chNow()].dmg : 12) {
   if (P.inv || P.safe || P.pull || P.dash || P.dead || god) return;
+  if (P.ward) {   // 포션 증류기 보호막
+    P.ward = 0; P.inv = 60; nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: '보호막', c: '#7aff9a'});
+    ringFx(P.x + P.w / 2, P.y + P.h / 2, 14, ['#7aff9a', '#ffffff']); snd(900, .12, 'square', .05, 400); return;
+  }
   if (has('barrier') && run.barrier) {   // 비상 방벽: 방마다 첫 피격
     run.barrier = false; P.inv = 60; nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: '방벽', c: '#9fb8ff'});
     ringFx(P.x + P.w / 2, P.y + P.h / 2, 14, ['#9fb8ff', '#ffffff']); snd(900, .12, 'square', .05, 400); return;
@@ -3043,7 +3045,7 @@ function updatePlayer() {
     }
     if (!h.wave && a.t >= h.a0 && a.t <= h.a1) {
       const hb = swingBox(h);
-      if (a.t === h.a0 && has('trail')) trails.push({x: hb.x, y: hb.y, w: hb.w, h: hb.h, t: 30, hit: new Set()});   // 이온 잔상
+      if (a.t === h.a0 && has('trail')) trails.push({x: hb.x, y: hb.y, w: hb.w, h: hb.h, t: 60, hit: new Set()});   // 이온 잔상
       breakCrates({x: hb.x, y: hb.y, w: hb.w, h: P.y + P.h - 1 - hb.y});   // 발밑 상자는 안 깨게
       for (const e of enemies) {
         if (e.hp <= 0 || a.hits.has(e) || !overlaps(hb, e)) continue;
@@ -3447,7 +3449,7 @@ function updateBolts() {
       continue;
     }
     const sz = b.sz || 1;
-    if (has('trail') && frame % 3 === 0) trails.push({x: b.x - 4 * sz, y: b.y - 4 * sz, w: 8 * sz, h: 8 * sz, t: 30, hit: new Set()});   // 이온 잔상(검기 길)
+    if (has('trail') && frame % 3 === 0) trails.push({x: b.x - 4 * sz, y: b.y - 4 * sz, w: 8 * sz, h: 8 * sz, t: 60, hit: new Set()});   // 이온 잔상(검기 길)
     for (let i = 0; i < 2 && b.life > 0; i++) {
       b.x += b.vx / 2; b.y += b.vy / 2;
       if (solidAt(b.x, b.y)) { if (tile(Math.floor(b.x / T), Math.floor(b.y / T)) === '=') breakCrate(Math.floor(b.x / T), Math.floor(b.y / T)); b.life = 0; burst(b.x, b.y, 6, ['#c9a2ff', '#f3e8ff'], 1.2); break; }
@@ -4005,8 +4007,8 @@ function draw() {
     ctx.fillStyle = '#ffffff'; ctx.fillRect(c.x - .5, y - 1.5, .5, .5);
     wtxt(ST_LABEL.find(l => l[0] === c.k)[1] + ' +' + c.v + (c.k === 'crit' ? '%' : ''), c.x, y - 9, col, 'center', F7);
   }
-  if (P.shield && !P.dead) {   // 보호막: 몸을 두른 테두리
-    ctx.fillStyle = frame % 8 < 4 ? '#9fb8ff' : '#e8eef0';
+  if ((P.shield || P.ward) && !P.dead) {   // 보호막: 몸을 두른 테두리(포션 증류기는 초록)
+    ctx.fillStyle = frame % 8 < 4 ? (P.shield ? '#9fb8ff' : '#7aff9a') : '#e8eef0';
     const x0 = Math.round(P.x - 3), y0 = Math.round(P.y - 4), w = P.w + 6, h = P.h + 6;
     for (let i = 0; i < w; i += 2) { ctx.fillRect(x0 + i, y0, .5, .5); ctx.fillRect(x0 + i, y0 + h, .5, .5); }
     for (let i = 0; i < h; i += 2) { ctx.fillRect(x0, y0 + i, .5, .5); ctx.fillRect(x0 + w, y0 + i, .5, .5); }
@@ -4328,7 +4330,8 @@ function drawUI() {
     if (ui.heal) txt('체력 +' + ui.heal + ' 회복', VW / 2, 18, '#7aff9a', 'center', F7);
     const tagName = {p: '물리', e: '전기', z: '플라즈마', crit: '치명타', armor: '방어', hp: '생존', util: '보조'};
     if (uiLocked()) { ctx.globalAlpha = .45; const q = (performance.now() - ui.at) / UI_LOCK; ctx.fillStyle = '#ffd34d'; ctx.fillRect(VW / 2 - 40, 58, Math.round(80 * q), 1); }   // 잠깐 못 고름(흐리게 + 차오르는 줄)
-    cs.forEach(c => { const r = RELIC[ui.opts[c.i]]; drawCard(c, r.name, r.supply ? '#b8c4c9' : RARE[r.rare].col, r.desc, r.supply ? '보급품' : RARE[r.rare].name + ' · ' + (r.tags.length ? r.tags.map(t => TAGS[t].name).join(' · ') : '태그 없음'), K(c.i), relicCol(r)); });
+    cs.forEach(c => { const r = RELIC[ui.opts[c.i]]; drawCard(c, r.name, r.supply ? '#b8c4c9' : RARE[r.rare].col, r.desc, r.supply ? '보급품' : RARE[r.rare].name + ' · ' + (r.tags.length ? r.tags.map(t => TAGS[t].name).join(' · ') : '태그 없음'), K(c.i), relicCol(r));
+      if (ui.opts.medal === c.i) txt('훈장 칸', c.x + c.w / 2, c.y - 10, '#ffb13d', 'center', F7); });
     ctx.globalAlpha = 1;
     txt((isTouch ? '여기를 탭해서 리롤' : '[E] 리롤') + (ui.free ? ' · 무료 1번' : ' · 리롤권 ' + run.rerolls + '장'), VW / 2, 200, run.rerolls || ui.free ? '#e8eef0' : '#56676f', 'center', F7);
   } else if (ui.k === 'rlab') { drawRelicLab();
