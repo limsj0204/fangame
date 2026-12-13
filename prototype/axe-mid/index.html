@@ -4057,6 +4057,7 @@ function playerAnim() {
 function draw() {
   ctx.setTransform(RES, 0, 0, RES, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.save();
+  if (ui) shake = 0;   // 창(유물 고르기·가방 등)이 열리면 멈춘 화면은 흔들지 않음
   if (shake > .3 && SET.shake) ctx.translate(Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake));
   const TC = CH_TILE[chNow()], chn = chNow();   // 챕터별 벽 색
   ctx.fillStyle = TC.bg; ctx.fillRect(-8, -8, VW + 16, VH + 16);
