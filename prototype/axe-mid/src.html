@@ -2469,7 +2469,7 @@ function update() {
     if (cur === 'A' && !P.dead && Math.abs(P.x + P.w / 2 - c.x) < 7 && Math.abs(P.y + P.h / 2 - c.y) < 10) {
       bonus[c.k] = (bonus[c.k] || 0) + c.v; c.t = 180;
       const nm = ST_LABEL.find(l => l[0] === c.k)[1];
-      banner = {text: nm + ' +' + c.v + (c.k === 'crit' ? '%' : '') + '  →  ' + stat(c.k) + (c.k === 'crit' ? '%' : ''), c: ST_COL[c.k], t: 90};
+      banner = {text: nm + ' +' + c.v + (c.k === 'crit' ? '%' : '') + '  →  ' + fmtN(r1(stat(c.k))) + (c.k === 'crit' ? '%' : ''), c: ST_COL[c.k], t: 90};
       burst(c.x, c.y, 10, [ST_COL[c.k], '#ffffff'], 1.6); snd(880, .08, 'square', .05, 1320);
     }
   }
@@ -2769,9 +2769,10 @@ function hud() {
     if (sh) { ctx.fillStyle = '#9fb8ff'; ctx.fillRect(12, 23, sh, 2); }
     txt(Math.max(0, P.hp) + (P.shield ? ' +' + P.shield : '') + ' / ' + mx, w + 17, 17, '#e8eef0', 'left', F7); }
   { let x = 12; const y = VH - 14;   // 능력치
-    for (const [k, nm] of ST_LABEL) { const t = nm + ' ' + stat(k) + (k === 'crit' ? '%' : ''); txt(t, x, y, ST_COL[k], 'left', F7); setFont(F7); x += Math.ceil(ctx.measureText(t).width) + 8; }
-    { const t = '치명 피해 ' + stat('critDmg') + '%'; txt(t, x, y, '#9aa8ad', 'left', F7); setFont(F7); x += Math.ceil(ctx.measureText(t).width) + 8; }
-    { const a = stat('aspd') + (P.adren ? 30 : 0); if (a) txt('공속 ' + (a > 0 ? '+' : '') + a + '%', x, y, '#ffa24d', 'left', F7); } }
+    for (const [k, nm] of ST_LABEL) { const t = nm + ' ' + fmtN(r1(stat(k))) + (k === 'crit' ? '%' : ''); txt(t, x, y, ST_COL[k], 'left', F7); setFont(F7); x += Math.ceil(ctx.measureText(t).width) + 8; }
+    { const t = '치명 피해 ' + fmtN(r1(stat('critDmg'))) + '%'; txt(t, x, y, '#9aa8ad', 'left', F7); setFont(F7); x += Math.ceil(ctx.measureText(t).width) + 8; }
+    { const a = Math.round(stat('aspd') + (P.adren ? 30 : 0)); if (a)   // 과열 손도끼는 열 × 0.4라 소수가 나옴 → 정수로 표기
+      txt('공속 ' + (a > 0 ? '+' : '') + a + '%', x, y, '#ffa24d', 'left', F7); } }
   const st = {hand: '도끼: 손', fly: '도끼: 날아가는 중', stuck: '도끼: 박힘 · 우클릭으로 끌려가기', stuckE: curUpg() && curUpg().yank && canYank(axe.tgt) ? '도끼: 적에게 박힘 · 우클릭으로 끌어오기' : '도끼: 적에게 박힘 · 우클릭으로 날아가기', ret: '도끼: 돌아오는 중', boom: '도끼: 휘어 돌아오는 중', yank: '도끼: 끌어오는 중'}[axe.st];
   if (wpn) {   // 기본 도끼가 아니면 우클릭 스킬과 쿨타임
     const S = SKILL[wpn], c = WEAPONS[wpn].col[1], cu = curUpg(), t = '우클릭: ' + (wpn === 2 && cu && cu.saw ? '전기톱(꾹) ' + Math.round(100 * (P.sawG || 0) / cu.sawMax) + '%' : wpn === 2 && cu && cu.thunder ? '번개 내려찍기' : S.name) + (wpn === 1 && cu && cu.spark ? ' · 스파크 ' + (P.spark || 0) + '/10' : '') + (wpn === 3 && cu && cu.unstable ? ' · 불안정 ' + Math.round(P.unst || 0) + '%' : '') + (wpn === 1 && cu && cu.heat ? (P.over ? ' · 과열!' : P.cool ? ' · 식는 중' : ' · 열 ' + Math.round(P.heat || 0) + '%') : '');
