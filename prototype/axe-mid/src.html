@@ -645,7 +645,7 @@ let bonus = {}, upg = [0, 0, 0, 0];
 // 도끼별 강화 갈래(기본 도끼·손도끼 4갈래, 나머지는 아직 2갈래. 테스트: U 키로 기본 → 갈래 1 → … → 기본). st 능력치 보너스(그 도끼를 들었을 때만),
 // hit 휘두르기·기술에 더하는 계수, hitMul 물리 계수 배율, 나머지는 갈래 고유 기능
 const UPG = [
-  [{name: '닻 도끼', short: '물리 · 박힌 적을 끌어와 기절 · 첫 타 3배', el: 'p', desc: '물리 · 박힌 적을 내 쪽으로 끌어옴(도착하면 물리 6·0.5초 기절) · 끌어온 직후 첫 타 피해 3배 · 못 움직이는 적·보스에겐 내가 끌려감', axe: {p: 5}, yank: true},
+  [{name: '닻 도끼', short: '물리 · 끌어와 기절·첫 타 3배 · 못 끌어오면 닻 내림(받는 피해 +10%)', el: 'p', desc: '물리 · 박힌 적을 내 쪽으로 끌어옴(도착하면 물리 6·0.5초 기절) · 끌어온 직후 첫 타 피해 3배 · 못 끌어오는 적(보스·무거운 적)에겐 내가 끌려가 닻을 내림: 물리 3 추가, 2초 동안 받는 피해 +10%', axe: {p: 5}, yank: true},
    {name: '뇌격 도끼', short: '전기 · 끌려가 치면 주변 적 모두 감전', el: 'e', desc: '전기 · 휘두르기 + 전기 0.6 · 끌려가 치는 순간 번개가 터져 주변(5칸) 적 모두 감전(전기 1.5)', hit: {e: .6}, axe: {p: 2, e: 1}, pullBolt: 1.5},
    {name: '부메랑 도끼', short: '플라즈마 · 휘어 돌아오는 부메랑 · 불꽃 자국', el: 'z', desc: '플라즈마 · 던지면 박히지 않고 휘어 돌아오는 부메랑(적을 뚫음, 쿨 1.7초) · 지나간 자리에 불꽃(화상) · 끌려가기 없음', hit: {z: .3}, axe: {p: 2, z: 2.6}, boomer: true, cd: 100},
    {name: '작살 도끼', short: '치명 · 끌려가 치기 확정 치명 · 죽이면 바로 다시', el: 'crit', desc: '치명타 · 치명 +15% · 끌려가 치기는 반드시 치명타 · 그 한 방으로 죽이면 바로 다시 던질 수 있음', st: {crit: 15}, axe: {p: 3}, pullCrit: true, hunt: true}],
@@ -1378,6 +1378,7 @@ function damage(e, coef, kx, ky, big, forceCrit) {
   if (gm === 0) { e.hit = 3; nums.push({x: e.x + e.w / 2, y: e.y - 2, t: 30, s: '막음', c: '#8a989e', small: true}); burst(e.x + (e.face > 0 ? e.w : 0), e.y + e.h / 2, 5, ['#ffffff', '#5ef0c8'], 1.2); sTunk(); e.vx = kx * .3; hitstop = Math.max(hitstop, 1); return; }
   if (gm !== 1) { r.n = Math.max(.1, r1(r.n * gm)); if (gm < 1) { r.crit = false; r.col = '#8a989e'; } }
   if (e.anchorT > 0) { r.n = r1(r.n * 3); e.anchorT = 0; big = true; }   // 닻 도끼로 끌어온 적: 첫 타 3배
+  if (e.anchorMk > 0) r.n = r1(r.n * 1.1);   // 닻 표식(못 끌어오는 적): 받는 피해 +10%
   if (mode === 'run') { let m = has('glass') ? 1.3 : 1; if (big) m *= 1 + (has('crush') ? .5 : 0) + (has('steel6') ? .25 : 0); if (m !== 1) r.n = Math.max(.1, r1(r.n * m)); }
   const dmg = r.n;
   /*LOG*/
@@ -1908,6 +1909,11 @@ function blink() {
 }
 function pullHit(e, dx) {
   damage(e, upCoef(5), Math.sign(dx || P.face) * 3, -2.5, true, curUpg() && curUpg().pullCrit);
+  // 닻 도끼인데 못 끌어오는 적(보스·무거운 적): 끌려가 친 자리에 닻을 내림 — 물리 3 추가, 2초 표식(받는 피해 +10%)
+  if (curUpg() && curUpg().yank && e.hp > 0 && !canYank(e)) {
+    damage(e, upCoef(3), Math.sign(dx || P.face) * .5, -.5, true);
+    if (e.hp > 0) { e.anchorMk = 120; nums.push({x: e.x + e.w / 2, y: e.y - 14, t: 40, s: '닻 내림!', c: '#e8eef0', small: true}); burst(e.x + e.w / 2, e.y + e.h / 2, 12, ['#e8eef0', '#ffd34d', '#56676f'], 2); sTunk(); }
+  }
   huntKill(e);
   const pb = curUpg() && curUpg().pullBolt;
   if (pb) {   // 뇌격 도끼: 끌려가 친 자리에서 번개가 터짐 — 반경 40 안 적 모두 감전(맞은 적 포함)
@@ -2184,6 +2190,7 @@ function updateEnemies() {
     if (e.room !== cur) continue;
     if (e.hit) e.hit--;
     if (e.anchorT) e.anchorT--;
+    if (e.anchorMk) e.anchorMk--;
     if (e.brokeT) e.brokeT--;
     if (e.crack && ++e.crackT > 120 && e.crackT % 30 === 0) e.crack--;   // 2초 안 치면 금이 하나씩
     if (e.burn) {
@@ -2635,8 +2642,12 @@ function draw() {
   if (mode === 'run' && !P.dead && !ui) { const o = nearObj(); if (o) wtxt((isTouch ? '▼ ' : '↓ ') + objLabel(o), o.x, o.y - (o.k === 'S' ? 30 : 22), '#e8eef0', 'center', F7); }
   // 뼈부수기: 머리 위 금 개수, 부서진 적은 금 간 무늬
   for (const e of enemies) {
-    if (e.room !== cur || e.hp <= 0 || e.under || e.hid || !(e.crack || e.brokeT)) continue;
+    if (e.room !== cur || e.hp <= 0 || e.under || e.hid || !(e.crack || e.brokeT || e.anchorMk)) continue;
     const cx = Math.round(e.x + e.w / 2), ty = Math.round(e.y - 5);
+    if (e.anchorMk && (e.anchorMk > 40 || frame % 6 < 3)) {   // 닻 표식: 머리 위 작은 닻
+      const ax = cx, ay = ty - 7; ctx.fillStyle = '#05080a'; ctx.fillRect(ax - 3, ay - 1, 7, 8); ctx.fillStyle = '#e8eef0';
+      ctx.fillRect(ax, ay, 1, 6); ctx.fillRect(ax - 1, ay + 1, 3, 1); ctx.fillRect(ax - 2, ay + 4, 1, 2); ctx.fillRect(ax + 2, ay + 4, 1, 2); ctx.fillRect(ax - 1, ay + 5, 3, 1);
+    }
     for (let i = 0; i < (e.crack || 0); i++) { ctx.fillStyle = '#05080a'; ctx.fillRect(cx - 5 + i * 2, ty - 1, 2, 3); ctx.fillStyle = '#e8eef0'; ctx.fillRect(cx - 5 + i * 2, ty, 1, 1); }
     if (e.brokeT && (e.brokeT > 60 || frame % 6 < 3)) {
       ctx.fillStyle = '#ffffff'; const x0 = Math.round(e.x + e.w * .3), y0 = Math.round(e.y + 2);
