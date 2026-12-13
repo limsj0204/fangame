@@ -575,6 +575,17 @@ function drawAxe(x, y, ang, face) {
   ctx.restore();
 }
 
+// ---------- 설정(브라우저에 저장) ----------
+const loadJ = (k, d) => { try { return Object.assign(d, JSON.parse(store.get(k) || '{}') || {}); } catch (_) { return d; } };
+const SET = loadJ('axe-set', {sfx: 8, bgm: 5, shake: 1, nums: 1, blur: 1});   // 효과음·배경음악 0~10 · 화면 흔들림 · 피해 숫자 · 창 벗어나면 일시정지
+const saveSet = () => store.set('axe-set', JSON.stringify(SET));
+function applySet() {
+  MUS.vol = .16 * SET.bgm / 5; if (MUS.g && ac) MUS.g.gain.setTargetAtTime(MUS.on ? MUS.vol : 0, ac.currentTime, .05);
+  if (sfxG) sfxG.gain.value = SET.sfx / 8;
+}
+let sfxG = null;   // 효과음은 모두 이 음량을 거침
+const sfxOut = () => { if (!sfxG) { sfxG = ac.createGain(); sfxG.gain.value = SET.sfx / 8; sfxG.connect(ac.destination); } return sfxG; };
+applySet();
 // ---------- 소리 ----------
 let ac = null;
 function snd(f, d, type, vol, f2) {
@@ -583,7 +594,7 @@ function snd(f, d, type, vol, f2) {
   o.type = type; o.frequency.setValueAtTime(f, t);
   if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
   g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + d);
-  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + d);
+  o.connect(g).connect(sfxOut()); o.start(t); o.stop(t + d);
 }
 function noise(d, vol, hp) {
   if (!ac) return;
@@ -591,7 +602,7 @@ function noise(d, vol, hp) {
   for (let i = 0; i < a.length; i++) a[i] = (Math.random() * 2 - 1) * (1 - i / a.length);
   const n = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
   f.type = 'highpass'; f.frequency.value = hp || 200;
-  n.buffer = b; g.gain.value = vol; n.connect(f).connect(g).connect(ac.destination); n.start();
+  n.buffer = b; g.gain.value = vol; n.connect(f).connect(g).connect(sfxOut()); n.start();
 }
 // 휘두르는 바람 소리: 소리가 커졌다가 잦아들고(지나가는 느낌), 대역 필터가 높은 데서 낮은 데로 내려감(묵직하게)
 function whoosh(d, vol, f1, f2, q) {
@@ -600,7 +611,7 @@ function whoosh(d, vol, f1, f2, q) {
   for (let i = 0; i < len; i++) { const x = i / len, env = x < .35 ? x / .35 : (1 - x) / .65; a[i] = (Math.random() * 2 - 1) * env * env; }
   const n = ac.createBufferSource(), g = ac.createGain(), f = ac.createBiquadFilter();
   f.type = 'bandpass'; f.Q.value = q || 1.1; f.frequency.setValueAtTime(f1, t); f.frequency.exponentialRampToValueAtTime(f2, t + d);
-  n.buffer = b; g.gain.value = vol; n.connect(f).connect(g).connect(ac.destination); n.start();
+  n.buffer = b; g.gain.value = vol; n.connect(f).connect(g).connect(sfxOut()); n.start();
 }
 const sWhoosh = (hi) => whoosh(hi ? .12 : .15, .3, hi ? 900 : 650, hi ? 380 : 240);
 // 도끼 휘두르기: 무게에 따라 길이·음높이. 큰 타격은 낮은 울림을 더함
@@ -1079,7 +1090,7 @@ function startRun(w) {
   mode = 'run'; ui = null; wpn = w; upg = [0, 0, 0, 0]; bonus = {}; kills = 0;
   run = {seed: (Date.now() % 100000) + 7, ch: 0, mi: 0, cells: 0, rerolls: 1, potions: 1, relics: [], combats: 0, anvil: false,
     bag: Array(BAG_N).fill(null), spare: Array(SPARE_N).fill(null), held: null, pick: 0};
-  bagRecalc();
+  bagRecalc(); REC.runs++; saveRec();
   P = null; loadMap(0, 0);
   banner = {text: '비상 경보! 연료가 바닥나고 있다 · 손에 쥔 건 ' + WEAPONS[w].name + ' 하나', c: '#ff5233', t: 240};
   snd(160, .4, 'square', .08, 120);
@@ -1100,13 +1111,43 @@ function loadMap(ch, mi) {
   shelf.forEach((o, i) => Object.assign(o, goods[i]));
   for (const o of objs) if (o.k === 'H' && ROOMS[o.room].kind === 'boss') o.hidden = true;
   Object.assign(cam, camFor(cur, P.x + P.w / 2, P.y + P.h / 2));
+  saveRun();
   if (P && mi > 0 || ch > 0) banner = {text: mapLabel() + ' · ' + CHAPTERS[ch].name, c: '#ffd34d', t: 150};
 }
+// ---------- 이어하기(맵 시작마다 저장) · 기록 ----------
+const SAVE_K = 'axe-save', REC = loadJ('axe-rec', {runs: 0, clears: 0, deaths: 0, best: -1, fast: 0, kills: 0, time: 0, wc: [0, 0, 0, 0]});
+const saveRec = () => store.set('axe-rec', JSON.stringify(REC));
+const RUN_SKIP = ['st', 'cnt', 'fx', 'lines', 'empty'];   // 가방에서 다시 계산하는 것
+function saveRun() {
+  if (mode !== 'run' || !run || run.lab || !P) return;
+  const r = {}; for (const k in run) if (!RUN_SKIP.includes(k)) r[k] = run[k];
+  store.set(SAVE_K, JSON.stringify({v: 1, run: r, wpn, upg, bonus, kills, hp: P.hp, god}));
+}
+function loadSave() { try { const s = JSON.parse(store.get(SAVE_K) || 'null'); return s && s.v === 1 && s.run ? s : null; } catch (_) { return null; } }
+const clearSave = () => store.set(SAVE_K, '');
+function continueRun() {
+  const s = loadSave(); if (!s) return;
+  mode = 'run'; ui = null; wpn = s.wpn; upg = s.upg; bonus = s.bonus || {}; kills = s.kills || 0; god = !!s.god;
+  run = s.run; run.held = null; run.pick = 0; bagRecalc();
+  P = null; loadMap(run.ch, run.mi); P.hp = Math.max(1, Math.min(s.hp, stat('hp'))); saveRun();
+  banner = {text: '이어하기 · ' + mapLabel() + ' ' + CHAPTERS[run.ch].name + ' · ' + WEAPONS[wpn].name, c: '#ffd34d', t: 180};
+}
+// 판이 끝남(죽음·탈출·포기): 저장 지우고 기록
+function endRun(win, quit) {
+  if (!run || run.ended) return; run.ended = true; clearSave();
+  const at = run.ch * 4 + run.mi;
+  if (win) { REC.clears++; REC.wc[wpn] = (REC.wc[wpn] || 0) + 1; if (!REC.fast || run.time < REC.fast) { REC.fast = run.time; run.newFast = true; } }
+  else if (!quit) REC.deaths++;
+  if (win ? 12 > REC.best : at > REC.best) { REC.best = win ? 12 : at; run.newBest = true; }
+  REC.kills += kills; REC.time += run.time || 0; saveRec();
+}
+const fmtT = f => { const s = Math.floor((f || 0) / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const bestLabel = b => b < 0 ? '-' : b >= 12 ? '탈출 성공' : (Math.floor(b / 4) + 1) + '-' + (b % 4 === 3 ? '보스' : b % 4 + 1);
 const mapLabel = () => (run.ch + 1) + '-' + (run.mi === 3 ? '보스' : run.mi + 1);
 function nextMap() {
   if (run.mi < 3) return loadMap(run.ch, run.mi + 1);
   if (run.ch < 2) return loadMap(run.ch + 1, 0);   // 회복은 보스 처치 때(50%) 이미 받음
-  ui = {k: 'win', at: performance.now()};
+  endRun(true); ui = {k: 'win', at: performance.now()};
 }
 // 등급을 먼저 굴리고 그 등급에서 하나(희귀·무태그는 이미 가졌으면 제외, ex 는 이번에 이미 뽑은 것)
 function pickRelic(rnd, odds, ex) {
@@ -1238,6 +1279,9 @@ function uiReroll() {
 function uiKey(code) {
   if (ui.k === 'intro') return introKey(code);
   if (ui.k === 'test') return testKey(code);
+  if (ui.k === 'pause') return pauseKey(code);
+  if (ui.k === 'set') return setKey(code);
+  if (ui.k === 'rec') { ui = {k: 'title'}; return; }
   if (uiLocked()) return;
   if (ui.k === 'bag') return bagKey(code);
   if (ui.k === 'rlab') return rlabKey(code);
@@ -1245,6 +1289,9 @@ function uiKey(code) {
   if (/^Digit[1-4]$/.test(code)) return uiChoose(+code[5] - 1);
   if (ui.k === 'title' && code === 'KeyG') { god = !god; snd(god ? 880 : 330, .08, 'square', .05); }
   else if (ui.k === 'title' && code === 'KeyC') startIntro(-1);
+  else if (ui.k === 'title' && code === 'KeyS') openSet({k: 'title'});
+  else if (ui.k === 'title' && code === 'KeyR') ui = {k: 'rec'};
+  else if (ui.k === 'title' && code === 'Enter') continueRun();
   else if (ui.k === 'title' && code === 'KeyT') { ui = null; banner = {text: isTouch ? '훈련실 · 왼쪽 위 단추: 테스트 메뉴(컷신·챕터별 몹·보스)' : '훈련실 · Tab 테스트 메뉴(컷신·챕터별 몹·보스) · 1~4 도끼 · U 강화 갈래 · Esc 처음 화면', c: '#ffd34d', t: 200}; }
   else if (ui.k === 'relic' && code === 'KeyE') uiReroll();
   else if (ui.k === 'anvil' && (code === 'Escape' || code === 'KeyX')) ui = null;
@@ -1252,18 +1299,130 @@ function uiKey(code) {
 function uiClick(x, y) {
   if (ui.k === 'intro') return introNext(x > VW - 130 && y < 24);
   if (ui.k === 'test') return testClick(x, y);
+  if (ui.k === 'pause') return pauseClick(x, y);
+  if (ui.k === 'set') return setClick(x, y);
+  if (ui.k === 'rec') { ui = {k: 'title'}; return; }
   if (uiLocked()) return;
   if (ui.k === 'bag') return bagPointer(x, y);
   if (ui.k === 'rlab') return rlabClick(x, y);
   if (ui.k === 'over' || ui.k === 'win') return uiKey('Enter');
   for (const c of uiCards()) if (x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h) return uiChoose(c.i);
-  if (ui.k === 'title' && y >= 214 && y < 236) { god = !god; snd(god ? 880 : 330, .08, 'square', .05); return; }
+  if (ui.k === 'title') {
+    for (const b of titleBtns()) if (inR(b, x, y)) return uiKey(b.k);
+    const cb = contBtn(); if (cb && inR(cb, x, y)) return continueRun();
+    if (y >= 214 && y < 236) { god = !god; snd(god ? 880 : 330, .08, 'square', .05); }
+    return;
+  }
   if (y > 196 && y < 214) {   // 카드 아래 단추줄
     if (ui.k === 'relic') uiReroll();
     else if (ui.k === 'anvil') ui = null;
-    else if (ui.k === 'title') uiKey('KeyT');
   }
 }
+// ---------- 일시정지 · 설정 · 기록 ----------
+const PAUSE_ITEMS = ['계속하기', '설정', '저장하고 타이틀로', '포기하기'];
+const openPause = () => { ui = {k: 'pause', cur: 0}; snd(520, .05, 'square', .04); };
+const SET_ROWS = [['sfx', '효과음 크기'], ['bgm', '배경음악 크기'], ['shake', '화면 흔들림'], ['nums', '피해 숫자'], ['blur', '창을 벗어나면 일시정지'], ['back', '돌아가기']];
+const openSet = back => { ui = {k: 'set', cur: 0, back}; };
+const menuRows = (n, x, y, w, h = 18) => Array.from({length: n}, (_, i) => ({x, y: y + i * (h + 4), w, h, i}));
+const inR = (r, x, y) => x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h;
+function menuHover(rows) {   // 마우스를 움직이면 그 줄로
+  if (isTouch || !mouse.seen || (mouse.sx === ui.mx && mouse.sy === ui.my)) return;
+  ui.mx = mouse.sx; ui.my = mouse.sy; for (const r of rows) if (inR(r, mouse.sx, mouse.sy)) ui.cur = r.i;
+}
+function drawMenu(rows, labels, cur) {
+  for (const r of rows) { const on = r.i === cur;
+    ctx.fillStyle = on ? '#22303a' : '#10171b'; ctx.fillRect(r.x, r.y, r.w, r.h);
+    if (on) { ctx.fillStyle = '#ffd34d'; ctx.fillRect(r.x, r.y, 2, r.h); }
+    txt(labels[r.i], r.x + 10, r.y + (r.h - 8) / 2, on ? '#ffffff' : '#9aa8ad', 'left', F7); }
+}
+const pauseRows = () => menuRows(PAUSE_ITEMS.length, 24, 60, 150);
+function pauseDo(i) {
+  if (i === 0) ui = null;
+  else if (i === 1) openSet({k: 'pause', cur: 1});
+  else if (i === 2) { saveRun(); toTitle(); }
+  else if (i === 3) { if (!ui.sure) { ui.sure = true; ui.cur = 3; snd(200, .1, 'square', .05); return; } endRun(false, true); toTitle(); }
+}
+function toTitle() { run = null; mode = 'train'; buildWorld(TRAIN_ROOMS); reset(); ui = {k: 'title'}; }
+function pauseKey(code) {
+  const n = PAUSE_ITEMS.length;
+  if (code === 'Escape' || code === 'KeyP') ui = null;
+  else if (code === 'ArrowUp' || code === 'KeyW') { ui.cur = (ui.cur + n - 1) % n; ui.sure = false; }
+  else if (code === 'ArrowDown' || code === 'KeyS') { ui.cur = (ui.cur + 1) % n; ui.sure = false; }
+  else if (code === 'Enter' || code === 'Space' || code === 'KeyJ') pauseDo(ui.cur);
+  else if (/^Digit[1-4]$/.test(code)) { const i = +code[5] - 1; if (i !== 3) ui.sure = false; pauseDo(i); }
+}
+function pauseClick(x, y) { for (const r of pauseRows()) if (inR(r, x, y)) { if (r.i !== 3) ui.sure = false; ui.cur = r.i; return pauseDo(r.i); } }
+function drawPause() {
+  const rows = pauseRows(); menuHover(rows);
+  txt('일시정지', 24, 30, '#ffd34d', 'left', 'bold 12px Galmuri11, monospace');
+  drawMenu(rows, PAUSE_ITEMS.map((t, i) => (isTouch ? '' : (i + 1) + '  ') + (i === 3 && ui.sure ? '정말 포기할까요? 한 번 더' : t)), ui.cur);
+  txt(isTouch ? '' : 'Esc · P 계속하기', 24, 154, '#56676f', 'left', F7);
+  txt('맵을 시작할 때마다 저장돼요', 24, 168, '#56676f', 'left', F7);
+  txt('이어하면 그 맵 처음부터', 24, 180, '#56676f', 'left', F7);
+  // 오른쪽: 이번 판 정보
+  const x = 196, W = VW - x - 12; ctx.fillStyle = '#0e1417'; ctx.fillRect(x, 24, W, 222);
+  const u = curUpg(); let y = 32;
+  const line = (t, c = '#c8d2d6') => { txt(t, x + 8, y, c, 'left', F7); y += 12; };
+  line(WEAPONS[wpn].name + (u ? ' · ' + u.name : ''), WEAPONS[wpn].col[1]);
+  line(mapLabel() + ' ' + CHAPTERS[run.ch].name + ' · ' + fmtT(run.time) + ' · 처치 ' + kills);
+  line('연료 셀 ' + run.cells + ' · 포션 ' + run.potions + ' · 리롤권 ' + run.rerolls, '#ffd34d');
+  y += 4; line('능력치', '#9aa8ad');
+  const sts = [...ST_LABEL, ['critDmg', '치명 피해'], ['aspd', '공격 속도'], ['hp', '최대 체력']];
+  sts.forEach(([k, nm], i) => txt(nm + ' ' + fmtN(r1(stat(k))) + (k === 'crit' || k === 'critDmg' || k === 'aspd' ? '%' : ''), x + 8 + (i % 2) * 130, y + Math.floor(i / 2) * 11, ST_COL[k] || '#c8d2d6', 'left', F7));
+  y += Math.ceil(sts.length / 2) * 11 + 6;
+  const bag = run.bag.filter(Boolean); line('유물 ' + bag.length + '개' + (run.spare.some(Boolean) ? ' (+여유 칸 ' + run.spare.filter(Boolean).length + ')' : ''), '#9aa8ad');
+  const combos = TAG_KEYS.filter(t => (run.cnt[t] || 0) >= 2).map(t => TAGS[t].name + ' ' + run.cnt[t]);
+  if (combos.length) line('콤보: ' + combos.join(' · '), '#e8eef0');
+  wrap(bag.map(id => RELIC[id].name).join(', ') || '없음', W - 16, F7).slice(0, 7).forEach(l => line(l, '#8a989e'));
+}
+const setRows = () => menuRows(SET_ROWS.length, 110, 52, 260);
+function setChange(i, d) {
+  const k = SET_ROWS[i][0]; if (k === 'back') return;
+  if (k === 'sfx' || k === 'bgm') SET[k] = Math.max(0, Math.min(10, SET[k] + d));
+  else SET[k] = SET[k] ? 0 : 1;
+  if (k === 'bgm' && SET.bgm > 0 && !MUS.on) musToggle();
+  saveSet(); applySet(); snd(660, .06, 'square', .05);
+}
+function setKey(code) {
+  const n = SET_ROWS.length;
+  if (code === 'Escape') ui = ui.back || null;
+  else if (code === 'ArrowUp' || code === 'KeyW') ui.cur = (ui.cur + n - 1) % n;
+  else if (code === 'ArrowDown' || code === 'KeyS') ui.cur = (ui.cur + 1) % n;
+  else if (code === 'ArrowLeft' || code === 'KeyA') setChange(ui.cur, -1);
+  else if (code === 'ArrowRight' || code === 'KeyD') setChange(ui.cur, 1);
+  else if (code === 'Enter' || code === 'Space' || code === 'KeyJ') { if (SET_ROWS[ui.cur][0] === 'back') ui = ui.back || null; else setChange(ui.cur, 1); }
+}
+function setClick(x, y) {
+  for (const r of setRows()) if (inR(r, x, y)) {
+    ui.cur = r.i; const k = SET_ROWS[r.i][0];
+    if (k === 'back') { ui = ui.back || null; return; }
+    if (k === 'sfx' || k === 'bgm') { const bx = r.x + 130; if (x < bx) setChange(r.i, -1); else { SET[k] = Math.max(0, Math.min(10, Math.round((x - bx) / 10))); setChange(r.i, 0); } }
+    else setChange(r.i, 1);
+    return;
+  }
+}
+function drawSet() {
+  const rows = setRows(); menuHover(rows);
+  txt('설정', VW / 2, 26, '#ffd34d', 'center', 'bold 12px Galmuri11, monospace');
+  drawMenu(rows, SET_ROWS.map(r => r[1]), ui.cur);
+  for (const r of rows) { const k = SET_ROWS[r.i][0], bx = r.x + 130, cy = r.y + 5;
+    if (k === 'sfx' || k === 'bgm') { for (let j = 0; j < 10; j++) { ctx.fillStyle = j < SET[k] ? (k === 'sfx' ? '#5ef0c8' : '#ffd34d') : '#2a3a42'; ctx.fillRect(bx + j * 10 + 1, cy, 8, 8); }
+      txt(String(SET[k]), bx + 108, r.y + 5, '#e8eef0', 'left', F7); }
+    else if (k !== 'back') txt(SET[k] ? '켬' : '끔', bx + 50, r.y + 5, SET[k] ? '#7aff9a' : '#56676f', 'center', F7); }
+  txt(isTouch ? '눌러서 바꾸기' : '↑↓ 고르기 · ←→ 바꾸기 · Esc 돌아가기 · [M] 음악 끄고 켜기', VW / 2, 196, '#56676f', 'center', F7);
+}
+function drawRec() {
+  txt('기록', VW / 2, 26, '#ffd34d', 'center', 'bold 12px Galmuri11, monospace');
+  const L = [['도전', REC.runs + '번'], ['탈출 성공', REC.clears + '번'], ['쓰러짐', REC.deaths + '번'], ['가장 멀리 간 곳', bestLabel(REC.best)],
+    ['가장 빠른 탈출', REC.fast ? fmtT(REC.fast) : '-'], ['처치한 적', REC.kills + ''], ['플레이 시간', fmtT(REC.time)]];
+  L.forEach(([a, b], i) => { txt(a, VW / 2 - 10, 56 + i * 16, '#9aa8ad', 'right', F7); txt(b, VW / 2 + 10, 56 + i * 16, '#e8eef0', 'left', F7); });
+  WEAPONS.forEach((W, i) => txt(W.name + ' 탈출 ' + (REC.wc[i] || 0), 60 + i * 120, 182, W.col[1], 'center', F7));
+  txt(isTouch ? '화면을 탭하면 돌아가기' : '아무 키나 누르면 돌아가기', VW / 2, 210, '#56676f', 'center', F7);
+}
+// 시작 화면 단추줄
+const titleBtns = () => { const b = [{k: 'KeyT', t: '훈련실'}, {k: 'KeyS', t: '설정'}, {k: 'KeyR', t: '기록'}, {k: 'KeyC', t: '오프닝'}], w = 70, x0 = VW / 2 - (b.length * (w + 6) - 6) / 2;
+  return b.map((o, i) => ({...o, x: x0 + i * (w + 6), y: 196, w, h: 14})); };
+const contBtn = () => loadSave() ? {x: VW / 2 - 120, y: 240, w: 240, h: 16} : null;
 function reset() {
   mode = 'train'; run = null;
   tch = null; testK = null;
@@ -1546,7 +1705,7 @@ function burst(x, y, n, cols, sp, grav) {
   }
 }
 // 피해 숫자는 가장 큰 몫을 낸 속성 색. 치명타는 크게 + '!'
-function popNum(e, r, big) { nums.push({x: e.x + e.w / 2 + (Math.random() - .5) * 6, y: e.y - 2, t: 40, s: fmtN(r.n) + (r.crit ? '!' : ''), c: r.col, big: big || r.crit}); }
+function popNum(e, r, big) { if (SET.nums) nums.push({x: e.x + e.w / 2 + (Math.random() - .5) * 6, y: e.y - 2, t: 40, s: fmtN(r.n) + (r.crit ? '!' : ''), c: r.col, big: big || r.crit}); }
 const BOOM_R = 26, BOOM_FUSE = 60;   // 부풀이 터지는 반지름 · 죽고 나서 터지기까지(60 = 1초)
 // ---------- 효과형 유물 ----------
 let frags = [], trails = [], echoes = [], FIN = false;   // 파편 도끼날 쇳조각 · 이온 잔상 · 메아리 칼날 / FIN: 연타 마지막 타 중
@@ -2737,6 +2896,7 @@ function updateEnemies() {
 function update() {
   if (ui) { press.jump = press.atk = press.thr = press.down = 0; return; }
   frame++;
+  if (mode === 'run' && run && !P.dead) run.time = (run.time || 0) + 1;
   if (banner && --banner.t <= 0) banner = null;
   if (trans) {
     trans.t++;
@@ -2749,7 +2909,7 @@ function update() {
   }
   if (hitstop > 0) { hitstop--; return; }
   if (shake > 0) shake *= .84;
-  if (P.dead) { if (--P.dead === 0) { if (mode === 'run') ui = {k: 'over', at: performance.now()}; else { const k = kills; if (testK) loadTest(testK, tch); else reset(); kills = k; } } }
+  if (P.dead) { if (--P.dead === 0) { if (mode === 'run') { endRun(false); ui = {k: 'over', at: performance.now()}; } else { const k = kills; if (testK) loadTest(testK, tch); else reset(); kills = k; } } }
   else if (started) {
     updatePlayer();
     const k = roomAt(P.x + P.w / 2, P.y + P.h / 2);
@@ -2827,7 +2987,7 @@ function playerAnim() {
 function draw() {
   ctx.setTransform(RES, 0, 0, RES, 0, 0); ctx.imageSmoothingEnabled = false;
   ctx.save();
-  if (shake > .3) ctx.translate(Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake));
+  if (shake > .3 && SET.shake) ctx.translate(Math.round((Math.random() - .5) * shake), Math.round((Math.random() - .5) * shake));
   const TC = CH_TILE[chNow()], chn = chNow();   // 챕터별 벽 색
   ctx.fillStyle = TC.bg; ctx.fillRect(-8, -8, VW + 16, VH + 16);
   ctx.scale(Z, Z); ctx.translate(-Math.round(cam.x * Z) / Z, -Math.round(cam.y * Z) / Z);
@@ -3098,6 +3258,7 @@ function hud() {
   txt((mode === 'run' ? mapLabel() + '  ' : '') + ROOMS[cur].name, VW / 2, 12, '#e8eef0', 'center');
   if (god) txt('무적 모드', 12, 64, '#7aff9a', 'left', F7);
   if (mode === 'train') drawTestBtn();
+  else if (mode === 'run') { const b = TEST_BTN; ctx.fillStyle = '#05080a'; ctx.fillRect(b.x - 1, b.y - 1, b.w + 2, b.h + 2); ctx.fillStyle = '#1b252b'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = '#3a4a52'; ctx.fillRect(b.x, b.y, b.w, 1); txt((isTouch ? '' : 'Esc ') + '일시정지', b.x + b.w / 2, b.y + 2, '#c8d2d6', 'center', F7); }
   { const B = enemies.find(e => (e.boss || e.k === 'B') && e.room === cur && e.hp > 0);   // 보스 체력(장갑이 열리면 노란색)
     if (B) { const w = 180, x = (VW - w) / 2, open = B.st === 'stun' || B.st === 'heat'; ctx.fillStyle = '#05080a'; ctx.fillRect(x - 1, 24, w + 2, 6); ctx.fillStyle = '#3a1a17'; ctx.fillRect(x, 25, w, 4);
       ctx.fillStyle = open && frame % 10 < 5 ? '#ffd34d' : '#ff5233'; ctx.fillRect(x, 25, Math.round(w * B.hp / B.max), 4);
@@ -3295,12 +3456,20 @@ function drawUI() {
   ctx.fillStyle = 'rgba(5,8,10,.86)'; ctx.fillRect(0, 0, VW, VH);
   const cs = uiCards(), K = i => isTouch ? '' : '[' + (i + 1) + ']';
   if (ui.k === 'test') drawTest();
+  else if (ui.k === 'pause') drawPause();
+  else if (ui.k === 'set') drawSet();
+  else if (ui.k === 'rec') drawRec();
   else if (ui.k === 'title') {
     txt('양도끼: 비상 사태', VW / 2, 18, '#ffd34d', 'center', 'bold 16px Galmuri11, monospace');
     txt('연료가 바닥나 가는 우주군함에 비상 경보가 울린다. 손에 쥘 수 있는 건 도끼 하나뿐.', VW / 2, 42, '#c8d2d6', 'center', F7);
     txt('들고 갈 도끼를 고르세요', VW / 2, 56, '#e8eef0', 'center', F7);
     cs.forEach(c => { const W = WEAPONS[c.i]; drawCard(c, W.name, W.col[1], W.desc, '', K(c.i)); });
-    txt(isTouch ? '▶ 훈련실 (여기를 탭)' : '[T] 훈련실 · [C] 오프닝 다시 보기 · [M] 음악 ' + (MUS.on ? '켜짐' : '꺼짐'), VW / 2, 200, '#9aa8ad', 'center', F7);
+    for (const b of titleBtns()) { const ov = !isTouch && mouse.seen && inR(b, mouse.sx, mouse.sy); ctx.fillStyle = ov ? '#2a3a42' : '#1b252b'; ctx.fillRect(b.x, b.y, b.w, b.h); ctx.fillStyle = '#3a4a52'; ctx.fillRect(b.x, b.y, b.w, 1);
+      txt((isTouch ? '' : '[' + b.k[3] + '] ') + b.t, b.x + b.w / 2, b.y + 3, '#e8eef0', 'center', F7); }
+    const sv = loadSave(), cb = contBtn();
+    if (sv && cb) { const ov = !isTouch && mouse.seen && inR(cb, mouse.sx, mouse.sy); ctx.fillStyle = ov ? '#3a3216' : '#2a2410'; ctx.fillRect(cb.x, cb.y, cb.w, cb.h); ctx.fillStyle = '#ffd34d'; ctx.fillRect(cb.x, cb.y, 2, cb.h);
+      txt((isTouch ? '▶ ' : '[Enter] ') + '이어하기 · ' + (sv.run.ch + 1) + '-' + (sv.run.mi === 3 ? '보스' : sv.run.mi + 1) + ' · ' + WEAPONS[sv.wpn].name + ' · ' + fmtT(sv.run.time), VW / 2, cb.y + 4, '#ffd34d', 'center', F7);
+      txt('새로 시작하면 이어하기가 지워져요', VW / 2, 258, '#56676f', 'center', F7); }
     txt((isTouch ? '' : '[G] ') + '무적 모드: ' + (god ? '켜짐 (안 맞고 피해 5배)' : '꺼짐') + (isTouch ? '  ← 여기를 탭' : ''), VW / 2, 222, god ? '#7aff9a' : '#56676f', 'center', F7);
   } else if (ui.k === 'relic') {
     txt('유물 선택', VW / 2, 30, '#ffd34d', 'center', 'bold 12px Galmuri11, monospace');
@@ -3323,6 +3492,7 @@ function drawUI() {
     const win = ui.k === 'win';
     txt(win ? '탈출 성공!' : '함장 일지, 마지막 기록…', VW / 2, 80, win ? '#ffd34d' : '#ff5233', 'center', 'bold 16px Galmuri11, monospace');
     txt((win ? '모든 구역을 돌파했다' : '도달: ' + mapLabel() + ' ' + CHAPTERS[run.ch].name) + ' · 처치 ' + kills + ' · 유물 ' + run.relics.length + '개 · 연료 셀 ' + run.cells, VW / 2, 110, '#c8d2d6', 'center', F7);
+    txt('시간 ' + fmtT(run.time) + (run.newFast ? ' · 가장 빠른 탈출!' : run.newBest ? ' · 가장 멀리 왔어요!' : ''), VW / 2, 124, run.newFast || run.newBest ? '#ffd34d' : '#9aa8ad', 'center', F7);
     txt(isTouch ? '화면을 탭하면 처음으로' : '아무 키나 누르면 처음으로', VW / 2, 140, '#9aa8ad', 'center', F7);
   }
 }
@@ -3356,13 +3526,16 @@ addEventListener('keydown', e => {
       if (e.code === 'KeyQ') setWeapon((wpn + 1) % WEAPONS.length);
       if (e.code === 'KeyU') cycleUpg();
     }
+    if ((e.code === 'Escape' || e.code === 'KeyP') && mode === 'run' && !P.dead) { openPause(); keys[e.code] = false; return; }
     if (e.code === 'Escape' && mode === 'train' && testK) { reset(); kills = 0; banner = {text: '훈련실로 돌아왔다', c: '#9aa8ad', t: 80}; }
     else if (e.code === 'Escape' && mode === 'train' && !/train/.test(location.search)) ui = {k: 'title'};
   }
   keys[e.code] = true;
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
-addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+const autoPause = () => { if (SET.blur && mode === 'run' && !ui && P && !P.dead && started) openPause(); };
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; autoPause(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) autoPause(); });
 function toView(e) { const r = cv.getBoundingClientRect(); mouse.sx = (e.clientX - r.left) / r.width * VW; mouse.sy = (e.clientY - r.top) / r.height * VH; mouse.seen = true; }
 cv.addEventListener('pointermove', toView);
 cv.addEventListener('pointerdown', e => {
@@ -3370,7 +3543,8 @@ cv.addEventListener('pointerdown', e => {
   if (e.pointerType === 'touch' && !isTouch) { isTouch = true; document.body.classList.add('touch'); fit(); }
   if (!started) { begin(); if (!ui) return; }
   if (ui) { uiClick(mouse.sx, mouse.sy); return; }
-  if (testBtnHit(mouse.sx, mouse.sy)) { openTest(); return; }   // 왼쪽 위 단추 · 맨 위 방 이름: 테스트 메뉴
+  if (testBtnHit(mouse.sx, mouse.sy)) { openTest(); return; }
+  if (mode === 'run' && inR({x: 0, y: 0, w: TEST_BTN.x + TEST_BTN.w + 8, h: TEST_BTN.y + TEST_BTN.h + 3}, mouse.sx, mouse.sy) && !P.dead) { openPause(); return; }   // 왼쪽 위 단추 · 맨 위 방 이름: 테스트 메뉴
   if (e.pointerType === 'touch') { touchThrow = 'tap'; press.thr = 1; mouse.tId = e.pointerId; return; }   // 탭한 곳으로 던지기 / 박혔으면 끌려가기
   if (e.button === 2) { press.thr = 1; mouse.rDown = true; } else { press.atk = 1; mouse.lDown = true; }
 });
@@ -3392,7 +3566,7 @@ for (const b of document.querySelectorAll('#pad button')) {
     if (k === 'KeyQ' && mode === 'run' && !P.dead) { openBag(false); return; }
     if (k === 'KeyS') press.down = 1;
     if (k === 'KeyF') drinkPotion();
-    if (k === 'KeyR') { if (mode === 'train') { if (testK) loadTest(testK, tch); else reset(); kills = 0; } else ui = {k: 'over'}; }
+    if (k === 'KeyR') { if (mode === 'train') { if (testK) loadTest(testK, tch); else reset(); kills = 0; } else if (!P.dead) openPause(); }
     if (k === 'KeyQ' && mode === 'train') setWeapon((wpn + 1) % WEAPONS.length);
     if (k === 'KeyU' && mode === 'train') cycleUpg();
   };
@@ -3439,7 +3613,7 @@ function start() {
   requestAnimationFrame(loop);
 }
 // 자동 플레이 녹화용 읽기 창구 (게임 동작에는 영향 없음)
-window.__G = {relicOffer, onRoomClear, drinkPotion, uiReroll, arcFrom, priceOf, get frags() { return frags; }, get trails() { return trails; }, get echoes() { return echoes; }, get drops() { return drops; }, get frame() { return frame; }, get mouse() { return mouse; }, keys, press, get upg() { return upg; }, get wpn() { return wpn; }, get pbul() { return pbul; }, get sats() { return sats; }, loadTest, damage, hurt, openBag, bagClose, bagClick, bagDrop, bagRecalc, RELIC, RELICS, TAGS, LINES, has, stat, curUpg, startRun, nextMap, loadMapFor: (ch, mi) => loadMap(ch, mi), openRelic: (h, l) => openRelicChoice(h, l), setTxtStroke: v => { TXT_STROKE = v; pxfCache.clear(); }, get run() { return run; }, get ui() { return ui; }, set ui(v) { ui = v; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, get grid() { return grid; }, spawn: (k, x, y) => spawn(k, x, y, cur), setWeapon, get booms() { return booms; }, uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }, get haz() { return haz; }, get traps() { return traps; }, get ebul() { return ebul; }, enterRoom, roomOrigin, tick: n => { for (let i = 0; i < n; i++) update(); }, draw: () => draw(), get ROOM() { return ROOMS[cur]; }};
+window.__G = {SET, REC, saveRun, loadSave, continueRun, endRun, openPause, get mode() { return mode; }, relicOffer, onRoomClear, drinkPotion, uiReroll, arcFrom, priceOf, get frags() { return frags; }, get trails() { return trails; }, get echoes() { return echoes; }, get drops() { return drops; }, get frame() { return frame; }, get mouse() { return mouse; }, keys, press, get upg() { return upg; }, get wpn() { return wpn; }, get pbul() { return pbul; }, get sats() { return sats; }, loadTest, damage, hurt, openBag, bagClose, bagClick, bagDrop, bagRecalc, RELIC, RELICS, TAGS, LINES, has, stat, curUpg, startRun, nextMap, loadMapFor: (ch, mi) => loadMap(ch, mi), openRelic: (h, l) => openRelicChoice(h, l), setTxtStroke: v => { TXT_STROKE = v; pxfCache.clear(); }, get run() { return run; }, get ui() { return ui; }, set ui(v) { ui = v; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, get grid() { return grid; }, spawn: (k, x, y) => spawn(k, x, y, cur), setWeapon, get booms() { return booms; }, uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }, get haz() { return haz; }, get traps() { return traps; }, get ebul() { return ebul; }, enterRoom, roomOrigin, tick: n => { for (let i = 0; i < n; i++) update(); }, draw: () => draw(), get ROOM() { return ROOMS[cur]; }};
 const fontsReady = document.fonts?.load ? Promise.all([document.fonts.load(F9), document.fonts.load(F7)]).catch(() => {}) : Promise.resolve();
 fontsReady.then(start, start);
 }
