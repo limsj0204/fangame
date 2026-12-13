@@ -1154,15 +1154,24 @@ function onRoomClear(k) {
   if (mode !== 'run') return;
   const r = ROOMS[k];
   if (r.kind === 'combat' && has('regen') && !P.dead) { const n = Math.min(8, stat('hp') - P.hp); if (n > 0) { P.hp += n; nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: '+' + n, c: '#7aff9a'}); } }
-  if (r.kind === 'combat' && !P.dead) {
-    const heal = n => { n = Math.min(n, stat('hp') - P.hp); if (n > 0) { P.hp += n; nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: '+' + n, c: '#7aff9a'}); } };
-    if (has('flawless') && !run.roomHurt && (run.flaw || 0) < 8) { run.flaw = (run.flaw || 0) + 1; nums.push({x: P.x + P.w / 2, y: P.y - 14, t: 40, s: '무결! 치명 +' + run.flaw * 2 + '%', c: '#ffd34d', small: true}); }
-    if (has('vault')) { const n = Math.min(10, Math.floor(run.cells * .05)); if (n) { run.cells += n; nums.push({x: P.x + P.w / 2, y: P.y - 22, t: 40, s: '이자 +' + n, c: '#ffd34d', small: true}); } }
-    if (has('vow')) heal(15);
-    if (has('timer') && frame - (run.roomT0 ?? -1e9) <= 600) { run.cells += 10; heal(5); banner = {text: '초시계: 10초 안에 정리! 연료 셀 +10', c: '#ffd34d', t: 90}; }
-  }
+  if (r.kind === 'combat') relicRoomClear();
   if (r.kind === 'combat' && ++run.combats % 2 === 0) openRelicChoice();
   if (r.kind === 'boss') { for (const o of objs) if (o.k === 'H') o.hidden = false; openRelicChoice(BOSS_HEAL, has('permit') ? 3 : 2, true); banner = {text: CHAPTERS[run.ch].boss + ' 처치! 승강구가 열렸다', c: '#ffd34d', t: 180}; }
+}
+// 전투 시작(전투방 들어감 · 유물 시험실 새 무리): 개전 신호탄·무결 기록·초시계·폭주 반응로·장갑 8
+function relicRoomStart() {
+  run.opener = true; run.roomHurt = false; run.roomT0 = frame; run.barrier = true;
+  if (has('armor8')) { P.shield = Math.max(P.shield, 20); P.shieldT = 0; }   // 장갑 8: 보호막 20
+  if (has('overdrive') && !P.dead) { const n = Math.max(1, Math.round(stat('hp') * .05)); P.hp = Math.max(1, P.hp - n); nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: '-' + n, c: ELC.z}); }
+}
+// 전투방 정리: 무결 기록·셀 금고·금주 서약서·초시계 기폭기
+function relicRoomClear() {
+  if (P.dead) return;
+  const heal = n => { n = Math.min(n, stat('hp') - P.hp); if (n > 0) { P.hp += n; nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: '+' + n, c: '#7aff9a'}); } };
+  if (has('flawless') && !run.roomHurt && (run.flaw || 0) < 8) { run.flaw = (run.flaw || 0) + 1; nums.push({x: P.x + P.w / 2, y: P.y - 14, t: 40, s: '무결! 치명 +' + run.flaw * 2 + '%', c: '#ffd34d', small: true}); }
+  if (has('vault')) { const n = Math.min(10, Math.floor(run.cells * .05)); if (n) { run.cells += n; nums.push({x: P.x + P.w / 2, y: P.y - 22, t: 40, s: '이자 +' + n, c: '#ffd34d', small: true}); } }
+  if (has('vow')) heal(15);
+  if (has('timer') && frame - (run.roomT0 ?? -1e9) <= 600) { run.cells += 10; heal(5); banner = {text: '초시계: 10초 안에 정리! 연료 셀 +10', c: '#ffd34d', t: 90}; }
 }
 // 연료 셀: 처치하면 튀어나왔다가 잠시 뒤 캐릭터에게 빨려 옴
 function dropCells(e) {
@@ -1181,7 +1190,7 @@ function updateDrops() {
   drops = drops.filter(d => !d.got);
 }
 function drinkPotion() {
-  if (mode !== 'run' || !run.potions || P.dead || P.hp >= stat('hp')) return;
+  if (!run || !run.potions || P.dead || P.hp >= stat('hp')) return;
   if (has('vow')) { banner = {text: '금주 서약서: 포션을 마실 수 없어요', c: '#ff5a5a', t: 90}; return; }
   run.potions--; const n = Math.round(stat('hp') * .4 * (has('still') ? 1.5 : 1)); P.hp = Math.min(stat('hp'), P.hp + n);
   if (has('still')) P.inv = Math.max(P.inv, 120);
@@ -1239,6 +1248,7 @@ function uiKey(code) {
   if (ui.k === 'test') return testKey(code);
   if (uiLocked()) return;
   if (ui.k === 'bag') return bagKey(code);
+  if (ui.k === 'rlab') return rlabKey(code);
   if (ui.k === 'over' || ui.k === 'win') { if (code !== 'Escape') { run = null; ui = {k: 'title'}; mode = 'train'; buildWorld(TRAIN_ROOMS); reset(); } return; }
   if (/^Digit[1-4]$/.test(code)) return uiChoose(+code[5] - 1);
   if (ui.k === 'title' && code === 'KeyG') { god = !god; snd(god ? 880 : 330, .08, 'square', .05); }
@@ -1252,6 +1262,7 @@ function uiClick(x, y) {
   if (ui.k === 'test') return testClick(x, y);
   if (uiLocked()) return;
   if (ui.k === 'bag') return bagPointer(x, y);
+  if (ui.k === 'rlab') return rlabClick(x, y);
   if (ui.k === 'over' || ui.k === 'win') return uiKey('Enter');
   for (const c of uiCards()) if (x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h) return uiChoose(c.i);
   if (ui.k === 'title' && y >= 214 && y < 236) { god = !god; snd(god ? 880 : 330, .08, 'square', .05); return; }
@@ -1262,7 +1273,7 @@ function uiClick(x, y) {
   }
 }
 function reset() {
-  if (mode !== 'train') { mode = 'train'; run = null; }
+  mode = 'train'; run = null;
   tch = null; testK = null;
   buildWorld(TRAIN_ROOMS); drops = [];
   newPlayer(3 * T, roomOrigin('A').y + (RH - 1) * T - 16, BASE_ST.hp);
@@ -1288,6 +1299,7 @@ const TEST_MENU = [
   {t: '1챕터 보스', sub: BOSS_NAME.Q, go: () => loadTest('boss', 0)},
   {t: '2챕터 보스', sub: BOSS_NAME.M, go: () => loadTest('boss', 1)},
   {t: '3챕터 보스', sub: BOSS_NAME.K, go: () => loadTest('boss', 2)},
+  {t: '유물 시험실', sub: '유물을 마음대로 넣고 빼며 시험 · 허수아비 + 1챕터 몹 · Tab 유물 고르기', go: () => testK === 'relic' ? openRelicLab() : loadTest('relic', 0)},
   {t: '훈련실로 돌아가기', go: () => { reset(); kills = 0; }},
 ];
 // 왼쪽 위 '테스트 메뉴' 단추(훈련실에서만). 판정은 그림보다 넉넉하게, 맨 위 방 이름 줄도 포함
@@ -1299,13 +1311,13 @@ function drawTestBtn() {
   txt((isTouch ? '' : 'Tab ') + '테스트 메뉴', b.x + b.w / 2, b.y + 2, '#cfeee8', 'center', F7);
 }
 function openTest() { ui = {k: 'test', sel: 0}; snd(660, .06, 'square', .04); }
-const testRows = () => TEST_MENU.map((m, i) => ({x: VW / 2 - 130, y: 48 + i * 25, w: 260, h: 23, i}));
+const testRows = () => TEST_MENU.map((m, i) => ({x: VW / 2 - 130, y: 44 + i * 24, w: 260, h: 22, i}));
 function testKey(code) {
   const n = TEST_MENU.length;
   if (code === 'Escape' || code === 'Tab' || code === 'KeyB') ui = null;
   else if (code === 'ArrowUp' || code === 'KeyW') ui.sel = (ui.sel + n - 1) % n;
   else if (code === 'ArrowDown' || code === 'KeyS') ui.sel = (ui.sel + 1) % n;
-  else if (/^Digit[1-8]$/.test(code)) testGo(+code[5] - 1);
+  else if (/^Digit[1-9]$/.test(code)) testGo(+code[5] - 1);
   else if (code === 'Enter' || code === 'Space' || code === 'KeyJ') testGo(ui.sel);
 }
 function testClick(x, y) { for (const r of testRows()) if (x >= r.x && x < r.x + r.w && y >= r.y && y < r.y + r.h) return testGo(r.i); ui = null; }
@@ -1338,10 +1350,12 @@ function testMap(ch) {
   return m.map(r => r.join(''));
 }
 function loadTest(kind, ch) {
+  const keep = kind === 'relic' && run && run.lab ? run : null;   // 유물 시험실: 다시(R) 해도 넣어 둔 유물은 그대로
   reset(); kills = 0;
   tch = ch; testK = kind; testRe = 0;
   let room;
-  if (kind === 'mob') room = {gx: 0, gy: 0, w: 2, h: 1, name: (ch + 1) + '챕터 몹 시험장 · ' + CHAPTERS[ch].name, win: [[6, 2, 4, 2], [26, 2, 5, 2], [46, 2, 4, 2]], map: testMap(ch)};
+  if (kind === 'relic') { run = keep || labRun(); bagRecalc(); room = {gx: 0, gy: 0, w: 2, h: 1, name: '유물 시험실', win: [[6, 2, 4, 2], [26, 2, 5, 2], [46, 2, 4, 2]], map: testMap(ch)}; }
+  else if (kind === 'mob') room = {gx: 0, gy: 0, w: 2, h: 1, name: (ch + 1) + '챕터 몹 시험장 · ' + CHAPTERS[ch].name, win: [[6, 2, 4, 2], [26, 2, 5, 2], [46, 2, 4, 2]], map: testMap(ch)};
   else {   // 실제 보스방 틀(양쪽 문은 막음)
     const t = TPL['boss' + (ch + 1)], map = t.map.map(r => r.split(''));
     for (const d in t.doors) { const [dx, dy, dh, dw] = t.doors[d]; for (let j = 0; j < dh; j++) for (let i = 0; i < dw; i++) map[dy + j][dx + i] = '#'; }
@@ -1354,14 +1368,98 @@ function loadTest(kind, ch) {
   enemies = []; ebul = []; pbul = []; parts = []; nums = []; zaps = []; drops = []; chips = []; booms = []; haz = [];
   cur = 'T'; trans = null; visited = new Set(['T']); cleared = new Set(); arenaOn = false;
   testSpawn();
+  if (kind === 'relic') { let dy = 1; while (dy < RH - 1 && !isSolid(tile(7, dy + 1))) dy++;
+    enemies.push({k: 'dummy', room: 'T', x: 7 * T, y: (dy + 1) * T - 14, w: 8, h: 14, vx: 0, vy: 0, hp: 1e9, hit: 0, wob: 0, total: 0, tt: 0}); relicRoomStart(); }
   Object.assign(cam, camFor('T', P.x + P.w / 2, P.y + P.h / 2));
-  banner = {text: room.name + ' · R 다시 · Tab 메뉴 · Esc 훈련실', c: kind === 'boss' ? '#ff5233' : '#ffd34d', t: 200};
+  banner = kind === 'relic' ? {text: '유물 시험실 · Tab 유물 고르기 · B 메뉴 · F 포션 · R 다시 · Esc 훈련실', c: '#ffd34d', t: 260}
+    : {text: room.name + ' · R 다시 · Tab 메뉴 · Esc 훈련실', c: kind === 'boss' ? '#ff5233' : '#ffd34d', t: 200};
 }
 function testSpawn() { for (const [k, x, y] of ROOMS.T.spawns) spawn(k, x * T, y * T, 'T'); }
-function updateTest() {   // 몹 시험장: 다 잡으면 2초 뒤 다시
-  if (testK !== 'mob' || !P || P.dead) return;
-  if (enemies.some(e => e.room === 'T' && e.hp > 0)) { testRe = 0; return; }
-  if (++testRe === 120) { enemies = []; haz = []; testSpawn(); banner = {text: '몬스터가 다시 나왔다', c: '#9aa8ad', t: 80}; }
+function updateTest() {   // 몹 시험장·유물 시험실: 다 잡으면 2초 뒤 다시
+  if ((testK !== 'mob' && testK !== 'relic') || !P || P.dead) return;
+  if (enemies.some(e => e.room === 'T' && e.hp > 0 && e.k !== 'dummy')) { testRe = 0; return; }
+  if (++testRe === 1 && testK === 'relic') { relicRoomClear(); banner = {text: '무리 정리! (방 정리 유물 효과)', c: '#7aff9a', t: 80}; }
+  if (testRe === 120) { enemies = enemies.filter(e => e.k === 'dummy'); haz = []; testSpawn(); if (testK === 'relic') relicRoomStart(); banner = {text: '몬스터가 다시 나왔다', c: '#9aa8ad', t: 80}; }
+}
+// ---------- 유물 시험실 ----------
+function labRun() {
+  return {lab: true, seed: 7, ch: 0, mi: 0, cells: 999, rerolls: 99, potions: 3, relics: [], combats: 0, anvil: true,
+    bag: Array(BAG_N).fill(null), spare: Array(SPARE_N).fill(null), held: null, pick: 0};
+}
+const LAB_COLS = [...TAG_KEYS, ''];   // 탭: 앞 태그별 + 태그 없음
+const labTab = () => (ui && ui.tab) || 0;
+function labCells() {
+  const t = LAB_COLS[labTab()];
+  return RELICS.filter(r => (r.tags[0] || '') === t).map((r, i) => ({id: r.id, x: 6 + Math.floor(i / 9) * 157, y: 38 + (i % 9) * 14, w: 153, h: 13}));
+}
+const labTabs = () => LAB_COLS.map((t, j) => ({j, x: 4 + j * 67, y: 20, w: 65, h: 13}));
+const LAB_BTN = [{k: 'bag', t: '가방 배치 [I]', x: 296, y: 225, w: 62}, {k: 'clear', t: '비우기 [C]', x: 362, y: 225, w: 52}, {k: 'close', t: '닫기 [Tab]', x: 418, y: 225, w: 54}];
+function openRelicLab(tab) { ui = {k: 'rlab', tab: tab ?? 0}; snd(660, .06, 'square', .04); }
+function labToggle(id) {
+  const bag = run.bag, i = bag.indexOf(id), si = run.spare.indexOf(id);
+  if (si >= 0 && i < 0) { run.spare[si] = null; bagRecalc(); snd(440, .05, 'square', .04); return; }
+  if (i >= 0) bag[i] = null;
+  else { const j = bag.indexOf(null); if (j < 0) { banner = {text: '가방이 꽉 찼어요(19칸) · 빼고 넣으세요', c: '#ff5a5a', t: 90}; snd(200, .1, 'square', .05, 150); return; } bag[j] = id; }
+  bagRecalc(); snd(i >= 0 ? 440 : 880, .05, 'square', .04);
+}
+function labBtn(k) {
+  if (k === 'bag') { run.labTab = labTab(); openBag(false); return; }
+  if (k === 'clear') { run.bag.fill(null); run.spare.fill(null); bagRecalc(); snd(300, .08, 'square', .05); return; }
+  ui = null;
+}
+function rlabKey(code) {
+  const n = LAB_COLS.length;
+  if (code === 'Escape' || code === 'Tab') ui = null;
+  else if (/^Digit[1-7]$/.test(code)) ui.tab = Math.min(n - 1, +code[5] - 1);
+  else if (code === 'ArrowRight' || code === 'KeyD' || code === 'KeyE') ui.tab = (labTab() + 1) % n;
+  else if (code === 'ArrowLeft' || code === 'KeyA' || code === 'KeyQ') ui.tab = (labTab() + n - 1) % n;
+  else if (code === 'KeyI') labBtn('bag');
+  else if (code === 'KeyC') labBtn('clear');
+}
+function rlabClick(x, y) {
+  for (const c of labCells()) if (x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h) return labToggle(c.id);
+  for (const t of labTabs()) if (x >= t.x && x < t.x + t.w && y >= t.y && y < t.y + t.h) { ui.tab = t.j; snd(520, .04, 'square', .03); return; }
+  for (const b of LAB_BTN) if (x >= b.x && x < b.x + b.w && y >= b.y && y < b.y + 14) return labBtn(b.k);
+}
+function drawRelicLab() {
+  ctx.fillStyle = 'rgba(5,8,10,.94)'; ctx.fillRect(0, 0, VW, VH);
+  txt('유물 시험실 · 클릭해서 넣기/빼기', 6, 5, '#ffd34d', 'left', F9);
+  txt('가방 ' + run.bag.filter(Boolean).length + '/19', VW - 6, 7, '#9aa8ad', 'right', F7);
+  const inBag = new Set(run.bag.filter(Boolean)), inSp = new Set(run.spare.filter(Boolean)), mx = mouse.sx, my = mouse.sy, hv = !isTouch && mouse.seen;
+  const over = c => hv && mx >= c.x && mx < c.x + c.w && my >= c.y && my < c.y + c.h, tab = labTab(), tg = LAB_COLS[tab], TG = TAGS[tg];
+  for (const t of labTabs()) {   // 탭: 태그 이름 + 지금 콤보 수
+    const T = TAGS[LAB_COLS[t.j]], on = t.j === tab, c = T ? T.c : '#9aa8ad';
+    ctx.fillStyle = on ? '#22303a' : over(t) ? '#18222a' : '#10171b'; ctx.fillRect(t.x, t.y, t.w, t.h);
+    if (on) { ctx.fillStyle = c; ctx.fillRect(t.x, t.y + t.h - 2, t.w, 2); }
+    txt((isTouch ? '' : (t.j + 1) + ' ') + (T ? T.name + ' ' + (run.cnt[LAB_COLS[t.j]] || 0) : '태그 없음'), t.x + t.w / 2, t.y + 3, on ? c : '#7d8c93', 'center', F7);
+  }
+  let hov = null;
+  for (const c of labCells()) {
+    const r = RELIC[c.id], on = inBag.has(c.id), sp = inSp.has(c.id);
+    if (over(c)) hov = r;
+    ctx.fillStyle = on ? (TG ? TG.c : '#9aa8ad') : sp ? '#56676f' : '#141c20'; ctx.globalAlpha = on || sp ? .35 : 1; ctx.fillRect(c.x, c.y, c.w, c.h - 1); ctx.globalAlpha = 1;
+    if (over(c)) { ctx.fillStyle = 'rgba(255,255,255,.14)'; ctx.fillRect(c.x, c.y, c.w, c.h - 1); }
+    ctx.fillStyle = RARE[r.rare].col; ctx.fillRect(c.x, c.y, 2, c.h - 1);   // 왼쪽 띠 = 등급 색
+    txt(r.name, c.x + 5, c.y + 2, on ? '#ffffff' : RARE[r.rare].col, 'left', F7);
+    r.tags.slice(1).forEach((t, i) => { ctx.fillStyle = TAGS[t].c; ctx.fillRect(c.x + c.w - 6 - i * 6, c.y + 4, 4, 4); });   // 다른 태그 = 작은 네모
+    if (on || sp) txt(on ? '가방' : '여유칸', c.x + c.w - 8 - (r.tags.length - 1) * 6, c.y + 2, on ? '#ffffff' : '#9aa8ad', 'right', F7);
+  }
+  // 이 탭 태그의 콤보 단계
+  const py = 172; ctx.fillStyle = '#0e1417'; ctx.fillRect(4, py, VW - 8, 70);
+  if (TG) {
+    const n = run.cnt[tg] || 0; let top = -1; TG.tiers.forEach((t, i) => { if (n >= t[0]) top = i; });
+    txt(TG.name + ' 콤보 · 가방에 ' + n + '개 (줄 완성·공명 포함)', 10, py + 4, TG.c, 'left', F7);
+    TG.tiers.forEach((t, i) => txt((i === top ? '▶ ' : '   ') + t[0] + '개: ' + t[2], 14, py + 18 + i * 12, i === top ? '#ffffff' : n >= t[0] ? '#9aa8ad' : '#56676f', 'left', F7));
+  } else {
+    txt('태그 없는 유물 · 콤보는 없지만 가방 자리(이웃·빈칸)를 보는 것이 있어요', 10, py + 4, '#9aa8ad', 'left', F7);
+    txt('가방 배치 [I] 에서 자리를 옮겨 보세요 · 몹을 다 잡으면 방 정리 효과(서약서·금고·초시계 등)가 나와요', 10, py + 18, '#56676f', 'left', F7);
+  }
+  // 아래: 마우스를 올린 유물 설명 · 단추
+  ctx.fillStyle = '#0e1417'; ctx.fillRect(0, 246, VW, 24);
+  if (hov) { txt(hov.name + ' (' + RARE[hov.rare].name + (hov.tags.length ? ' · ' + hov.tags.map(t => TAGS[t].name).join('·') : '') + (hov.wpn !== undefined ? ' · 전용' : '') + ')', 6, 249, RARE[hov.rare].col, 'left', F7);
+    txt(hov.desc, 6, 259, '#c8d2d6', 'left', F7); }
+  else txt(isTouch ? '눌러서 넣기/빼기' : '1~7 / ←→ 탭 · 띠 색: 회색 일반 · 파랑 고급 · 주황 희귀', 6, 254, '#56676f', 'left', F7);
+  for (const b of LAB_BTN) { ctx.fillStyle = over({...b, h: 14}) ? '#2a3a42' : '#1b252b'; ctx.fillRect(b.x, b.y, b.w, 14); ctx.fillStyle = '#3a4a52'; ctx.fillRect(b.x, b.y, b.w, 1); txt(isTouch ? b.t.replace(/ \[.*\]/, '') : b.t, b.x + b.w / 2, b.y + 3, '#e8eef0', 'center', F7); }
 }
 // 자리 글자가 그대로 오면 기본 몬스터로: f 말랑이 · h 천장 매달이 · o 포자 해파리 · q 젤리 통
 function spawn(k, x, y, room) {
@@ -1407,11 +1505,7 @@ function enterRoom(k) {
   const r = ROOMS[k], o = roomOrigin(k);
   if (r.spawns.length && !cleared.has(k) && !enemies.some(e => e.room === k)) {
     for (const [ek, tx, ty] of r.spawns) spawn(ek, o.x + tx * T, o.y + ty * T, k);
-    if (r.arena && run) {   // 전투 시작: 개전 신호탄·무결 기록·초시계·폭주 반응로
-      run.opener = true; run.roomHurt = false; run.roomT0 = frame;
-      if (has('armor8')) { P.shield = Math.max(P.shield, 20); P.shieldT = 0; }   // 장갑 8: 보호막 20
-      if (has('overdrive') && !P.dead) { const n = Math.max(1, Math.round(stat('hp') * .05)); P.hp = Math.max(1, P.hp - n); nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: '-' + n, c: ELC.z}); }
-    }
+    if (r.arena && run) relicRoomStart();
     if (r.arena) { setDoor(k, 'X'); arenaOn = true; banner = {text: r.kind === 'boss' ? r.name.replace('보스: ', '') + ' 등장!' : '문이 잠겼다! ' + (r.theme ? r.theme + ' · ' : '') + '모두 처치하세요', c: '#ff5233', t: 120}; snd(160, .3, 'square', .08, 80); }
   }
   // 어느 쪽에서 들어왔나(큰 방이 있어서 칸 좌표 차이 대신 두 방의 경계로 판단)
@@ -1465,7 +1559,7 @@ const BOOM_R = 26, BOOM_FUSE = 60;   // 부풀이 터지는 반지름 · 죽고 
 // ---------- 효과형 유물 ----------
 let frags = [], trails = [], echoes = [], FIN = false;   // 파편 도끼날 쇳조각 · 이온 잔상 · 메아리 칼날 / FIN: 연타 마지막 타 중
 function relicKill(e) {
-  if (mode !== 'run' || !run) return;
+  if (!run) return;
   const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
   if (has('dazebomb') && e.dazeT > frame) {   // 기절 파쇄기
     burst(cx, cy, 16, ['#e8eef0', '#9aa8ad', '#ffd34d'], 2.4); shake = Math.max(shake, 4); sTunk();
@@ -1550,7 +1644,7 @@ function damage(e, coef, kx, ky, big, forceCrit) {
   if (gm !== 1) { r.n = Math.max(.1, r1(r.n * gm)); if (gm < 1) { r.crit = false; r.col = '#8a989e'; } }
   if (e.anchorT > 0) { r.n = r1(r.n * 3); e.anchorT = 0; big = true; }   // 닻 도끼로 끌어온 적: 첫 타 3배
   if (e.anchorMk > 0) r.n = r1(r.n * 1.1);   // 닻 표식(못 끌어오는 적): 받는 피해 +10%
-  if (mode === 'run') { let m = has('glass') ? 1.3 : 1; if (big) m *= 1 + (has('crush') ? .5 : 0) + (has('steel8') ? .5 : has('steel6') ? .25 : 0) + xst('big') / 100;
+  if (run) { let m = has('glass') ? 1.3 : 1; if (big) m *= 1 + (has('crush') ? .5 : 0) + (has('steel8') ? .5 : has('steel6') ? .25 : 0) + xst('big') / 100;
     if (open) m *= 2;
     if (has('bigtgt') && (e.boss || NO_KB.has(e.k))) m *= 1.25;   // 대형 표적 조준기
     if (has('weak') && e.dazeT > frame) m *= 1.3;   // 약점 분석기
@@ -2669,7 +2763,7 @@ function update() {
   }
   { const c = camFor(cur, P.x + P.w / 2, P.y + P.h / 2); cam.x += (c.x - cam.x) * .2; cam.y += (c.y - cam.y) * .15; }
   if (mode === 'run' && !P.dead && !trans) { const o = press.down && nearObj(); if (o) useObj(o); }
-  if (mode === 'run') updateDrops();
+  if (run) updateDrops();
   updateAxe();
   updateRuns(); updateSats(); updateRelicFx();
   updateBolts();
@@ -3094,7 +3188,7 @@ function bagClose() {
     if (i < 0) { banner = {text: '가방이 꽉 찼어요 · 버리거나(X) 다른 유물과 바꿔 넣으세요', c: '#ff5a5a', t: 120}; snd(200, .1, 'square', .05, 150); return; }
     slotSet(i, run.held); run.held = null; bagRecalc();
   }
-  ui = null;
+  ui = run.lab ? {k: 'rlab', tab: run.labTab || 0} : null;   // 유물 시험실에서 연 가방은 닫으면 고르기 창으로
   if (run.pick > 0) { run.pick--; const o = relicOffer(has('nut') ? 4 : 3, run.pickBoss); if (o.length) ui = {k: 'relic', opts: o, at: performance.now(), heal: 0, left: 1, total: run.pickTotal, nth: run.pickTotal - run.pick, boss: run.pickBoss, free: has('freeroll')}; }
 }
 function bagMove(dx, dy) {
@@ -3223,6 +3317,7 @@ function drawUI() {
     cs.forEach(c => { const r = RELIC[ui.opts[c.i]]; drawCard(c, r.name, r.supply ? '#b8c4c9' : RARE[r.rare].col, r.desc, r.supply ? '보급품' : RARE[r.rare].name + ' · ' + (r.tags.length ? r.tags.map(t => TAGS[t].name).join(' · ') : '태그 없음'), K(c.i), relicCol(r)); });
     ctx.globalAlpha = 1;
     txt((isTouch ? '여기를 탭해서 리롤' : '[E] 리롤') + (ui.free ? ' · 무료 1번' : ' · 리롤권 ' + run.rerolls + '장'), VW / 2, 200, run.rerolls || ui.free ? '#e8eef0' : '#56676f', 'center', F7);
+  } else if (ui.k === 'rlab') { drawRelicLab();
   } else if (ui.k === 'bag') { drawBag();
   } else if (ui.k === 'anvil') {
     txt('모루 · ' + WEAPONS[wpn].name + ' 강화', VW / 2, 30, '#ffc07a', 'center', 'bold 12px Galmuri11, monospace');
@@ -3260,6 +3355,7 @@ addEventListener('keydown', e => {
     if (e.code === 'KeyL') press.thr = 1;
     if (mode === 'train') {   // 훈련실 전용
       if (e.code === 'KeyR') { if (testK) loadTest(testK, tch); else reset(); kills = 0; }
+      if (testK === 'relic' && (e.code === 'Tab' || e.code === 'KeyI')) { openRelicLab(); keys[e.code] = false; return; }
       if (e.code === 'Tab' || e.code === 'KeyB') { openTest(); keys[e.code] = false; return; }
       if (/^Digit[1-4]$/.test(e.code)) setWeapon(+e.code[5] - 1);
       if (e.code === 'KeyQ') setWeapon((wpn + 1) % WEAPONS.length);
