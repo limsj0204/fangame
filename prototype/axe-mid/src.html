@@ -522,7 +522,7 @@ function wtxt(t, x, y, c, align, font) {
 // 무기마다 시트 한 장(sheet_w0~3: 기본 도끼·손도끼·대도끼·마법도끼, wpn/build_wpn.py 에서 뽑음). 칸·발 기준점·동작 줄은 넷이 같음
 const SHEET_META = __META__;
 const SHEETS = __SHEETS__.map((src, w) => {
-  const S = {img: new Image(), axe: new Image(), body: {hand: {l: 0, r: 0}, empty: {l: 0, r: 0}}, meta: SHEET_META.axe[w], skins: {}};
+  const S = {w, img: new Image(), axe: new Image(), body: {hand: {l: 0, r: 0}, empty: {l: 0, r: 0}}, head: {}, meta: SHEET_META.axe[w], skins: {}};
   S.img.onload = () => measureBody(S);
   S.img.src = src; S.axe.src = __AXES__[w];
   return S;
@@ -577,6 +577,19 @@ function measureBody(S) {
     const a = SHEET_META.anims[n + suf]; if (!a) continue;
     for (let f = 0; f < a.frames; f++) for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++)
       if (px[((a.row * CH + y) * c.width + f * CW + x) * 4 + 3]) { BODY[k].l = Math.max(BODY[k].l, FX - x); BODY[k].r = Math.max(BODY[k].r, x + 1 - FX); }
+  }
+  // 무기 머리 자리(프레임마다 포인트 색 픽셀의 가운데, 발 기준 스프라이트 픽셀): 강화 무기 반짝임이 여기서 나옴
+  const acc = new Set(Object.keys(WPN_ACC[S.w] || {}).map(h => parseInt(h, 16)));
+  for (const [n, a] of Object.entries(SHEET_META.anims)) {
+    S.head[n] = [];
+    for (let f = 0; f < a.frames; f++) {
+      let sx = 0, sy = 0, k = 0;
+      for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++) {
+        const i = ((a.row * CH + y) * c.width + f * CW + x) * 4;
+        if (px[i + 3] && acc.has((px[i] << 16) | (px[i + 1] << 8) | px[i + 2])) { sx += x; sy += y; k++; }
+      }
+      S.head[n].push(k ? [sx / k - FX, sy / k - FY] : null);
+    }
   }
   // 큰 무기(대도끼·마법도끼)는 끝이 벽에 조금 걸쳐도 됨: 몸 + 7 픽셀까지만 밀어냄
   for (const d of ['l', 'r']) BODY.hand[d] = Math.min(BODY.hand[d], BODY.empty[d] + 7);
@@ -3174,9 +3187,22 @@ function swingAngle(a, h) {
   const p = Math.min(Math.max((a.t - h.a0 + 1) / 4, 0), 1), e = 1 - (1 - p) ** 3, [a0, a1] = h.arc;
   return a0 + (a1 - a0) * e;
 }
+// 강화 무기 머리에서 속성 입자가 조금씩 나옴: 물리 쇳빛 반짝 · 전기 스파크 · 플라즈마 불씨 · 치명 금빛 · 불안정 두 색
+const AURA = {
+  p: {n: 12, f: () => ({vx: (Math.random() - .5) * .3, vy: -.1, life: 10, c: Math.random() < .5 ? '#ffffff' : '#ff8a7a', g: 0})},
+  e: {n: 4, f: () => ({vx: (Math.random() - .5) * 1.4, vy: (Math.random() - .5) * 1.4, life: 6 + Math.random() * 4, c: Math.random() < .3 ? '#ffffff' : ELC.e, g: 0})},
+  z: {n: 5, f: () => ({vx: (Math.random() - .5) * .3, vy: -.25 - Math.random() * .2, life: 22, c: Math.random() < .4 ? '#ffd0ea' : ELC.z, g: -.005})},
+  crit: {n: 8, f: () => ({vx: 0, vy: -.12, life: 20, c: Math.random() < .5 ? '#fff3b8' : '#ffd34d', g: 0})},
+  mix: {n: 6, f: () => ({vx: (Math.random() - .5) * .6, vy: -.2, life: 14, c: Math.random() < .5 ? '#ffb070' : '#c9a2ff', g: 0})},
+};
+function wpnAura(an, fr, cx, by) {
+  const u = curUpg(), A = u && AURA[u.el]; if (!A || axe.st !== 'hand' || frame % A.n) return;
+  const hd = (curSheet().head[an] || [])[fr]; if (!hd) return;
+  const q = A.f(); q.x = cx + P.face * (hd[0] + (Math.random() - .5) * 4) * SP; q.y = by + (hd[1] + (Math.random() - .5) * 4) * SP; parts.push(q);
+}
 function drawSwingArc(cx, by) {
   const a = P.atk; if (!a) return;
-  const h = curHit(), col = WEAPONS[wpn].col; if (a.t < h.a0 || a.t > h.a1 + 3) return;
+  const h = curHit(), u = curUpg(), col = u && EL_RAMP[u.el] ? EL_RAMP[u.el] : WEAPONS[wpn].col; if (a.t < h.a0 || a.t > h.a1 + 3) return;   // 강화하면 속성 색
   const [a0] = h.arc, cur = swingAngle(a, h), dir = Math.sign(cur - a0), fade = a.t > h.a1 ? 1 - (a.t - h.a1) / 4 : 1;
   const px = cx + P.face * 3, py = by - 7, r0 = h.reach - (h.heavy ? 14 : 10), r1 = h.reach - 2.5;
   for (let j = -2 * r1; j <= 2 * r1; j++) for (let i = 0; i <= 2 * r1; i++) {
@@ -3390,6 +3416,7 @@ function draw() {
     if (P.pull || P.dash) { ctx.globalAlpha = .3; drawChar(an, fr, cx - P.vx * 2, by - P.vy * 2, P.face, true); ctx.globalAlpha = 1; }
     drawSwingArc(cx, by);
     drawChar(an, fr, cx, by, P.face, glow);
+    if (!ui && !iris) wpnAura(an, fr, cx, by);
     const u = wpn === 1 && curUpg();
     const bu = wpn === 2 && curUpg();
     if (bu && bu.hold && P.atk && P.atk.ch) {
