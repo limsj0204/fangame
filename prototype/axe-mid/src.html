@@ -647,7 +647,7 @@ let bonus = {}, upg = [0, 0, 0, 0];
 const UPG = [
   [{name: '닻 도끼', short: '물리 · 끌어와 기절·첫 타 3배 · 못 끌어오면 닻 내림(받는 피해 +10%)', el: 'p', desc: '물리 · 박힌 적을 내 쪽으로 끌어옴(도착하면 물리 6·0.5초 기절) · 끌어온 직후 첫 타 피해 3배 · 못 끌어오는 적(보스·무거운 적)에겐 내가 끌려가 닻을 내림: 물리 3 추가, 2초 동안 받는 피해 +10%', axe: {p: 5}, yank: true},
    {name: '뇌격 도끼', short: '전기 · 끌려가 치면 주변 적 모두 감전', el: 'e', desc: '전기 · 휘두르기 + 전기 0.6 · 끌려가 치는 순간 번개가 터져 주변(5칸) 적 모두 감전(전기 1.5)', hit: {e: .6}, axe: {p: 2, e: 1}, pullBolt: 1.5},
-   {name: '부메랑 도끼', short: '플라즈마 · 휘어 돌아오는 부메랑 · 불꽃 자국', el: 'z', desc: '플라즈마 · 던지면 박히지 않고 휘어 돌아오는 부메랑(적을 뚫음, 쿨 1.7초) · 지나간 자리에 불꽃(화상) · 끌려가기 없음', hit: {z: .3}, axe: {p: 2, z: 2.6}, boomer: true, cd: 100},
+   {name: '용접 도끼', short: '플라즈마 · 끌려가 친 적에 용접 자국 · 휘둘러 3번 치면 폭발', el: 'z', desc: '플라즈마 · 휘두르기 + 플라즈마 0.3 · 끌려가 친 적에게 용접 자국(5초) · 자국 난 적을 휘둘러 3번 치면 자국이 터짐(플라즈마 4·화상)', hit: {z: .3}, axe: {p: 2, z: 1}, weld: true},
    {name: '작살 도끼', short: '치명 · 끌려가 치기 확정 치명 · 죽이면 바로 다시', el: 'crit', desc: '치명타 · 치명 +15% · 끌려가 치기는 반드시 치명타 · 그 한 방으로 죽이면 바로 다시 던질 수 있음', st: {crit: 15}, axe: {p: 3}, pullCrit: true, hunt: true}],
   [{name: '뼈부수기 손도끼', short: '물리 · 같은 적 5번 치면 부서짐 · 받는 물리 +30%', el: 'p', desc: '물리 · 같은 적을 칠 때마다 금 1(질주 베기는 2) · 금 5개면 부서짐: 물리 3 추가·0.5초 기절(보스는 기절 안 함) · 그 뒤 5초 동안 그 적이 받는 물리 피해 +30%, 그동안 금이 안 쌓임 · 2초 안 치면 금이 하나씩 사라짐', hitMul: 1.15, crack: true},
    {name: '축전 손도끼', short: '전기 · 때리면 스파크 · 질주가 스파크를 써서 강해짐', el: 'e', desc: '전기 · 휘두르기 + 전기 0.6 · 맞힐 때마다 스파크 1(최대 10) · 질주 베기가 스파크를 모두 써서 더 길고 세짐(스파크당 전기 0.6) · 지나간 길에 번개', hit: {e: .6}, spark: true},
@@ -1758,6 +1758,7 @@ function updatePlayer() {
           if (u && u.spark && P.spark < 10) { P.spark = (P.spark || 0) + 1; if (P.spark === 10) { nums.push({x: P.x + P.w / 2, y: P.y - 8, t: 36, s: '스파크 가득', c: ELC.e, small: true}); snd(2000, .06, 'square', .04, 2600); } }
           if (u && u.heat) heatHit(e);
           if (u && u.crack) addCrack(e, 1);
+          if (u && u.weld && e.weldT > 0) weldHit(e);
           if (u && u.saw && !a.sawd && (P.sawG || 0) < u.sawMax) { a.sawd = true; P.sawG = Math.min(u.sawMax, (P.sawG || 0) + u.sawGain); if (P.sawG === u.sawMax) { nums.push({x: P.x + P.w / 2, y: P.y - 8, t: 36, s: '톱 가득!', c: '#ffd34d', small: true}); snd(900, .08, 'square', .04, 1400); } } }
         if (!P.ground && has('ember') && !e.burn) addBurn(e, .3);
         if (has('ion6') && !e.burn) addBurn(e, .2);
@@ -1859,6 +1860,16 @@ function startSlam() {
     snd(1800, .12, 'sawtooth', .05, 400);
   }
 }
+// 용접 도끼: 자국 난 적을 휘둘러 칠 때마다 1, 3번이면 터짐(플라즈마 4·화상)
+function weldHit(e) {
+  e.weldN = (e.weldN || 0) + 1; snd(1200 + e.weldN * 300, .05, 'square', .04, 1800);
+  if (e.weldN < 3 || e.hp <= 0) return;
+  e.weldT = 0; e.weldN = 0;
+  const cx = e.x + e.w / 2, cy = e.y + e.h / 2;
+  damage(e, upCoef({z: 4}), P.face * 1.6, -2, true); if (e.hp > 0) addBurn(e, .6);
+  burst(cx, cy, 20, ['#ffffff', '#ffd34d', ELC.z, '#ff8a3a'], 2.4); shake = Math.max(shake, 6); hitstop = Math.max(hitstop, 5); noise(.22, .25, 500); snd(200, .25, 'square', .09, 70);
+  nums.push({x: cx, y: e.y - 14, t: 40, s: '용접 폭발!', c: ELC.z});
+}
 // 과열 손도끼: 맞힐 때마다 열 +7. 가득 차면 3초 과열(맞힐 때마다 폭발·화상) → 1초 식음
 // 뼈부수기 손도끼: 같은 적에 금 n. 5개면 부서짐(물리 3·기절) → 5초 동안 그 적이 받는 물리 +30%
 function addCrack(e, n) {
@@ -1917,6 +1928,10 @@ function blink() {
 }
 function pullHit(e, dx) {
   damage(e, upCoef(5), Math.sign(dx || P.face) * 3, -2.5, true, curUpg() && curUpg().pullCrit);
+  if (curUpg() && curUpg().weld && e.hp > 0) {   // 용접 도끼: 끌려가 친 적에게 자국(5초)
+    e.weldT = 300; e.weldN = 0; nums.push({x: e.x + e.w / 2, y: e.y - 14, t: 36, s: '용접!', c: ELC.z, small: true});
+    burst(e.x + e.w / 2, e.y + e.h / 2, 10, ['#ffffff', '#ffd34d', ELC.z], 1.8); snd(1600, .08, 'sawtooth', .04, 900);
+  }
   // 닻 도끼인데 못 끌어오는 적(보스·무거운 적): 끌려가 친 자리에 닻을 내림 — 물리 3 추가, 2초 표식(받는 피해 +10%)
   if (curUpg() && curUpg().yank && e.hp > 0 && !canYank(e)) {
     damage(e, upCoef(3), Math.sign(dx || P.face) * .5, -.5, true);
@@ -2199,6 +2214,7 @@ function updateEnemies() {
     if (e.hit) e.hit--;
     if (e.anchorT) e.anchorT--;
     if (e.anchorMk) e.anchorMk--;
+    if (e.weldT && !--e.weldT) e.weldN = 0;
     if (e.brokeT) e.brokeT--;
     if (e.crack && ++e.crackT > 120 && e.crackT % 30 === 0) e.crack--;   // 2초 안 치면 금이 하나씩
     if (e.burn) {
@@ -2650,8 +2666,13 @@ function draw() {
   if (mode === 'run' && !P.dead && !ui) { const o = nearObj(); if (o) wtxt((isTouch ? '▼ ' : '↓ ') + objLabel(o), o.x, o.y - (o.k === 'S' ? 30 : 22), '#e8eef0', 'center', F7); }
   // 뼈부수기: 머리 위 금 개수, 부서진 적은 금 간 무늬
   for (const e of enemies) {
-    if (e.room !== cur || e.hp <= 0 || e.under || e.hid || !(e.crack || e.brokeT || e.anchorMk)) continue;
+    if (e.room !== cur || e.hp <= 0 || e.under || e.hid || !(e.crack || e.brokeT || e.anchorMk || e.weldT)) continue;
     const cx = Math.round(e.x + e.w / 2), ty = Math.round(e.y - 5);
+    if (e.weldT && (e.weldT > 60 || frame % 6 < 3)) {   // 용접 자국: 몸에 빛나는 이음선 + 머리 위 3칸
+      const sx = Math.round(e.x + 2), sy = Math.round(e.y + e.h / 2); ctx.fillStyle = frame % 4 < 2 ? '#ffd34d' : ELC.z;
+      for (let i = 0; i < e.w - 4; i += 2) ctx.fillRect(sx + i, sy + ((i / 2) % 2), 2, 1);
+      for (let i = 0; i < 3; i++) { ctx.fillStyle = '#05080a'; ctx.fillRect(cx - 5 + i * 4, ty - 2, 3, 3); ctx.fillStyle = i < (e.weldN || 0) ? '#ffd34d' : '#5a2a3a'; ctx.fillRect(cx - 4 + i * 4, ty - 1, 1, 1); }
+    }
     if (e.anchorMk && (e.anchorMk > 40 || frame % 6 < 3)) {   // 닻 표식: 머리 위 작은 닻
       const ax = cx, ay = ty - 7; ctx.fillStyle = '#05080a'; ctx.fillRect(ax - 3, ay - 1, 7, 8); ctx.fillStyle = '#e8eef0';
       ctx.fillRect(ax, ay, 1, 6); ctx.fillRect(ax - 1, ay + 1, 3, 1); ctx.fillRect(ax - 2, ay + 4, 1, 2); ctx.fillRect(ax + 2, ay + 4, 1, 2); ctx.fillRect(ax - 1, ay + 5, 3, 1);
