@@ -799,14 +799,14 @@ const BOSS_HP_MUL = 2;    // 보스 체력 배율(판·보스 시험장 모두)
 const MOB_EXTRA = .3;      // 판(런) 전투방: 바닥 몬스터 수 대비 이만큼 더 나옴(같은 종류를 옆자리에)
 const EXTRA_K = 'ckgurbwvix';   // 더 나올 수 있는 바닥 몬스터(포탑·저격수·매달린 놈·둥지는 자리가 정해져 있어 제외)
 // ---------- 유물 · 가방 ----------
-// 태그 6종: 같은 태그를 2·4·6개 모으면 콤보. 육각 가방에서 한 줄(3~5칸)을 같은 태그로 다 채우면 그 태그 +1
+// 태그 6종: 같은 태그를 2·4·6·8·10개 모으면 콤보. 육각 가방에서 한 줄(3~5칸)을 같은 태그로 다 채우면 그 태그 +1
 const TAGS = {   // 화면 아래 능력치 순서(물리 · 전기 · 플라즈마 · 치명 · 방어)에 맞춤, 신속은 끝
-  steel: {name: '강철', c: '#e8eef0', tiers: [[2, {p: 1}, '물리 +1'], [4, {p: 2}, '물리 +2'], [6, {p: 4}, '물리 +4 · 큰 타격 피해 +25%', 'steel6'], [8, {p: 6}, '물리 +6 · 큰 타격 피해 +50%', 'steel8']]},
-  chg:   {name: '전하', c: '#5ef0c8', tiers: [[2, {e: 3}, '전기 +3'], [4, {e: 8}, '전기 +8'], [6, {e: 14}, '전기 +14 · 치명타면 옆 적에 전기 튐', 'chg6'], [8, {e: 20}, '전기 +20 · 치명타면 전기 튐 · 아니어도 25%', 'chg8']]},
-  ion:   {name: '이온', c: '#ff6fc0', tiers: [[2, {z: 3}, '플라즈마 +3'], [4, {z: 8}, '플라즈마 +8'], [6, {z: 14}, '플라즈마 +14 · 맞힌 적 화상(0.2)', 'ion6'], [8, {z: 20}, '플라즈마 +20 · 맞힌 적 화상 · 화상 2배', 'ion8']]},
-  hone:  {name: '연마', c: '#ffd34d', tiers: [[2, {crit: 8, critDmg: 20}, '치명 +8% · 치명 피해 +20%'], [4, {crit: 15, critDmg: 40}, '치명 +15% · 치명 피해 +40%'], [6, {crit: 25, critDmg: 70}, '치명 +25% · 치피 +70% · 안 터질수록 치명 +5%씩', 'hone6'], [8, {crit: 35, critDmg: 100}, '치명 +35% · 치피 +100% · 치명 쌓임 · 치명타=큰 타격', 'hone8']]},
-  armor: {name: '장갑', c: '#9fb8ff', tiers: [[2, {armor: 10}, '방어 +10'], [4, {armor: 25}, '방어 +25'], [6, {armor: 45}, '방어 +45 · 맞으면 주변에 충격파', 'armor6'], [8, {armor: 70}, '방어 +70 · 맞으면 충격파 · 전투방 보호막 20', 'armor8']]},
-  swift: {name: '신속', c: '#ffa24d', tiers: [[2, {aspd: 8}, '공격 속도 +8%'], [4, {aspd: 18}, '공격 속도 +18%'], [6, {aspd: 30, cdr: 15}, '공격 속도 +30% · 우클릭 쿨타임 -15%'], [8, {aspd: 45, cdr: 25}, '공속 +45% · 쿨 -25% · 처치하면 쿨 -1초', 'swift8']]}
+  steel: {name: '강철', c: '#e8eef0', tiers: [[2, {p: 1}, '물리 +1'], [4, {p: 2}, '물리 +2'], [6, {p: 4}, '물리 +4 · 큰 타격 피해 +25%', 'steel6'], [8, {p: 6}, '물리 +6 · 큰 타격 피해 +50%', 'steel8'], [10, {p: 9}, '물리 +9 · 큰 타격 피해 +100% · 큰 타격에 기절', 'steel10']]},
+  chg:   {name: '전하', c: '#5ef0c8', tiers: [[2, {e: 3}, '전기 +3'], [4, {e: 8}, '전기 +8'], [6, {e: 14}, '전기 +14 · 치명타면 옆 적에 전기 튐', 'chg6'], [8, {e: 20}, '전기 +20 · 치명타면 전기 튐 · 아니어도 25%', 'chg8'], [10, {e: 28}, '전기 +28 · 맞힐 때마다 전기 튐 · 치명타면 두 번', 'chg10']]},
+  ion:   {name: '이온', c: '#ff6fc0', tiers: [[2, {z: 3}, '플라즈마 +3'], [4, {z: 8}, '플라즈마 +8'], [6, {z: 14}, '플라즈마 +14 · 맞힌 적 화상(0.2)', 'ion6'], [8, {z: 20}, '플라즈마 +20 · 맞힌 적 화상 · 화상 2배', 'ion8'], [10, {z: 28}, '플라즈마 +28 · 화상 3배 · 화상 입은 적이 죽으면 폭발', 'ion10']]},
+  hone:  {name: '연마', c: '#ffd34d', tiers: [[2, {crit: 8, critDmg: 20}, '치명 +8% · 치명 피해 +20%'], [4, {crit: 15, critDmg: 40}, '치명 +15% · 치명 피해 +40%'], [6, {crit: 25, critDmg: 70}, '치명 +25% · 치피 +70% · 안 터질수록 치명 +5%씩', 'hone6'], [8, {crit: 35, critDmg: 100}, '치명 +35% · 치피 +100% · 치명 쌓임 · 치명타=큰 타격', 'hone8'], [10, {crit: 45, critDmg: 140}, '치명 +45% · 치피 +140% · 치명타로 15% 이하면 처형', 'hone10']]},
+  armor: {name: '장갑', c: '#9fb8ff', tiers: [[2, {armor: 10}, '방어 +10'], [4, {armor: 25}, '방어 +25'], [6, {armor: 45}, '방어 +45 · 맞으면 주변에 충격파', 'armor6'], [8, {armor: 70}, '방어 +70 · 맞으면 충격파 · 전투방 보호막 20', 'armor8'], [10, {armor: 100}, '방어 +100 · 더 큰 충격파 · 전투방 보호막 40', 'armor10']]},
+  swift: {name: '신속', c: '#ffa24d', tiers: [[2, {aspd: 8}, '공격 속도 +8%'], [4, {aspd: 18}, '공격 속도 +18%'], [6, {aspd: 30, cdr: 15}, '공격 속도 +30% · 우클릭 쿨타임 -15%'], [8, {aspd: 45, cdr: 25}, '공속 +45% · 쿨 -25% · 처치하면 쿨 -1초', 'swift8'], [10, {aspd: 60, cdr: 35}, '공속 +60% · 쿨 -35% · 처치: 쿨 -1초 · 이동 +30%', 'swift10']]}
 };
 const TAG_KEYS = Object.keys(TAGS);
 const RARE = {c: {name: '일반', col: '#b8c4c9'}, r: {name: '고급', col: '#5aa9ff'}, e: {name: '희귀', col: '#ffb13d'}};
@@ -941,7 +941,7 @@ function bagRecalc() {
   for (const L of LINES) for (const t of TAG_KEYS) if (L.every(i => tagOk(bag[i], t)) && L.some(i => bag[i] !== 'socket')) { lines.push({L, t}); cnt[t] = (cnt[t] || 0) + 1; }
   { const i = bag.indexOf('loner'); if (i >= 0) st.crit = (st.crit || 0) + (hexNb(i).every(j => !bag[j]) ? 15 : 3); }   // 외톨이 렌즈
   run.empty = bag.filter(x => !x).length;
-  for (const t of TAG_KEYS) { const tier = TAGS[t].tiers.filter(([n]) => (cnt[t] || 0) >= n).pop(); if (tier) { const [, s, , f] = tier; for (const k in s) st[k] = (st[k] || 0) + s[k]; if (f) fx.add(f); } }   // 가장 높은 단계 하나만
+  for (const t of TAG_KEYS) { const tier = TAGS[t].tiers.filter(([n]) => (cnt[t] || 0) >= n).pop(); if (tier) { const [, s] = tier; for (const k in s) st[k] = (st[k] || 0) + s[k]; } for (const [n, , , f] of TAGS[t].tiers) if (f && (cnt[t] || 0) >= n) fx.add(f); }   // 능력치는 가장 높은 단계 하나만, 효과는 닿은 단계 모두
   run.st = st; run.cnt = cnt; run.fx = fx; run.lines = lines;
   run.relics = [...run.bag, ...run.spare].filter(Boolean);
   if (P) P.hp = Math.min(P.hp, stat('hp'));
@@ -1366,7 +1366,7 @@ function onRoomClear(k) {
 // 전투 시작(전투방 들어감 · 유물 시험실 새 무리): 개전 신호탄·무결 기록·초시계·폭주 반응로·장갑 8
 function relicRoomStart() {
   run.opener = frame + 180; run.roomHurt = false; run.roomT0 = frame; run.barrier = true;
-  if (has('armor8')) { P.shield = Math.max(P.shield, 20); P.shieldT = 0; }   // 장갑 8: 보호막 20
+  if (has('armor8')) { P.shield = Math.max(P.shield, has('armor10') ? 40 : 20); P.shieldT = 0; }   // 장갑 8: 보호막 20 · 10: 40
   if (has('overdrive') && !P.dead) { const n = Math.max(1, Math.round(stat('hp') * .05)); P.hp = Math.max(1, P.hp - n); nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: '-' + n, c: ELC.z}); }
 }
 // 전투방 정리: 무결 기록·금주 서약서·초시계 기폭기
@@ -1841,7 +1841,7 @@ function drawRelicLab() {
   if (TG) {
     const n = run.cnt[tg] || 0; let top = -1; TG.tiers.forEach((t, i) => { if (n >= t[0]) top = i; });
     txt(TG.name + ' 콤보 · 가방에 ' + n + '개 (줄 완성·공명 포함)', 10, py + 4, TG.c, 'left', F7);
-    TG.tiers.forEach((t, i) => txt((i === top ? '▶ ' : '   ') + t[0] + '개: ' + t[2], 14, py + 18 + i * 12, i === top ? '#ffffff' : n >= t[0] ? '#9aa8ad' : '#56676f', 'left', F7));
+    TG.tiers.forEach((t, i) => txt((i === top ? '▶ ' : '   ') + t[0] + '개: ' + t[2], 14, py + 15 + i * 11, i === top ? '#ffffff' : n >= t[0] ? '#9aa8ad' : '#56676f', 'left', F7));
   } else {
     txt('태그 없는 유물 · 콤보는 없지만 가방 자리(이웃·빈칸)를 보는 것이 있어요', 10, py + 4, '#9aa8ad', 'left', F7);
     txt('가방 배치 [I] 에서 자리를 옮겨 보세요 · 몹을 다 잡으면 방 정리 효과(서약서·초시계·무결 기록 등)가 나와요', 10, py + 18, '#56676f', 'left', F7);
@@ -1974,6 +1974,7 @@ function relicKill(e) {
   }
   if (has('hunter') && e.k !== 'dummy' && (run.huntK = (run.huntK || 0) + 1) % 20 === 0) { run.huntP = (run.huntP || 0) + 1; nums.push({x: P.x + P.w / 2, y: P.y - 10, t: 40, s: '물리 +1 (사냥 ' + run.huntK + ')', c: '#e8eef0', small: true}); }
   if (has('swift8')) { P.skCd = Math.max(0, (P.skCd || 0) - 60); P.thrCd = Math.max(0, (P.thrCd || 0) - 60); }   // 신속 8
+  if (has('swift10')) P.haste = 120;   // 신속 10: 처치하면 2초 동안 이동 +30%
   if (has('coolloop') && P.skT != null && frame - P.skT < 60) { P.skT = null; P.coolFree = true; nums.push({x: P.x + P.w / 2, y: P.y - 10, t: 36, s: '쿨 초기화', c: '#ffa24d', small: true}); snd(1600, .06, 'square', .04, 2200); }
 }
 // 우클릭 기술을 쓴 순간(던지기·질주·내려찍기·전기톱 모드·점멸)
@@ -2021,7 +2022,7 @@ function drawRelicFx() {
 }
 // 진짜 기절(닻 도착·뼈 부서짐·해머 3단·정전 감옥): 약점 분석기·기절 파쇄기가 봄. 보스는 기절 안 함
 function daze(e, n) { if (e.boss || e.hp <= 0) return; e.stun = Math.max(e.stun || 0, n); e.dazeT = frame + n; }
-function killed(e) { kills++; dropCells(e); mobKilled(e); relicKill(e); if (e.k === 'u' && !e.fz) booms.push({x: e.x + e.w / 2, y: e.y + e.h / 2, t: e.fuse || BOOM_FUSE, t0: e.fuse || BOOM_FUSE, dmg: Math.round(e.dmg * 1.5)}); if (has('adren')) P.adren = 180; if (has('solar') && e.burn) { burst(e.x + e.w / 2, e.y + e.h / 2, 18, ['#ff6fc0', '#ffd0ea', '#ffffff'], 2.6); for (const o of enemies) if (o !== e && o.hp > 0 && o.room === cur && !o.under && Math.hypot(o.x + o.w / 2 - e.x - e.w / 2, o.y + o.h / 2 - e.y - e.h / 2) < 26) damage(o, {z: 1.2}, Math.sign(o.x - e.x || 1) * 1.6, -1.6); } burst(e.x + e.w / 2, e.y + e.h / 2, 22, MOB_FX[e.k] ? MOB_FX[e.k] : e.k === 'c' || e.k === 'B' ? ['#3f8f7a', '#1f4a40', '#ffd34d'] : e.k === 'k' ? ['#c8a05a', '#3f8f7a', '#ffd34d'] : 'mjnru'.includes(e.k) ? ['#8fb83a', '#3a5418', '#d8f07a'] : e.k === 'g' ? ['#9a7a42', '#4a3818', '#ffd34d'] : ['#ff5233', '#8c3b30', '#ffd34d'], 2.2, .08); noise(.25, .25, 150); }
+function killed(e) { kills++; dropCells(e); mobKilled(e); relicKill(e); if (e.k === 'u' && !e.fz) booms.push({x: e.x + e.w / 2, y: e.y + e.h / 2, t: e.fuse || BOOM_FUSE, t0: e.fuse || BOOM_FUSE, dmg: Math.round(e.dmg * 1.5)}); if (has('adren')) P.adren = 180; if ((has('solar') || has('ion10')) && e.burn) { burst(e.x + e.w / 2, e.y + e.h / 2, 18, ['#ff6fc0', '#ffd0ea', '#ffffff'], 2.6); for (const o of enemies) if (o !== e && o.hp > 0 && o.room === cur && !o.under && Math.hypot(o.x + o.w / 2 - e.x - e.w / 2, o.y + o.h / 2 - e.y - e.h / 2) < 26) damage(o, {z: 1.2}, Math.sign(o.x - e.x || 1) * 1.6, -1.6); } burst(e.x + e.w / 2, e.y + e.h / 2, 22, MOB_FX[e.k] ? MOB_FX[e.k] : e.k === 'c' || e.k === 'B' ? ['#3f8f7a', '#1f4a40', '#ffd34d'] : e.k === 'k' ? ['#c8a05a', '#3f8f7a', '#ffd34d'] : 'mjnru'.includes(e.k) ? ['#8fb83a', '#3a5418', '#d8f07a'] : e.k === 'g' ? ['#9a7a42', '#4a3818', '#ffd34d'] : ['#ff5233', '#8c3b30', '#ffd34d'], 2.2, .08); noise(.25, .25, 150); }
 // 지속 피해(화상 등): 경직·밀림 없음
 function dot(e, n, col) {
   if (e.hp <= 0) return;
@@ -2030,7 +2031,7 @@ function dot(e, n, col) {
   e.hp = r1(e.hp - n); if (e.hp <= 0) killed(e);
 }
 // 화상(플라즈마 강화에서만): 3초 동안 0.5초마다 (플라즈마 × k)/2
-function addBurn(e, k) { if (e.hp > 0) e.burn = {t: Math.round(180 * (1 + xst('burnT') / 100)), n: Math.max(.1, r1(stat('z') * k / 2 * (has('ion8') ? 2 : 1)))}; }   // 이온 8: 화상 2배
+function addBurn(e, k) { if (e.hp > 0) e.burn = {t: Math.round(180 * (1 + xst('burnT') / 100)), n: Math.max(.1, r1(stat('z') * k / 2 * (has('ion10') ? 3 : has('ion8') ? 2 : 1)))}; }   // 이온 8: 화상 2배 · 10: 3배
 function damage(e, coef, kx, ky, big, forceCrit) {
   const fin = FIN; FIN = false;   // 메아리 칼날: 이 타격이 연타 마지막 타인가(안에서 이어지는 타격엔 안 넘김)
   if (e.hp <= 0) return;
@@ -2050,14 +2051,17 @@ function damage(e, coef, kx, ky, big, forceCrit) {
   if (gm !== 1) { r.n = Math.max(.1, r1(r.n * gm)); if (gm < 1) { r.crit = false; r.col = '#8a989e'; } }
   if (e.anchorT > 0) { r.n = r1(r.n * 3); e.anchorT = 0; big = true; }   // 닻 도끼로 끌어온 적: 첫 타 3배
   if (e.anchorMk > 0) r.n = r1(r.n * 1.1);   // 닻 표식(못 끌어오는 적): 받는 피해 +10%
-  if (run) { let m = has('glass') ? 1.3 : 1; if (big) m *= 1 + (has('crush') ? .5 : 0) + (has('steel8') ? .5 : has('steel6') ? .25 : 0) + xst('big') / 100;
+  if (run) { let m = has('glass') ? 1.3 : 1; if (big) m *= 1 + (has('crush') ? .5 : 0) + (has('steel10') ? 1 : has('steel8') ? .5 : has('steel6') ? .25 : 0) + xst('big') / 100;
     if (has('bigtgt') && (e.boss || NO_KB.has(e.k))) m *= 1.25;   // 대형 표적 조준기
     if (has('weak') && e.dazeT > frame) m *= 1.3;   // 약점 분석기
     if (has('inertia')) m *= 1 + Math.max(0, Math.min(1, ((P.spdPk || 0) - 1.9) / 3)) * .6;   // 관성 날
     if (has('revenge') && P.revT > 0) { m *= 1.5; P.revT = 0; }   // 복수 회로
     if (has('heated')) { if (frame - (P.heatL ?? -99) > 60) P.heatN = 0; if (P.heatL !== frame) { P.heatN = Math.min(9, (P.heatN || 0) + 1); P.heatL = frame; } m *= 1 + (P.heatN - 1) * .05; }   // 달궈진 날
     if (has('brink') && P.hp <= stat('hp') * .3) m *= 1.4;
-    if (m !== 1) r.n = Math.max(.1, r1(r.n * m)); }
+    if (m !== 1) r.n = Math.max(.1, r1(r.n * m));
+    if (big && has('steel10') && !e.boss && e.k !== 'B') e.stun = Math.max(e.stun || 0, 60);   // 강철 10: 큰 타격 기절
+    if (r.crit && has('hone10') && !e.boss && e.k !== 'B' && e.k !== 'dummy' && e.hp - r.n <= e.max * .15) { r.n = e.hp; nums.push({x: e.x + e.w / 2, y: e.y - 12, t: 36, s: '처형!', c: '#ffd34d', small: true}); }   // 연마 10
+  }
   if (fin && has('echo')) echoes.push({e, t: 18, coef: scaleC(coef, .5), kx: Math.sign(kx || P.face) * .6});   // 메아리 칼날
   if (big && has('frag') && frame - (P.fragF ?? -99) > 8) {   // 파편 도끼날: 앞으로 쇳조각 셋
     P.fragF = frame; const fx = e.x + e.w / 2, fy = e.y + e.h / 2, dir = Math.sign(kx || P.face);
@@ -2096,7 +2100,8 @@ function damage(e, coef, kx, ky, big, forceCrit) {
   }
   if (!ARCING) {   // 튀는 전기(튄 전기에서 또 튀진 않음)
     if (r.crit && has('static')) arcFrom(e, .8);
-    if (r.crit && (has('chg6') || has('chg8'))) arcFrom(e, .8);   // 정전기 발생기와 겹침: 두 번 튐
+    if (has('chg10')) { arcFrom(e, .8); if (r.crit) arcFrom(e, .8); }   // 전하 10: 늘 튐, 치명타면 두 번
+    else if (r.crit && (has('chg6') || has('chg8'))) arcFrom(e, .8);   // 정전기 발생기와 겹침: 두 번 튐
     else if (has('chg8') && Math.random() < .25) arcFrom(e, .8);
   }
   if (!ARCING && has('storm') && (run.stormN = (run.stormN || 0) + 1) % 5 === 0) arcFrom(e, 1.5);   // 뇌운 축전기
@@ -2124,7 +2129,7 @@ function hurt(sx, base = mode === 'run' || tch != null ? DIFF[chNow()].dmg : 12)
   P.hp -= n; P.inv = 60; shake = 5; hitstop = 4;
   nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: n ? '-' + n : '막음', c: n ? '#ff5a5a' : '#9fb8ff'});
   if (blocked) burst(P.x + P.w / 2, P.y + P.h / 2, 10, ['#9fb8ff', '#e8eef0'], 1.6);
-  { const nw = (has('reactive') ? 1 : 0) + (has('armor6') || has('armor8') ? 1 : 0);   // 충격파: 반응 장갑 + 장갑 6·8 이 겹치면 더 넓고 셈
+  { const nw = (has('reactive') ? 1 : 0) + (has('armor6') || has('armor8') ? 1 : 0) + (has('armor10') ? 1 : 0);   // 충격파: 반응 장갑 + 장갑 6·8 이 겹치면 더 넓고 셈
     if (nw) { burst(P.x + P.w / 2, P.y + P.h / 2, 12 + nw * 6, ['#9fb8ff', '#ffffff'], 2 + nw * .6); if (nw > 1) ringFx(P.x + P.w / 2, P.y + P.h / 2, 40, ['#9fb8ff', '#ffffff']);
       for (const e of enemies) if (e.hp > 0 && e.room === cur && Math.hypot(e.x + e.w / 2 - P.x - P.w / 2, e.y + e.h / 2 - P.y - P.h / 2) < 30 + (nw - 1) * 14) damage(e, scaleC({p: 1, a: .5}, nw), Math.sign(e.x - P.x || 1) * 2, -1.5); } }
   P.vx = Math.sign(P.x - sx || 1) * 2.2; P.vy = -2.4; P.atk = null; P.pull = null; P.slam = false; P.slamHop = false;
@@ -2251,6 +2256,7 @@ function updateAxe() {
 // ---------- 플레이어 ----------
 function updatePlayer() {
   if (P.adren) P.adren--;
+  if (P.haste > 0) P.haste--;
   const L = keys.KeyA || keys.ArrowLeft, Rt = keys.KeyD || keys.ArrowRight;
   const down = keys.KeyS || keys.ArrowDown;
   const ix = (Rt ? 1 : 0) - (L ? 1 : 0);
@@ -2476,7 +2482,7 @@ function updatePlayer() {
   if (!P.slam) {
     if (ix && !swinging && !P.saw) P.face = ix;
     const sprint = !P.atk && (keys.ShiftLeft || keys.ShiftRight || isTouch && mode === 'run' && keys.KeyU) && roomCalm();
-    const max = P.saw ? .8 : P.atk && P.ground ? (curHit().heavy && P.atk.t < curHit().a1 ? .35 : RUN_ATK) : sprint ? SPRINT : RUN;
+    const max = P.saw ? .8 : P.atk && P.ground ? (curHit().heavy && P.atk.t < curHit().a1 ? .35 : RUN_ATK) : sprint ? SPRINT : RUN * (P.haste > 0 ? 1.3 : 1);
     if (sprint && P.ground && ix && frame % 3 === 0) parts.push({x: P.x + P.w / 2 - ix * 4, y: P.y + P.h - 1, vx: -ix * .4, vy: -.3, life: 12, c: '#6b7c84', g: .03});
     // 공중도 땅과 같은 조작(같은 가속, 키를 떼면 바로 멈춤).
     // 끌려가기·맞고 튕김처럼 바깥에서 받은 속도(최고 속도 초과)만 공중에서 천천히 줄어듦
