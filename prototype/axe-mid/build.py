@@ -15,5 +15,6 @@ s = s.replace('__MOBMETA__', open(os.path.join(mob, 'mobs.json')).read()).replac
 s = s.replace('/*INTRO*/', open(os.path.join(here, 'intro.js')).read())
 cuts = ['p1_ship', 'p2_bridge', 'p3_fuel', 'p4_alarm', 'p5_axe', 'p6_depart']
 s = s.replace('__CUTS__', json.dumps([b64(os.path.join(here, 'assets', 'cut', c + '.png')) for c in cuts]))
+s = s.replace('__TITLE__', b64(os.path.join(here, 'assets', 'title', 'title.png')))
 open(os.path.join(here, 'index.html'), 'w').write(s)
 print('index.html', len(s))
