@@ -519,22 +519,57 @@ function wtxt(t, x, y, c, align, font) {
   ctx.save(); ctx.translate(Math.round(x * 2) / 2, Math.round(y * 2) / 2); ctx.scale(.5, .5); txt(t, 0, 0, c, align, font); ctx.restore();
 }
 // 양도끼 스프라이트 시트 (prototype/sprite-test/v11/rig.py 에서 뽑음, 원본의 2/3 해상도)
+// 무기마다 시트 한 장(sheet_w0~3: 기본 도끼·손도끼·대도끼·마법도끼, wpn/build_wpn.py 에서 뽑음). 칸·발 기준점·동작 줄은 넷이 같음
 const SHEET_META = __META__;
-const sheetImg = new Image(); sheetImg.src = '__SHEET__';
-const axeSpr = new Image(); axeSpr.src = '__AXE__';
-const sheetTint = document.createElement('canvas');
-sheetImg.onload = () => {
-  sheetTint.width = sheetImg.width; sheetTint.height = sheetImg.height;
-  const c = sheetTint.getContext('2d'); c.drawImage(sheetImg, 0, 0);
-  c.globalCompositeOperation = 'source-atop'; c.fillStyle = 'rgba(191,224,255,.75)'; c.fillRect(0, 0, sheetTint.width, sheetTint.height);
-  measureBody();
-};
+const SHEETS = __SHEETS__.map((src, w) => {
+  const S = {img: new Image(), axe: new Image(), body: {hand: {l: 0, r: 0}, empty: {l: 0, r: 0}}, meta: SHEET_META.axe[w], skins: {}};
+  S.img.onload = () => measureBody(S);
+  S.img.src = src; S.axe.src = __AXES__[w];
+  return S;
+});
+// 강화하면 무기 포인트 색이 속성 색으로 바뀜: 무기마다 포인트 색 → 단계(0 밝음 · 1 중간 · 2 어두움 · 3 아주 어두움)
+const WPN_ACC = [{'ff7eb6': 1, '5ef0d8': 0, '3aa89a': 2}, {'ffc23a': 1, 'b9821f': 2}, {'ff8a3a': 1, 'ffd27a': 0, 'c25a22': 2}, {'c39bff': 1, 'ecdcff': 0, '7b4fe0': 2, '4b3a8f': 3}];
+const EL_RAMP = {p: ['#ffe0d6', '#ff5f4f', '#b3362c', '#6e2420'], e: ['#ecfff9', '#5ef0c8', '#2a9e86', '#1d5f55'], z: ['#ffe2f3', '#ff6fc0', '#b2357f', '#6a2350'], crit: ['#fff3b8', '#ffd34d', '#b8891c', '#6e5214'], mix: ['#fff0dc', '#ffb070', '#c0602a', '#6e3418']};
+function recolor(src, map) {
+  const c = document.createElement('canvas'); c.width = src.width; c.height = src.height;
+  const g = c.getContext('2d'); g.drawImage(src, 0, 0);
+  if (!map) return c;
+  const d = g.getImageData(0, 0, c.width, c.height), px = d.data;
+  for (let i = 0; i < px.length; i += 4) if (px[i + 3]) {
+    const k = ((px[i] << 16) | (px[i + 1] << 8) | px[i + 2]).toString(16).padStart(6, '0'), to = map[k];
+    if (to) { px[i] = to[0]; px[i + 1] = to[1]; px[i + 2] = to[2]; }
+  }
+  g.putImageData(d, 0, 0); return c;
+}
+// 무기 w · 속성 el(없으면 기본 색)의 시트·하얀 번쩍임 시트·던지는 도끼 그림
+function skinOf(w, el) {
+  const S = SHEETS[w] || SHEETS[0], key = el || '-';
+  if (S.skins[key]) return S.skins[key];
+  if (!S.img.complete || !S.img.naturalWidth || !S.axe.complete) return null;
+  let map = null;
+  if (el && EL_RAMP[el]) {
+    map = {}; const R = EL_RAMP[el].map(h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16)));
+    for (const [k, t] of Object.entries(WPN_ACC[w] || {})) map[k] = R[t];
+  }
+  const img = recolor(S.img, map), tint = recolor(img, null), tg = tint.getContext('2d');
+  tg.globalCompositeOperation = 'source-atop'; tg.fillStyle = 'rgba(191,224,255,.75)'; tg.fillRect(0, 0, tint.width, tint.height);
+  return S.skins[key] = {img, tint, axe: recolor(S.axe, map)};
+}
+const curSheet = () => SHEETS[wpn] || SHEETS[0];
+// 무기 그림을 세워서(머리가 위) 그림: (cx, by) = 가운데 아래, z = 배율
+function drawWpnIcon(w, cx, by, z, el) {
+  const K = skinOf(w, el); if (!K) return;
+  const a = K.axe, sm = ctx.imageSmoothingEnabled; ctx.imageSmoothingEnabled = false;
+  ctx.save(); ctx.translate(Math.round(cx - a.height * z / 2), Math.round(by)); ctx.rotate(-Math.PI / 2); ctx.drawImage(a, 0, 0, a.width * z, a.height * z); ctx.restore();
+  ctx.imageSmoothingEnabled = sm;
+}
+const curSkin = () => { const u = curUpg(); return skinOf(wpn, u && u.el); };
 const [CW, CH] = SHEET_META.cell, [FX, FY] = SHEET_META.foot;   // 칸 크기, 발 기준점(칸 안 픽셀)
 const SP = 1 / 2;   // 스프라이트 1픽셀 = 월드 1/2픽셀 = 맵 타일 1픽셀 (월드 1픽셀 = 캔버스 6픽셀, 스프라이트·타일 1픽셀 = 캔버스 3픽셀)
 const snap = v => Math.round(v * 6) / 6;
 // 몸통 동작(대기·달리기·점프·낙하·착지)의 좌우 끝(발 기준, 스프라이트 픽셀). 벽에 붙었을 때 그림이 벽을 파고들지 않게 밀어내는 데 씀.
-const BODY = {hand: {l: 0, r: 0}, empty: {l: 0, r: 0}};
-function measureBody() {
+function measureBody(S) {
+  const BODY = S.body, sheetImg = S.img;
   const c = document.createElement('canvas'); c.width = sheetImg.width; c.height = sheetImg.height;
   const g = c.getContext('2d'); g.drawImage(sheetImg, 0, 0);
   const px = g.getImageData(0, 0, c.width, c.height).data;
@@ -543,10 +578,12 @@ function measureBody() {
     for (let f = 0; f < a.frames; f++) for (let y = 0; y < CH; y++) for (let x = 0; x < CW; x++)
       if (px[((a.row * CH + y) * c.width + f * CW + x) * 4 + 3]) { BODY[k].l = Math.max(BODY[k].l, FX - x); BODY[k].r = Math.max(BODY[k].r, x + 1 - FX); }
   }
+  // 큰 무기(대도끼·마법도끼)는 끝이 벽에 조금 걸쳐도 됨: 몸 + 7 픽셀까지만 밀어냄
+  for (const d of ['l', 'r']) BODY.hand[d] = Math.min(BODY.hand[d], BODY.empty[d] + 7);
 }
 // 그림 좌우 끝이 벽 타일에 들어가면 그만큼 반대로 밀어낸 x (최대 4)
 function wallNudge(cx) {
-  const b = BODY[axe.st === 'hand' ? 'hand' : 'empty'];
+  const b = curSheet().body[axe.st === 'hand' ? 'hand' : 'empty'];
   const reachR = (P.face > 0 ? b.r : b.l) * SP, reachL = (P.face > 0 ? b.l : b.r) * SP;
   let push = 0;
   for (let y = P.y - 1; y < P.y + P.h; y += 3) {
@@ -558,18 +595,17 @@ function wallNudge(cx) {
   return cx + push;
 }
 function drawChar(anim, f, cx, by, face, tint) {
-  const a = SHEET_META.anims[anim]; if (!a || !sheetImg.complete) return;
+  const a = SHEET_META.anims[anim], S = curSkin(); if (!a || !S) return;
   f = Math.min(f, a.frames - 1);
   ctx.save();
   ctx.translate(snap(cx), snap(by)); ctx.scale(face * SP, SP);
-  ctx.drawImage(tint && sheetTint.width ? sheetTint : sheetImg, f * CW, a.row * CH, CW, CH, -FX, -FY - 1, CW, CH);
+  ctx.drawImage(tint ? S.tint : S.img, f * CW, a.row * CH, CW, CH, -FX, -FY - 1, CW, CH);
   ctx.restore();
 }
 function drawFlyingAxe(x, y, ang) {
-  if (!axeSpr.complete) return;
-  const [gx, gy] = SHEET_META.axe.grip;
+  const K = curSkin(), M = curSheet().meta; if (!K) return;
   ctx.save(); ctx.translate(snap(x), snap(y)); ctx.rotate(ang); ctx.scale(SP, SP);
-  ctx.drawImage(axeSpr, -gx - 6, -gy); ctx.restore();
+  ctx.drawImage(K.axe, 5 - M.size[0], -M.grip[1]); ctx.restore();   // 머리 가까이를 축으로 돎
 }
 const axeImg = document.createElement('canvas');
 axeImg.width = 8; axeImg.height = 11;
@@ -1389,7 +1425,8 @@ function uiCards() {
     const cw = 216, ch = ANVIL_CH, x0 = Math.round((VW - cw * 2 - 8) / 2), y0 = 42;
     return Array.from({length: n}, (_, i) => ({x: x0 + (i % 2) * (cw + 8), y: y0 + Math.floor(i / 2) * (ch + 6), w: cw, h: ch, i, wide: true}));
   }
-  const cw = Math.min(104, Math.floor((VW - 40 - (n - 1) * 8) / n)), ch = 118, x0 = Math.round((VW - (cw * n + 8 * (n - 1))) / 2), y0 = 70;
+  const ws = ui.k === 'wsel';   // 무기 고르기 카드는 아래에 무기 그림이 들어가서 더 김
+  const cw = Math.min(104, Math.floor((VW - 40 - (n - 1) * 8) / n)), ch = ws ? 136 : 118, x0 = Math.round((VW - (cw * n + 8 * (n - 1))) / 2), y0 = ws ? 62 : 70;
   return Array.from({length: n}, (_, i) => ({x: x0 + i * (cw + 8), y: y0, w: cw, h: ch, i}));
 }
 function uiChoose(i) {
@@ -3675,8 +3712,8 @@ function drawUI() {
   else if (ui.k === 'wsel') {
     txt('들고 갈 도끼를 고르세요', VW / 2, 22, '#ffd34d', 'center', 'bold 12px Galmuri11, monospace');
     txt('연료가 바닥나 가는 우주군함에 비상 경보가 울린다. 손에 쥘 수 있는 건 도끼 하나뿐.', VW / 2, 46, '#c8d2d6', 'center', F7);
-    cs.forEach(c => { const W = WEAPONS[c.i]; drawCard(c, W.name, W.col[1], W.desc, '', K(c.i)); });
-    if (loadSave()) txt('새로 시작하면 이어하기가 지워져요', VW / 2, 204, '#ff9a3d', 'center', F7);
+    cs.forEach(c => { const W = WEAPONS[c.i]; drawCard(c, W.name, W.col[1], W.desc, '', K(c.i)); drawWpnIcon(c.i, c.x + c.w / 2, c.y + c.h - 6, 2); });
+    if (loadSave()) txt('새로 시작하면 이어하기가 지워져요', VW / 2, 208, '#ff9a3d', 'center', F7);
     txt((isTouch ? '' : '[G] ') + '무적 모드: ' + (god ? '켜짐 (안 맞고 피해 5배)' : '꺼짐') + (isTouch ? '  ← 여기를 탭' : ''), VW / 2, 224, god ? '#7aff9a' : '#56676f', 'center', F7);
     txt(isTouch ? '◀ 여기를 탭해서 뒤로' : '[Esc] 뒤로', VW / 2, 250, '#9aa8ad', 'center', F7);
   } else if (ui.k === 'relic') {
