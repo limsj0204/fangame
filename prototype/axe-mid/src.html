@@ -702,7 +702,9 @@ function calcDmg(coef, forceCrit) {
     const v = (k === 'a' ? stat('armor') : stat(k)) * coef[k], ck = k === 'a' ? 'p' : k;
     n += v; if (v > bv) { bv = v; best = ck; }
   }
-  const crit = !!forceCrit || Math.random() * 100 < stat('crit');
+  const pity = run && run.fx && (run.fx.has('hone6') || run.fx.has('hone8'));   // 연마 6·8: 안 터질 때마다 치명 +5% 쌓임
+  const crit = !!forceCrit || Math.random() * 100 < stat('crit') + (pity ? P.pity || 0 : 0);
+  if (pity) P.pity = crit ? 0 : (P.pity || 0) + 5;
   if (crit) n *= stat('critDmg') / 100;
   if (god) n *= 5;
   return {n: Math.max(.1, r1(n)), col: ELC[best], crit};
@@ -730,12 +732,12 @@ const DIFF = [{hp: 1, dmg: 12, cells: 1}, {hp: 1.8, dmg: 16, cells: 1.4}, {hp: 2
 // ---------- 유물 · 가방 ----------
 // 태그 6종: 같은 태그를 2·4·6개 모으면 콤보. 육각 가방에서 한 줄(3~5칸)을 같은 태그로 다 채우면 그 태그 +1
 const TAGS = {   // 화면 아래 능력치 순서(물리 · 전기 · 플라즈마 · 치명 · 방어)에 맞춤, 신속은 끝
-  steel: {name: '강철', c: '#e8eef0', tiers: [[2, {p: 1}, '물리 +1'], [4, {p: 3}, '물리 +3'], [6, {p: 6}, '물리 +6 · 큰 타격 피해 +25%', 'steel6']]},
-  chg:   {name: '전하', c: '#5ef0c8', tiers: [[2, {e: 3}, '전기 +3'], [4, {e: 8}, '전기 +8'], [6, {e: 14}, '전기 +14 · 치명타면 옆 적에 전기 튐', 'chg6']]},
-  ion:   {name: '이온', c: '#ff6fc0', tiers: [[2, {z: 3}, '플라즈마 +3'], [4, {z: 8}, '플라즈마 +8'], [6, {z: 14}, '플라즈마 +14 · 맞힌 적 화상(플라즈마 0.2)', 'ion6']]},
-  hone:  {name: '연마', c: '#ffd34d', tiers: [[2, {crit: 4}, '치명 +4%'], [4, {crit: 8, critDmg: 15}, '치명 +8% · 치명 피해 +15%'], [6, {crit: 14, critDmg: 40}, '치명 +14% · 치명 피해 +40%']]},
-  armor: {name: '장갑', c: '#9fb8ff', tiers: [[2, {armor: 10}, '방어 +10'], [4, {armor: 25}, '방어 +25'], [6, {armor: 45}, '방어 +45 · 맞으면 주변에 충격파', 'armor6']]},
-  swift: {name: '신속', c: '#ffa24d', tiers: [[2, {aspd: 8}, '공격 속도 +8%'], [4, {aspd: 18}, '공격 속도 +18%'], [6, {aspd: 30, cdr: 15}, '공격 속도 +30% · 우클릭 쿨타임 -15%']]},
+  steel: {name: '강철', c: '#e8eef0', tiers: [[2, {p: 1}, '물리 +1'], [4, {p: 2}, '물리 +2'], [6, {p: 4}, '물리 +4 · 큰 타격 피해 +25%', 'steel6'], [8, {p: 6}, '물리 +6 · 큰 타격 피해 +50%', 'steel8']]},
+  chg:   {name: '전하', c: '#5ef0c8', tiers: [[2, {e: 3}, '전기 +3'], [4, {e: 8}, '전기 +8'], [6, {e: 14}, '전기 +14 · 치명타면 옆 적에 전기 튐', 'chg6'], [8, {e: 20}, '전기 +20 · 치명타면 전기 튐 · 아니어도 25%', 'chg8']]},
+  ion:   {name: '이온', c: '#ff6fc0', tiers: [[2, {z: 3}, '플라즈마 +3'], [4, {z: 8}, '플라즈마 +8'], [6, {z: 14}, '플라즈마 +14 · 맞힌 적 화상(0.2)', 'ion6'], [8, {z: 20}, '플라즈마 +20 · 맞힌 적 화상 · 화상 2배', 'ion8']]},
+  hone:  {name: '연마', c: '#ffd34d', tiers: [[2, {crit: 8, critDmg: 20}, '치명 +8% · 치명 피해 +20%'], [4, {crit: 15, critDmg: 40}, '치명 +15% · 치명 피해 +40%'], [6, {crit: 25, critDmg: 70}, '치명 +25% · 치피 +70% · 안 터질수록 치명 +5%씩', 'hone6'], [8, {crit: 35, critDmg: 100}, '치명 +35% · 치피 +100% · 치명 쌓임 · 치명타=큰 타격', 'hone8']]},
+  armor: {name: '장갑', c: '#9fb8ff', tiers: [[2, {armor: 10}, '방어 +10'], [4, {armor: 25}, '방어 +25'], [6, {armor: 45}, '방어 +45 · 맞으면 주변에 충격파', 'armor6'], [8, {armor: 70}, '방어 +70 · 맞으면 충격파 · 전투방 보호막 20', 'armor8']]},
+  swift: {name: '신속', c: '#ffa24d', tiers: [[2, {aspd: 8}, '공격 속도 +8%'], [4, {aspd: 18}, '공격 속도 +18%'], [6, {aspd: 30, cdr: 15}, '공격 속도 +30% · 우클릭 쿨타임 -15%'], [8, {aspd: 45, cdr: 25}, '공속 +45% · 쿨 -25% · 처치하면 쿨 -1초', 'swift8']]}
 };
 const TAG_KEYS = Object.keys(TAGS);
 const RARE = {c: {name: '일반', col: '#b8c4c9'}, r: {name: '고급', col: '#5aa9ff'}, e: {name: '희귀', col: '#ffb13d'}};
@@ -1407,6 +1409,7 @@ function enterRoom(k) {
     for (const [ek, tx, ty] of r.spawns) spawn(ek, o.x + tx * T, o.y + ty * T, k);
     if (r.arena && run) {   // 전투 시작: 개전 신호탄·무결 기록·초시계·폭주 반응로
       run.opener = true; run.roomHurt = false; run.roomT0 = frame;
+      if (has('armor8')) { P.shield = Math.max(P.shield, 20); P.shieldT = 0; }   // 장갑 8: 보호막 20
       if (has('overdrive') && !P.dead) { const n = Math.max(1, Math.round(stat('hp') * .05)); P.hp = Math.max(1, P.hp - n); nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: '-' + n, c: ELC.z}); }
     }
     if (r.arena) { setDoor(k, 'X'); arenaOn = true; banner = {text: r.kind === 'boss' ? r.name.replace('보스: ', '') + ' 등장!' : '문이 잠겼다! ' + (r.theme ? r.theme + ' · ' : '') + '모두 처치하세요', c: '#ff5233', t: 120}; snd(160, .3, 'square', .08, 80); }
@@ -1470,6 +1473,7 @@ function relicKill(e) {
   }
   if (has('bio') && e.k !== 'dummy' && Math.random() < .2) drops.push({x: cx, y: cy, vx: (Math.random() - .5) * 2, vy: -1.4, t: 0, hp: 3});
   if (has('hunter') && e.k !== 'dummy' && (run.huntK = (run.huntK || 0) + 1) % 20 === 0) { run.huntP = (run.huntP || 0) + 1; nums.push({x: P.x + P.w / 2, y: P.y - 10, t: 40, s: '물리 +1 (사냥 ' + run.huntK + ')', c: '#e8eef0', small: true}); }
+  if (has('swift8')) { P.skCd = Math.max(0, (P.skCd || 0) - 60); P.thrCd = Math.max(0, (P.thrCd || 0) - 60); }   // 신속 8
   if (has('coolloop') && P.skT != null && frame - P.skT < 60) { P.skT = null; P.coolFree = true; nums.push({x: P.x + P.w / 2, y: P.y - 10, t: 36, s: '쿨 초기화', c: '#ffa24d', small: true}); snd(1600, .06, 'square', .04, 2200); }
 }
 // 우클릭 기술을 쓴 순간(던지기·질주·내려찍기·전기톱 모드·점멸)
@@ -1526,7 +1530,7 @@ function dot(e, n, col) {
   e.hp = r1(e.hp - n); if (e.hp <= 0) killed(e);
 }
 // 화상(플라즈마 강화에서만): 3초 동안 0.5초마다 (플라즈마 × k)/2
-function addBurn(e, k) { if (e.hp > 0) e.burn = {t: Math.round(180 * (1 + xst('burnT') / 100)), n: Math.max(.1, r1(stat('z') * k / 2))}; }
+function addBurn(e, k) { if (e.hp > 0) e.burn = {t: Math.round(180 * (1 + xst('burnT') / 100)), n: Math.max(.1, r1(stat('z') * k / 2 * (has('ion8') ? 2 : 1)))}; }   // 이온 8: 화상 2배
 function damage(e, coef, kx, ky, big, forceCrit) {
   const fin = FIN; FIN = false;   // 메아리 칼날: 이 타격이 연타 마지막 타인가(안에서 이어지는 타격엔 안 넘김)
   if (e.hp <= 0) return;
@@ -1536,6 +1540,7 @@ function damage(e, coef, kx, ky, big, forceCrit) {
   const shadow = u0 && u0.shadow && P.shadowT > 0;   // 그림자: 질주 뒤 2초 안 첫 타는 방향 상관없이 확정 치명 + 치명 피해 +50%
   const open = has('opener') && run.opener; if (open) run.opener = false;   // 개전 신호탄: 이 방 첫 타
   const r = calcDmg(coef, forceCrit || open || back || shadow || has('exec') && e.k !== 'dummy' && e.hp <= e.max * .3);
+  if (r.crit && has('hone8')) big = true;   // 연마 8: 치명타는 큰 타격
   if (shadow) { P.shadowT = 0; { r.n = r1(r.n * (stat('critDmg') + 50) / stat('critDmg')); big = true; nums.push({x: e.x + e.w / 2, y: e.y - 12, t: 36, s: '그림자!', c: '#c9a2ff', small: true}); } }
   // 단단이: 앞에서 친 건 껍질이 막음(피해 20%). 위에서·뒤에서·전기만 있는 타격·멍한 동안은 그대로
   const shell = e.k === 'k' && e.st !== 'daze' && kx && Math.sign(kx) === -e.face && P.y + P.h > e.y + 3 && !(typeof coef === 'object' && coef.e && !coef.p && !coef.z);
@@ -1545,7 +1550,7 @@ function damage(e, coef, kx, ky, big, forceCrit) {
   if (gm !== 1) { r.n = Math.max(.1, r1(r.n * gm)); if (gm < 1) { r.crit = false; r.col = '#8a989e'; } }
   if (e.anchorT > 0) { r.n = r1(r.n * 3); e.anchorT = 0; big = true; }   // 닻 도끼로 끌어온 적: 첫 타 3배
   if (e.anchorMk > 0) r.n = r1(r.n * 1.1);   // 닻 표식(못 끌어오는 적): 받는 피해 +10%
-  if (mode === 'run') { let m = has('glass') ? 1.3 : 1; if (big) m *= 1 + (has('crush') ? .5 : 0) + (has('steel6') ? .25 : 0) + xst('big') / 100;
+  if (mode === 'run') { let m = has('glass') ? 1.3 : 1; if (big) m *= 1 + (has('crush') ? .5 : 0) + (has('steel8') ? .5 : has('steel6') ? .25 : 0) + xst('big') / 100;
     if (open) m *= 2;
     if (has('bigtgt') && (e.boss || NO_KB.has(e.k))) m *= 1.25;   // 대형 표적 조준기
     if (has('weak') && e.dazeT > frame) m *= 1.3;   // 약점 분석기
@@ -1578,6 +1583,7 @@ function damage(e, coef, kx, ky, big, forceCrit) {
     e.jl = (e.jl || []).filter(t => frame - t < 120); e.jl.push(frame);
     if (e.jl.length >= 4) { e.jl = []; e.jailCd = frame + 180; daze(e, 60); zaps.push({x1: e.x - 2, y1: e.y, x2: e.x + e.w + 2, y2: e.y + e.h, t: 10}, {x1: e.x + e.w + 2, y1: e.y, x2: e.x - 2, y2: e.y + e.h, t: 10}); nums.push({x: e.x + e.w / 2, y: e.y - 12, t: 40, s: '감금!', c: ELC.e, small: true}); }
   }
+  if (e.hp > 0 && (has('ion6') || has('ion8')) && !e.burn) addBurn(e, .2);   // 이온 6·8: 맞힌 적 화상(모든 타격)
   if (has('vamp') && !P.dead) { run.vac = (run.vac || 0) + dmg * .04; const h = Math.floor(run.vac); if (h > 0) { run.vac -= h; P.hp = Math.min(stat('hp'), P.hp + h); } }   // 흡혈 나노봇
   if (e.k === 'B') e.vx += kx * .15;
   else if (e.k === 'n') {}
@@ -1590,8 +1596,12 @@ function damage(e, coef, kx, ky, big, forceCrit) {
     e.vx = kx * (e.k === 'u' ? 2.4 : 1) * (has('recoil') ? 1.5 : 1); e.vy = ky * (e.k === 'u' ? .3 : 1); e.stun = Math.max(e.stun || 0, e.k === 'u' ? 22 : 14);
     if (has('recoil') && Math.abs(kx) >= 1) e.kbU = frame + 40;   // 반동 압축기: 날아가는 동안 벽에 박히면 피해   // 부풀이는 가벼워서 멀리 날아감(적 무리 쪽으로 쳐내기)
   }
-  if (r.crit && (has('static') || has('chg6'))) arcFrom(e, .8);
-  if (has('storm') && (run.stormN = (run.stormN || 0) + 1) % 5 === 0) arcFrom(e, 1.5);   // 뇌운 축전기
+  if (!ARCING) {   // 튀는 전기(튄 전기에서 또 튀진 않음)
+    if (r.crit && has('static')) arcFrom(e, .8);
+    if (r.crit && (has('chg6') || has('chg8'))) arcFrom(e, .8);   // 정전기 발생기와 겹침: 두 번 튐
+    else if (has('chg8') && Math.random() < .25) arcFrom(e, .8);
+  }
+  if (!ARCING && has('storm') && (run.stormN = (run.stormN || 0) + 1) % 5 === 0) arcFrom(e, 1.5);   // 뇌운 축전기
   if (e.hp <= 0) killed(e);
   return r;
 }
@@ -1611,8 +1621,9 @@ function hurt(sx, base = mode === 'run' || tch != null ? DIFF[chNow()].dmg : 12)
   P.hp -= n; P.inv = 60; shake = 5; hitstop = 4;
   nums.push({x: P.x + P.w / 2, y: P.y - 4, t: 40, s: n ? '-' + n : '막음', c: n ? '#ff5a5a' : '#9fb8ff'});
   if (blocked) burst(P.x + P.w / 2, P.y + P.h / 2, 10, ['#9fb8ff', '#e8eef0'], 1.6);
-  if (has('reactive') || has('armor6')) { burst(P.x + P.w / 2, P.y + P.h / 2, 16, ['#9fb8ff', '#ffffff'], 2.4);
-    for (const e of enemies) if (e.hp > 0 && e.room === cur && Math.hypot(e.x + e.w / 2 - P.x - P.w / 2, e.y + e.h / 2 - P.y - P.h / 2) < 30) damage(e, {p: 1, a: .5}, Math.sign(e.x - P.x || 1) * 2, -1.5); }
+  { const nw = (has('reactive') ? 1 : 0) + (has('armor6') || has('armor8') ? 1 : 0);   // 충격파: 반응 장갑 + 장갑 6·8 이 겹치면 더 넓고 셈
+    if (nw) { burst(P.x + P.w / 2, P.y + P.h / 2, 12 + nw * 6, ['#9fb8ff', '#ffffff'], 2 + nw * .6); if (nw > 1) ringFx(P.x + P.w / 2, P.y + P.h / 2, 40, ['#9fb8ff', '#ffffff']);
+      for (const e of enemies) if (e.hp > 0 && e.room === cur && Math.hypot(e.x + e.w / 2 - P.x - P.w / 2, e.y + e.h / 2 - P.y - P.h / 2) < 30 + (nw - 1) * 14) damage(e, scaleC({p: 1, a: .5}, nw), Math.sign(e.x - P.x || 1) * 2, -1.5); } }
   P.vx = Math.sign(P.x - sx || 1) * 2.2; P.vy = -2.4; P.atk = null; P.pull = null; P.slam = false; P.slamHop = false;
   snd(220, .22, 'square', .12, 70);
   if (P.hp <= 0 && has('lastcell')) {   // 최후의 셀: 버티고 부서짐
@@ -1939,7 +1950,6 @@ function updatePlayer() {
           if (u && u.weld && e.weldT > 0) weldHit(e);
           if (u && u.saw && !a.sawd && (P.sawG || 0) < u.sawMax) { a.sawd = true; P.sawG = Math.min(u.sawMax, (P.sawG || 0) + u.sawGain); if (P.sawG === u.sawMax) { nums.push({x: P.x + P.w / 2, y: P.y - 8, t: 36, s: '톱 가득!', c: '#ffd34d', small: true}); snd(900, .08, 'square', .04, 1400); } } }
         if (!P.ground && has('ember') && !e.burn) addBurn(e, .3);
-        if (has('ion6') && !e.burn) addBurn(e, .2);
         if (h.heavy) { hitstop = Math.max(hitstop, 6); shake = Math.max(shake, 7); noise(.2, .3, 90); }
       }
     }
@@ -2237,14 +2247,17 @@ function breakCrates(b) {
       if (tile(tx, ty) === '=') breakCrate(tx, ty);
 }
 // 아크 검기: 맞힌 적에서 가장 가까운 다른 적(48 안)에게 전기가 튐
+let ARCING = 0;
 function arcFrom(src, k, skip) {
+  ARCING++;
   let best = null, bd = 48;
   for (const o of enemies) { if (o === src || o === skip || o.hp <= 0 || o.room !== cur) continue; const d = Math.hypot(o.x - src.x, o.y - src.y); if (d < bd) { bd = d; best = o; } }
-  if (!best) return;
+  if (!best) { ARCING--; return; }
   zaps.push({x1: src.x + src.w / 2, y1: src.y + src.h / 2, x2: best.x + best.w / 2, y2: best.y + best.h / 2, t: 10});
   damage(best, {e: k * (1 + xst('arc') / 100)}, Math.sign(best.x - src.x || 1) * .6, -.6);
   snd(1800, .06, 'square', .04, 2600);
   if (has('loop') && !skip) arcFrom(best, k * .7, src);   // 전류 순환기: 한 번 더
+  ARCING--;
 }
 let runs = [], sats = [];
 // 위성 도끼: 작은 도끼 셋이 몸 둘레를 돎(닿은 적마다 0.4초에 한 번). 던지면 날아갔다가 제자리로 끌려 돌아옴
