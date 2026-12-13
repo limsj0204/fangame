@@ -1809,6 +1809,9 @@ const BIG_WT = .35, BIG_MAX = 2;   // 큰 방(가로·세로 2칸) 뽑힐 무게
 const RARE_PRICE = {c: .75, r: 1.1, e: 1.6};   // 상점 유물 값 = 챕터 기준값 × 등급 배수
 const SHOP_PRICE = [{relic: 95, relic2: 25, potion: 35, reroll: 20}, {relic: 160, relic2: 35, potion: 55, reroll: 30}, {relic: 230, relic2: 45, potion: 75, reroll: 40}];
 const DIFF = [{hp: 1, dmg: 12, cells: 1}, {hp: 1.8, dmg: 16, cells: 1.4}, {hp: 2.8, dmg: 20, cells: 1.8}];
+const MOB_HP_MUL = 1.3;    // 판(런)에서 일반 몬스터 체력 배율(보스 제외)
+const MOB_EXTRA = .3;      // 판(런) 전투방: 바닥 몬스터 수 대비 이만큼 더 나옴(같은 종류를 옆자리에)
+const EXTRA_K = 'ckgurbwvix';   // 더 나올 수 있는 바닥 몬스터(포탑·저격수·매달린 놈·둥지는 자리가 정해져 있어 제외)
 // ---------- 유물 · 가방 ----------
 // 태그 6종: 같은 태그를 2·4·6개 모으면 콤보. 육각 가방에서 한 줄(3~5칸)을 같은 태그로 다 채우면 그 태그 +1
 const TAGS = {   // 화면 아래 능력치 순서(물리 · 전기 · 플라즈마 · 치명 · 방어)에 맞춤, 신속은 끝
@@ -2888,7 +2891,7 @@ function spawn(k, x, y, room) {
   if (k === 'c') for (const d of [0, 3, -3, 6, -6]) { e.x += d; if (!overlapSolid(e)) break; e.x -= d; }   // 말랑이는 한 칸보다 길어서 벽에 박히지 않게
   if (k === 'g') e.y = e.fy + 99999;   // 땅속: 판정이 안 닿게 멀리
   if (k === 'j') { e.x = e.cx + Math.cos(e.a) * e.rx - e.w / 2; e.y = e.cy + Math.sin(e.a) * e.ry - e.h / 2; }
-  e.hp = Math.round(e.hp * D.hp); e.max = e.hp; e.dmg = k === 'B' || e.boss ? D.dmg + 6 : D.dmg;
+  e.hp = Math.round(e.hp * D.hp * (mode === 'run' && k !== 'B' && !e.boss ? MOB_HP_MUL : 1)); e.max = e.hp; e.dmg = k === 'B' || e.boss ? D.dmg + 6 : D.dmg;
   enemies.push(e);
   return e;
 }
@@ -2899,6 +2902,20 @@ function camFor(k, px, py) {
   const ax = (p, o0, r, v) => r <= v ? o0 - (v - r) / 2 : r - v < T ? o0 + r - v : Math.min(Math.max(p - v / 2, o0), o0 + r - v);
   return {x: ax(px, o.x, rw, vw), y: ax(py - 8, o.y, rh, vh)};
 }
+// 전투방에 몬스터 더: 바닥 몬스터 중 몇을 골라 1~3칸 옆 빈자리에 같은 종류를 하나 더(벽·함정 자리는 피함)
+function extraSpawns(r, o, k) {
+  const fl = r.spawns.filter(([ek]) => EXTRA_K.includes(ek)); if (!fl.length) return;
+  let n = Math.round(fl.length * MOB_EXTRA + Math.random() * .6);
+  const used = new Set(r.spawns.map(([, x, y]) => x + ',' + y));
+  for (let tries = 0; n > 0 && tries < 40; tries++) {
+    const [ek, tx, ty] = fl[Math.floor(Math.random() * fl.length)], dx = (Math.random() < .5 ? -1 : 1) * (1 + Math.floor(Math.random() * 3));
+    const wx = o.x / T + tx + dx, wy = o.y / T + ty;
+    if (tx + dx < 2 || tx + dx > r.w * RW - 3 || used.has((tx + dx) + ',' + ty)) continue;
+    if (isSolid(tile(wx, wy)) || isSolid(tile(wx, wy - 1)) || !isSolid(tile(wx, wy + 1)) && tile(wx, wy + 1) !== '-') continue;   // 서 있을 바닥이 있는 빈자리만
+    if (traps.some(t => Math.abs(t.x - (wx * T + 4)) < 12 && Math.abs(t.y - wy * T) < 16)) continue;
+    used.add((tx + dx) + ',' + ty); spawn(ek, o.x + (tx + dx) * T, o.y + ty * T, k); n--;
+  }
+}
 function enterRoom(k) {
   const prev = cur;
   cur = k; visited.add(k); pHist = [];
@@ -2908,6 +2925,7 @@ function enterRoom(k) {
   const r = ROOMS[k], o = roomOrigin(k);
   if (r.spawns.length && !cleared.has(k) && !enemies.some(e => e.room === k)) {
     for (const [ek, tx, ty] of r.spawns) spawn(ek, o.x + tx * T, o.y + ty * T, k);
+    if (mode === 'run' && r.kind === 'combat') extraSpawns(r, o, k);
     if (r.arena && run) relicRoomStart();
     if (r.arena) { setDoor(k, 'X'); arenaOn = true; banner = {text: r.kind === 'boss' ? r.name.replace('보스: ', '') + ' 등장!' : '문이 잠겼다! ' + (r.theme ? r.theme + ' · ' : '') + '모두 처치하세요', c: '#ff5233', t: 120}; snd(160, .3, 'square', .08, 80); }
   }
