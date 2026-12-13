@@ -670,7 +670,8 @@ function stat(k) {
   if (run && run.st && run.st[k]) v += run.st[k];   // 가방(육각 19칸)에 든 유물 + 태그 콤보
   return v;
 }
-const has = id => !!run && !!run.fx && run.fx.has(id);   // 가방에 든 유물 id · 콤보 효과(ion6 등)
+const has = id => !!run && !!run.fx && run.fx.has(id);   // 가방에 든 유물 id · 콤보 효과
+const xst = k => run && run.st && run.st[k] || 0;   // 유물 전용 수치(큰 타격·던진 도끼·튀는 전기·화상 시간·회수 속도, %)(ion6 등)
 const cdv = n => Math.round(n * (1 - Math.min(60, stat('cdr')) / 100));   // 쿨타임 감소(최대 60%)
 // 계수 합치기: 기본(숫자면 물리) + 강화 계수, mul 은 물리 배율
 function coefOf(base, extra, mul) {
@@ -734,31 +735,59 @@ const RARE = {c: {name: '일반', col: '#b8c4c9'}, r: {name: '고급', col: '#5a
 const RELICS = [
   {id: 'igniter', name: '플라즈마 점화기', rare: 'c', tags: ['ion'], desc: '플라즈마 +5', st: {z: 5}},
   {id: 'iontank', name: '이온 연료통', rare: 'c', tags: ['ion'], desc: '플라즈마 +3 · 최대 체력 +8', st: {z: 3, hp: 8}},
-  {id: 'nebula', name: '분홍 성운 결정', rare: 'r', tags: ['ion', 'hone'], desc: '플라즈마 +4 · 치명 +4%', st: {z: 4, crit: 4}},
+  {id: 'nebula', name: '분홍 성운 결정', rare: 'r', tags: ['ion', 'hone'], desc: '플라즈마 +5 · 치명 +6%', st: {z: 5, crit: 6}},
   {id: 'ember', name: '잔불 연료', rare: 'r', tags: ['ion'], desc: '플라즈마 +2 · 공중에서 맞히면 화상(플라즈마 0.3)', st: {z: 2}},
   {id: 'solar', name: '태양풍 노즐', rare: 'e', tags: ['ion'], one: true, desc: '화상 입은 적이 죽으면 플라즈마 폭발(주변 적, 플라즈마 1.2)'},
   {id: 'cell', name: '낡은 축전지', rare: 'c', tags: ['chg'], desc: '전기 +5', st: {e: 5}},
-  {id: 'insul', name: '절연 장갑판', rare: 'r', tags: ['chg', 'armor'], desc: '전기 +3 · 방어 +8', st: {e: 3, armor: 8}},
-  {id: 'coil', name: '과충전 코일', rare: 'r', tags: ['chg'], desc: '전기 +12 · 최대 체력 -10', st: {e: 12, hp: -10}},
+  {id: 'insul', name: '절연 장갑판', rare: 'r', tags: ['chg', 'armor'], desc: '전기 +4 · 방어 +10', st: {e: 4, armor: 10}},
+  {id: 'coil', name: '과충전 코일', rare: 'r', tags: ['chg'], desc: '전기 +8 · 최대 체력 -10', st: {e: 8, hp: -10}},
   {id: 'static', name: '정전기 발생기', rare: 'r', tags: ['chg', 'hone'], desc: '전기 +2 · 치명타가 나면 옆 적에게 전기가 튐(전기 0.8)', st: {e: 2}},
   {id: 'storm', name: '뇌운 축전기', rare: 'e', tags: ['chg'], one: true, desc: '5번 맞힐 때마다 가까운 적에게 번개(전기 1.5)'},
-  {id: 'scope', name: '조준 보정기', rare: 'c', tags: ['hone'], desc: '치명 +5%', st: {crit: 5}},
-  {id: 'whet', name: '우주 숫돌', rare: 'r', tags: ['hone', 'steel'], desc: '물리 +1 · 치명 피해 +20%', st: {p: 1, critDmg: 20}},
-  {id: 'cap', name: '함장 모자 장식', rare: 'r', tags: ['hone'], desc: '치명 피해 +35%', st: {critDmg: 35}},
+  {id: 'scope', name: '조준 보정기', rare: 'c', tags: ['hone'], desc: '치명 +10%', st: {crit: 10}},
+  {id: 'whet', name: '우주 숫돌', rare: 'r', tags: ['hone', 'steel'], desc: '물리 +1 · 치명 피해 +30%', st: {p: 1, critDmg: 30}},
+  {id: 'cap', name: '함장 모자 장식', rare: 'r', tags: ['hone'], desc: '치명 피해 +60%', st: {critDmg: 60}},
   {id: 'exec', name: '처형자의 날', rare: 'e', tags: ['hone'], one: true, desc: '체력이 30% 이하인 적에겐 항상 치명타'},
-  {id: 'blade', name: '단분자 날', rare: 'c', tags: ['steel'], desc: '물리 +2', st: {p: 2}},
-  {id: 'head', name: '무거운 도끼머리', rare: 'c', tags: ['steel'], desc: '물리 +3 · 공격 속도 -6%', st: {p: 3, aspd: -6}},
-  {id: 'grip', name: '충격 흡수 손잡이', rare: 'r', tags: ['steel', 'armor'], desc: '물리 +2 · 방어 +10', st: {p: 2, armor: 10}},
+  {id: 'blade', name: '단분자 날', rare: 'c', tags: ['steel'], desc: '물리 +1.5', st: {p: 1.5}},
+  {id: 'head', name: '무거운 도끼머리', rare: 'c', tags: ['steel'], desc: '물리 +2 · 공격 속도 -12%', st: {p: 2, aspd: -12}},
+  {id: 'grip', name: '충격 흡수 손잡이', rare: 'r', tags: ['steel', 'armor'], desc: '물리 +1 · 방어 +12', st: {p: 1, armor: 12}},
   {id: 'crush', name: '파쇄 도끼날', rare: 'e', tags: ['steel'], one: true, desc: '큰 타격(연타 마지막·내려찍기 등) 피해 +50%'},
-  {id: 'plate', name: '강화 장갑판', rare: 'c', tags: ['armor'], desc: '방어 +12', st: {armor: 12}},
+  {id: 'plate', name: '강화 장갑판', rare: 'c', tags: ['armor'], desc: '방어 +18', st: {armor: 18}},
   {id: 'suit', name: '보강 슈트', rare: 'c', tags: ['armor'], desc: '최대 체력 +15 · 방어 +4 (얻을 때 체력 15 회복)', st: {hp: 15, armor: 4}, now: () => { P.hp += 15; }},
   {id: 'reactive', name: '반응 장갑', rare: 'r', tags: ['armor'], desc: '방어 +8 · 맞으면 주변에 충격파', st: {armor: 8}},
   {id: 'regen', name: '재생 장갑', rare: 'e', tags: ['armor'], one: true, desc: '방어 +8 · 전투방을 정리하면 체력 8 회복', st: {armor: 8}},
-  {id: 'oil', name: '정밀 윤활유', rare: 'c', tags: ['swift'], desc: '공격 속도 +8%', st: {aspd: 8}},
+  {id: 'oil', name: '정밀 윤활유', rare: 'c', tags: ['swift'], desc: '공격 속도 +12%', st: {aspd: 12}},
   {id: 'fan', name: '냉각 팬', rare: 'c', tags: ['swift'], desc: '우클릭 쿨타임 -12%', st: {cdr: 12}},
-  {id: 'light', name: '경량 손잡이', rare: 'r', tags: ['swift', 'steel'], desc: '공격 속도 +7% · 물리 +1', st: {aspd: 7, p: 1}},
-  {id: 'boost', name: '과급기', rare: 'r', tags: ['swift', 'chg'], desc: '공격 속도 +6% · 전기 +4', st: {aspd: 6, e: 4}},
+  {id: 'light', name: '경량 손잡이', rare: 'r', tags: ['swift', 'steel'], desc: '공격 속도 +10% · 물리 +1', st: {aspd: 10, p: 1}},
+  {id: 'boost', name: '과급기', rare: 'r', tags: ['swift', 'chg'], desc: '공격 속도 +8% · 전기 +5', st: {aspd: 8, e: 5}},
   {id: 'adren', name: '아드레날린 펌프', rare: 'e', tags: ['swift'], one: true, desc: '적을 처치하면 3초 동안 공격 속도 +30%'},
+  // 수치형(일반: 태그 하나 · 고급: 태그 둘). wpn: 그 무기로 하는 판에만 나옴
+  {id: 'shard', name: '선체 파편 날', rare: 'c', tags: ['steel'], desc: '물리 +1 · 최대 체력 +8', st: {p: 1, hp: 8}},
+  {id: 'press', name: '압착 망치', rare: 'c', tags: ['steel'], desc: '큰 타격(연타 마지막·내려찍기 등) 피해 +20%', st: {big: 20}},
+  {id: 'weight', name: '무게추 고리', rare: 'c', tags: ['steel'], wpn: 0, desc: '던진 도끼 피해 +30% (기본 도끼 전용)', st: {thr: 30}},
+  {id: 'copper', name: '구리 코일', rare: 'c', tags: ['chg'], desc: '전기 +3 · 공격 속도 +4%', st: {e: 3, aspd: 4}},
+  {id: 'battery', name: '예비 배터리', rare: 'c', tags: ['chg'], desc: '전기 +4 · 최대 체력 +6', st: {e: 4, hp: 6}},
+  {id: 'rod', name: '피뢰침', rare: 'c', tags: ['chg'], desc: '튀는 전기(정전기·뇌운·뇌격 번개 등) 피해 +30%', st: {arc: 30}},
+  {id: 'accel', name: '연소 촉진제', rare: 'c', tags: ['ion'], desc: '화상 지속 시간 +50%', st: {burnT: 50}},
+  {id: 'torch', name: '플라즈마 토치', rare: 'c', tags: ['ion'], desc: '플라즈마 +4 · 공격 속도 +4%', st: {z: 4, aspd: 4}},
+  {id: 'drop', name: '분홍 연료 방울', rare: 'c', tags: ['ion'], desc: '플라즈마 +4 (얻을 때 체력 15 회복)', st: {z: 4}, now: () => { P.hp = Math.min(stat('hp'), P.hp + 15); }},
+  {id: 'lens', name: '망원 렌즈', rare: 'c', tags: ['hone'], desc: '치명 +6% · 치명 피해 +20%', st: {crit: 6, critDmg: 20}},
+  {id: 'sticker', name: '표적 스티커', rare: 'c', tags: ['hone'], desc: '치명 피해 +40%', st: {critDmg: 40}},
+  {id: 'patch', name: '선체 패치', rare: 'c', tags: ['armor'], desc: '방어 +10 · 최대 체력 +8', st: {armor: 10, hp: 8}},
+  {id: 'gel', name: '충격 젤', rare: 'c', tags: ['armor'], desc: '방어 +10 (얻을 때 체력 20 회복)', st: {armor: 10}, now: () => { P.hp = Math.min(stat('hp'), P.hp + 20); }},
+  {id: 'helmet', name: '보호 헬멧', rare: 'c', tags: ['armor'], desc: '최대 체력 +20', st: {hp: 20}},
+  {id: 'glove', name: '가벼운 장갑', rare: 'c', tags: ['swift'], desc: '공격 속도 +6% · 우클릭 쿨타임 -8%', st: {aspd: 6, cdr: 8}},
+  {id: 'drink', name: '에너지 음료', rare: 'c', tags: ['swift'], desc: '공격 속도 +8% · 최대 체력 +6', st: {aspd: 8, hp: 6}},
+  {id: 'magnet', name: '회수 자석', rare: 'c', tags: ['swift'], wpn: 0, desc: '던진 도끼가 40% 빨리 돌아옴 (기본 도끼 전용)', st: {ret: 40}},
+  {id: 'ration', name: '비상 식량', rare: 'c', tags: [], desc: '최대 체력 +10 (얻을 때 체력 30 회복)', st: {hp: 10}, now: () => { P.hp = Math.min(stat('hp'), P.hp + 30); }},
+  {id: 'pouch', name: '셀 주머니', rare: 'c', tags: [], desc: '얻을 때 연료 셀 +40', now: () => { run.cells += 40; }},
+  {id: 'fuse', name: '융합 도끼날', rare: 'r', tags: ['steel', 'ion'], desc: '물리 +1 · 플라즈마 +5', st: {p: 1, z: 5}},
+  {id: 'wire', name: '전선 다발', rare: 'r', tags: ['chg', 'steel'], desc: '전기 +5 · 물리 +1', st: {e: 5, p: 1}},
+  {id: 'filter', name: '이온 필터', rare: 'r', tags: ['ion', 'armor'], desc: '플라즈마 +5 · 방어 +10', st: {z: 5, armor: 10}},
+  {id: 'coolant', name: '과열 냉각수', rare: 'r', tags: ['ion', 'swift'], desc: '플라즈마 +5 · 우클릭 쿨타임 -10%', st: {z: 5, cdr: 10}},
+  {id: 'scale', name: '정밀 저울', rare: 'r', tags: ['hone', 'chg'], desc: '치명 +6% · 전기 +5', st: {crit: 6, e: 5}},
+  {id: 'charm', name: '행운 부적', rare: 'r', tags: ['hone', 'armor'], desc: '치명 +8% · 방어 +10', st: {crit: 8, armor: 10}},
+  {id: 'knee', name: '무릎 보호대', rare: 'r', tags: ['armor', 'swift'], desc: '방어 +10 · 공격 속도 +8%', st: {armor: 10, aspd: 8}},
+  {id: 'reflex', name: '반사 신경 칩', rare: 'r', tags: ['swift', 'hone'], desc: '공격 속도 +10% · 치명 +6%', st: {aspd: 10, crit: 6}},
   // 무태그 특수 유물: 콤보엔 안 들어가지만 판을 바꿈
   {id: 'vamp', name: '흡혈 나노봇', rare: 'r', tags: [], one: true, desc: '최대 체력 -20 · 준 피해의 4%만큼 체력 회복', st: {hp: -20}},
   {id: 'nut', name: '행운의 너트', rare: 'r', tags: [], one: true, desc: '유물 선택지 +1 (얻을 때 리롤권 +1)', now: () => { run.rerolls++; }},
@@ -1028,7 +1057,7 @@ function nextMap() {
 // 등급을 먼저 굴리고 그 등급에서 하나(희귀·무태그는 이미 가졌으면 제외, ex 는 이번에 이미 뽑은 것)
 function pickRelic(rnd, odds, ex) {
   const roll = rnd() * 100, want = roll < odds[0] ? 'c' : roll < odds[0] + odds[1] ? 'r' : 'e';
-  const ok = r => !ex.includes(r.id) && !(r.one && owned(r.id));
+  const ok = r => !ex.includes(r.id) && !(r.one && owned(r.id)) && (r.wpn == null || r.wpn === wpn);
   let pool = RELICS.filter(r => r.rare === want && ok(r)); if (!pool.length) pool = RELICS.filter(ok);
   return pool.length ? pool[Math.floor(rnd() * pool.length)].id : null;
 }
@@ -1362,7 +1391,7 @@ function dot(e, n, col) {
   e.hp = r1(e.hp - n); if (e.hp <= 0) killed(e);
 }
 // 화상(플라즈마 강화에서만): 3초 동안 0.5초마다 (플라즈마 × k)/2
-function addBurn(e, k) { if (e.hp > 0) e.burn = {t: 180, n: Math.max(.1, r1(stat('z') * k / 2))}; }
+function addBurn(e, k) { if (e.hp > 0) e.burn = {t: Math.round(180 * (1 + xst('burnT') / 100)), n: Math.max(.1, r1(stat('z') * k / 2))}; }
 function damage(e, coef, kx, ky, big, forceCrit) {
   if (e.hp <= 0) return;
   if (e.k === 'u') e.awake = true;
@@ -1379,7 +1408,7 @@ function damage(e, coef, kx, ky, big, forceCrit) {
   if (gm !== 1) { r.n = Math.max(.1, r1(r.n * gm)); if (gm < 1) { r.crit = false; r.col = '#8a989e'; } }
   if (e.anchorT > 0) { r.n = r1(r.n * 3); e.anchorT = 0; big = true; }   // 닻 도끼로 끌어온 적: 첫 타 3배
   if (e.anchorMk > 0) r.n = r1(r.n * 1.1);   // 닻 표식(못 끌어오는 적): 받는 피해 +10%
-  if (mode === 'run') { let m = has('glass') ? 1.3 : 1; if (big) m *= 1 + (has('crush') ? .5 : 0) + (has('steel6') ? .25 : 0); if (m !== 1) r.n = Math.max(.1, r1(r.n * m)); }
+  if (mode === 'run') { let m = has('glass') ? 1.3 : 1; if (big) m *= 1 + (has('crush') ? .5 : 0) + (has('steel6') ? .25 : 0) + xst('big') / 100; if (m !== 1) r.n = Math.max(.1, r1(r.n * m)); }
   const dmg = r.n;
   /*LOG*/
   e.hit = 6;
@@ -1453,7 +1482,7 @@ function throwAxe() {
 function recall(manual) {
   if (axe.st === 'hand' || axe.st === 'ret') return;
   const u = curUpg();
-  axe.st = 'ret'; axe.tgt = null; axe.hitSet = new Set(); axe.retV = 1.8;
+  axe.st = 'ret'; axe.tgt = null; axe.hitSet = new Set(); axe.retV = 1.8 * (1 + xst('ret') / 100);
   snd(900, .06, 'square', .04, 1400);
 }
 // 닻 도끼: 박힌 적을 손앞으로 끌어옴(공중 해파리도 — 궤도째 옮겨 옴). 못 움직이는 적(포탑·도크·차원문·크레인·알)·보스는 예전처럼 내가 끌려감
@@ -1486,7 +1515,7 @@ function updateAxe() {
         if (e.hp <= 0 || axe.hitSet.has(e)) continue;
         if (axe.x > e.x - 2 && axe.x < e.x + e.w + 2 && axe.y > e.y - 2 && axe.y < e.y + e.h + 2) {
           axe.hitSet.add(e);
-          damage(e, curUpg() && curUpg().axe || 3, Math.sign(axe.vx) * 1.2, -1); huntKill(e);
+          damage(e, thrC(curUpg() && curUpg().axe || 3), Math.sign(axe.vx) * 1.2, -1); huntKill(e);
           if (e.k !== 'dummy' && e.hp > 0 || e.k === 'dummy') { axe.st = 'stuckE'; axe.tgt = e; axe.ox = axe.x - e.x; axe.oy = axe.y - e.y; axe.ang = Math.atan2(axe.vy, axe.vx); sTunk(); return; }
         }
       }
@@ -1518,12 +1547,12 @@ function updateAxe() {
     axe.x = e.x + Math.min(Math.max(axe.ox, 0), e.w); axe.y = e.y + Math.min(Math.max(axe.oy, 0), e.h);
   } else if (axe.st === 'ret') {
     const h = hand(), dx = h.x - axe.x, dy = h.y - axe.y, d = Math.hypot(dx, dy);
-    axe.retV = Math.min(axe.retV + .25, 5.2);
+    { const rm = 1 + xst('ret') / 100; axe.retV = Math.min(axe.retV + .25 * rm, 5.2 * rm); }
     if (d < axe.retV + 2) { axe.st = 'hand'; axeHome(); snd(1200, .05, 'square', .04); return; }   // 도끼가 손에 돌아오면 어떻게 왔든(회수·끌려가기·방 이동) 잠깐 못 던짐
     axe.x += dx / d * axe.retV; axe.y += dy / d * axe.retV;
     for (const e of enemies) {
       if (e.hp <= 0 || axe.hitSet.has(e)) continue;
-      if (axe.x > e.x - 3 && axe.x < e.x + e.w + 3 && axe.y > e.y - 3 && axe.y < e.y + e.h + 3) { axe.hitSet.add(e); damage(e, curUpg() && curUpg().axe || 2, dx / d * 1.5, -1.2); }
+      if (axe.x > e.x - 3 && axe.x < e.x + e.w + 3 && axe.y > e.y - 3 && axe.y < e.y + e.h + 3) { axe.hitSet.add(e); damage(e, thrC(curUpg() && curUpg().axe || 2), dx / d * 1.5, -1.2); }
     }
   }
   if (axe.st === 'stuck' || axe.st === 'stuckE') {
@@ -1919,7 +1948,7 @@ function pullHit(e, dx) {
       if (o.hp <= 0 || o.room !== cur || o.under || o.hid) continue;
       const ox = o.x + o.w / 2, oy = o.y + o.h / 2;
       if (Math.hypot(ox - cx, oy - cy) > 40 + Math.max(o.w, o.h) / 2) continue;
-      damage(o, {e: pb}, Math.sign(ox - cx || dx || P.face) * 1.2, -1.2); huntKill(o);
+      damage(o, {e: pb * (1 + xst('arc') / 100)}, Math.sign(ox - cx || dx || P.face) * 1.2, -1.2); huntKill(o);
       if (o !== e) zaps.push({x1: cx, y1: cy, x2: ox, y2: oy, t: 10});
     }
     for (let i = 0; i < 8; i++) { const a = i / 8 * 6.283; zaps.push({x1: cx, y1: cy, x2: cx + Math.cos(a) * 30, y2: cy + Math.sin(a) * 22, t: 7}); }
@@ -2034,10 +2063,9 @@ function arcFrom(src, k) {
   for (const o of enemies) { if (o === src || o.hp <= 0 || o.room !== cur) continue; const d = Math.hypot(o.x - src.x, o.y - src.y); if (d < bd) { bd = d; best = o; } }
   if (!best) return;
   zaps.push({x1: src.x + src.w / 2, y1: src.y + src.h / 2, x2: best.x + best.w / 2, y2: best.y + best.h / 2, t: 10});
-  damage(best, {e: k}, Math.sign(best.x - src.x || 1) * .6, -.6);
+  damage(best, {e: k * (1 + xst('arc') / 100)}, Math.sign(best.x - src.x || 1) * .6, -.6);
   snd(1800, .06, 'square', .04, 2600);
 }
-// 부메랑 도끼가 지나간 자리 불꽃: 0.7초 남음, 닿은 적에게 화상(적마다 0.5초에 한 번)
 let runs = [], sats = [];
 // 위성 도끼: 작은 도끼 셋이 몸 둘레를 돎(닿은 적마다 0.4초에 한 번). 던지면 날아갔다가 제자리로 끌려 돌아옴
 function updateSats() {
@@ -2063,6 +2091,7 @@ function updateSats() {
   }
 }
 const scaleC = (c, m) => { const o = typeof c === 'number' ? {p: c} : {...c}; for (const k in o) o[k] *= m; return o; };
+const thrC = c => xst('thr') ? scaleC(c, 1 + xst('thr') / 100) : c;   // 무게추 고리: 던진 도끼 피해
 // 바닥을 타고 달리는 공격(뇌신 번개 · 용암 불길): 벽이나 낭떠러지에서 멈춤, 적마다 한 번
 function updateRuns() {
   for (const r of runs) {
