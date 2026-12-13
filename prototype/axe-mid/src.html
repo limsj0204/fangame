@@ -645,9 +645,9 @@ let bonus = {}, upg = [0, 0, 0, 0];
 // 도끼별 강화 갈래(기본 도끼·손도끼 4갈래, 나머지는 아직 2갈래. 테스트: U 키로 기본 → 갈래 1 → … → 기본). st 능력치 보너스(그 도끼를 들었을 때만),
 // hit 휘두르기·기술에 더하는 계수, hitMul 물리 계수 배율, 나머지는 갈래 고유 기능
 const UPG = [
-  [{name: '닻 도끼', short: '물리 · 박힌 적을 끌어와 기절 · 첫 타 2.5배', el: 'p', desc: '물리 · 박힌 적을 내 쪽으로 끌어옴(도착하면 물리 4·0.5초 기절) · 끌어온 직후 첫 타 피해 2.5배 · 못 움직이는 적·보스에겐 내가 끌려감', axe: {p: 4}, yank: true},
+  [{name: '닻 도끼', short: '물리 · 박힌 적을 끌어와 기절 · 첫 타 3배', el: 'p', desc: '물리 · 박힌 적을 내 쪽으로 끌어옴(도착하면 물리 6·0.5초 기절) · 끌어온 직후 첫 타 피해 3배 · 못 움직이는 적·보스에겐 내가 끌려감', axe: {p: 5}, yank: true},
    {name: '뇌격 도끼', short: '전기 · 끌려가 치면 주변 적 모두 감전', el: 'e', desc: '전기 · 휘두르기 + 전기 0.6 · 끌려가 치는 순간 번개가 터져 주변(5칸) 적 모두 감전(전기 1.5)', hit: {e: .6}, axe: {p: 2, e: 1}, pullBolt: 1.5},
-   {name: '부메랑 도끼', short: '플라즈마 · 휘어 돌아오는 부메랑 · 불꽃 자국', el: 'z', desc: '플라즈마 · 던지면 박히지 않고 휘어 돌아오는 부메랑(적을 뚫음, 쿨 1.7초) · 지나간 자리에 불꽃(화상) · 끌려가기 없음', hit: {z: .3}, axe: {p: 1.5, z: 2}, boomer: true, cd: 100},
+   {name: '부메랑 도끼', short: '플라즈마 · 휘어 돌아오는 부메랑 · 불꽃 자국', el: 'z', desc: '플라즈마 · 던지면 박히지 않고 휘어 돌아오는 부메랑(적을 뚫음, 쿨 1.7초) · 지나간 자리에 불꽃(화상) · 끌려가기 없음', hit: {z: .3}, axe: {p: 2, z: 2.6}, boomer: true, cd: 100},
    {name: '작살 도끼', short: '치명 · 끌려가 치기 확정 치명 · 죽이면 바로 다시', el: 'crit', desc: '치명타 · 치명 +15% · 끌려가 치기는 반드시 치명타 · 그 한 방으로 죽이면 바로 다시 던질 수 있음', st: {crit: 15}, axe: {p: 3}, pullCrit: true, hunt: true}],
   [{name: '뼈부수기 손도끼', short: '물리 · 같은 적 5번 치면 부서짐 · 받는 물리 +30%', el: 'p', desc: '물리 · 같은 적을 칠 때마다 금 1(질주 베기는 2) · 금 5개면 부서짐: 물리 3 추가·0.5초 기절(보스는 기절 안 함) · 그 뒤 5초 동안 그 적이 받는 물리 피해 +30%, 그동안 금이 안 쌓임 · 2초 안 치면 금이 하나씩 사라짐', hitMul: 1.15, crack: true},
    {name: '축전 손도끼', short: '전기 · 때리면 스파크 · 질주가 스파크를 써서 강해짐', el: 'e', desc: '전기 · 휘두르기 + 전기 0.6 · 맞힐 때마다 스파크 1(최대 10) · 질주 베기가 스파크를 모두 써서 더 길고 세짐(스파크당 전기 0.6) · 지나간 길에 번개', hit: {e: .6}, spark: true},
@@ -655,7 +655,7 @@ const UPG = [
    {name: '그림자 손도끼', short: '치명 · 등 뒤 확정 치명 · 질주 뒤 첫 타 그림자', el: 'crit', desc: '치명타 · 치명 +10% · 등 뒤에서 치면 반드시 치명타 · 질주 베기가 처음 닿은 적 뒤로 돌아감(막혀 있으면 그대로) · 질주로 맞힌 뒤 2초 안 첫 타는 반드시 치명타, 치명 피해 +50%', st: {crit: 10}, backstab: true, shadow: true}],
   [{name: '해머 대도끼', short: '물리 · 꾹 눌러 3단 모으기 · 3단은 방 전체 기절', el: 'p', desc: '물리 · 휘두르기를 꾹 누르면 모음(0.33초마다 1단, 피해 1.4·1.9·2.5배) · 3단(1초)으로 내리치면 방 안 땅 위 적 모두 1.5초 기절(보스 제외)', hitMul: 1.1, hold: 120, hammer: true},
    {name: '뇌신 대도끼', short: '전기 · 높이 뛰어 번개처럼 내려찍기 · 바닥 번개 셋', el: 'e', desc: '전기 · 내려찍기가 높이 뛰어올라 마우스 쪽으로 번개처럼 꽂힘 · 높이 떨어질수록 셈(최대 2배) · 착지하면 바닥을 달리는 번개 셋(전기)', hit: {e: .3}, shock: {e: .6}, thunder: true},
-   {name: '용암 대도끼', short: '플라즈마 · 휘두르면 바닥에 불길 · 모을수록 멀리', el: 'z', desc: '플라즈마 · 휘두르기 + 플라즈마 0.6 · 휘두르면 바닥을 타고 불길이 굴러감(플라즈마 1.2·화상) · 꾹 눌러 모을수록 멀리(최대 1초)', hit: {z: .6}, hold: 60, lava: true},
+   {name: '용암 대도끼', short: '플라즈마 · 휘두르면 바닥에 불길 · 모을수록 멀리·세게', el: 'z', desc: '플라즈마 · 휘두르기 + 플라즈마 0.6 · 휘두르면 바닥을 타고 불길이 굴러감(플라즈마 1.2·화상) · 꾹 눌러 모을수록 멀리·세게(최대 1초: 휘두르기 1.8배, 불길 플라즈마 3.5·화상 2배)', hit: {z: .6}, hold: 60, lava: true},
    {name: '전기톱 대도끼', short: '치명 · 맞히면 톱 게이지 · 우클릭 꾹 = 마우스 쪽으로 전기톱(치명↑)', el: 'crit', desc: '치명타 · 치명 +10% · 휘둘러 적을 맞힐 때마다 톱 게이지 +0.5초(한 번 휘두를 때 1번, 최대 3초) · 우클릭을 꾹 누르는 동안 게이지를 쓰며 마우스 쪽으로 전기톱(내려찍기 대신): 닿은 적을 계속 갈아냄(물리 1.1 + 전기 0.4, 0.13초마다) · 작동 중 치명 +30%·치명 피해 +50%, 일반 적은 붙잡힘 · 떼면 남은 게이지는 그대로', st: {crit: 10}, saw: true, sawMax: 180, sawGain: 30}],
   [{name: '위성 도끼', short: '물리 · 작은 도끼 셋이 몸 둘레를 돎 · 휘두르면 하나씩 날아갔다 돌아옴', el: 'p', desc: '물리 · 작은 도끼 셋이 몸 둘레를 돌며 닿은 적을 벰(물리 0.6) · 휘두르면 검기 대신 하나씩 마우스 쪽으로 날아갔다 돌아옴(갈 때·올 때 각각 물리 1.6, 적을 뚫음) · 셋 다 나가 있으면 보통 검기', sat: true, satOrb: {p: .6}, satThrow: {p: 1.6}},
    {name: '번개 검기', short: '전기 · 검기가 적을 맞히면 다음 적으로 꺾임(최대 3번)', el: 'e', desc: '전기 · 검기 + 전기 0.4 · 검기가 적을 맞히면 가까운 다른 적에게 꺾여 날아감(최대 3번, 꺾일 때마다 빨라짐)', hit: {e: .4}, chain: 3},
@@ -1377,7 +1377,7 @@ function damage(e, coef, kx, ky, big, forceCrit) {
   const gm = mobGuard(e, kx, big);
   if (gm === 0) { e.hit = 3; nums.push({x: e.x + e.w / 2, y: e.y - 2, t: 30, s: '막음', c: '#8a989e', small: true}); burst(e.x + (e.face > 0 ? e.w : 0), e.y + e.h / 2, 5, ['#ffffff', '#5ef0c8'], 1.2); sTunk(); e.vx = kx * .3; hitstop = Math.max(hitstop, 1); return; }
   if (gm !== 1) { r.n = Math.max(.1, r1(r.n * gm)); if (gm < 1) { r.crit = false; r.col = '#8a989e'; } }
-  if (e.anchorT > 0) { r.n = r1(r.n * 2.5); e.anchorT = 0; big = true; }   // 닻 도끼로 끌어온 적: 첫 타 2.5배
+  if (e.anchorT > 0) { r.n = r1(r.n * 3); e.anchorT = 0; big = true; }   // 닻 도끼로 끌어온 적: 첫 타 3배
   if (mode === 'run') { let m = has('glass') ? 1.3 : 1; if (big) m *= 1 + (has('crush') ? .5 : 0) + (has('steel6') ? .25 : 0); if (m !== 1) r.n = Math.max(.1, r1(r.n * m)); }
   const dmg = r.n;
   /*LOG*/
@@ -1486,7 +1486,7 @@ function updateAxe() {
         if (e.hp <= 0 || axe.hitSet.has(e)) continue;
         if (axe.x > e.x - 2 && axe.x < e.x + e.w + 2 && axe.y > e.y - 2 && axe.y < e.y + e.h + 2) {
           axe.hitSet.add(e);
-          damage(e, curUpg() && curUpg().axe || 2, Math.sign(axe.vx) * 1.2, -1); huntKill(e);
+          damage(e, curUpg() && curUpg().axe || 3, Math.sign(axe.vx) * 1.2, -1); huntKill(e);
           if (e.k !== 'dummy' && e.hp > 0 || e.k === 'dummy') { axe.st = 'stuckE'; axe.tgt = e; axe.ox = axe.x - e.x; axe.oy = axe.y - e.y; axe.ang = Math.atan2(axe.vy, axe.vx); sTunk(); return; }
         }
       }
@@ -1513,7 +1513,7 @@ function updateAxe() {
         sTunk(); burst(axe.x, axe.y, 5, ['#ff6fc0', '#ffd34d'], 1.2); }
       for (const e of enemies) {
         if (e.hp <= 0 || e.room !== cur || e.under || e.hid || axe.hitSet.has(e)) continue;
-        if (axe.x > e.x - 3 && axe.x < e.x + e.w + 3 && axe.y > e.y - 3 && axe.y < e.y + e.h + 3) { axe.hitSet.add(e); damage(e, u.axe || 2, Math.sign(axe.vx || 1) * 1.2, -1); addBurn(e, .25); }
+        if (axe.x > e.x - 3 && axe.x < e.x + e.w + 3 && axe.y > e.y - 3 && axe.y < e.y + e.h + 3) { axe.hitSet.add(e); damage(e, u.axe || 3, Math.sign(axe.vx || 1) * 1.2, -1); addBurn(e, .25); }
       }
     }
     if (axe.t % 2 === 0) flames.push({x: axe.x, y: axe.y, t: 40});
@@ -1530,7 +1530,7 @@ function updateAxe() {
     axe.x = e.x + Math.min(Math.max(axe.ox, 0), e.w); axe.y = e.y + Math.min(Math.max(axe.oy, 0), e.h);
     if (frame % 2 === 0) parts.push({x: ex, y: ey, vx: 0, vy: 0, life: 10, c: '#e8eef0', g: 0});
     if (d < 5 || axe.t > 45 || (r.hx && r.hy)) {   // 도착: 0.5초 기절, 1초 안에 친 첫 타 2배
-      e.freeze = 0; e.vx = 0; e.vy = 0; damage(e, upCoef(4), P.face * .3, -1); e.stun = 30; e.anchorT = 60; e.hit = 4;
+      e.freeze = 0; e.vx = 0; e.vy = 0; damage(e, upCoef(6), P.face * .3, -1); e.stun = 30; e.anchorT = 60; e.hit = 4;
       if (e.k === 'm') e.st = 'fall';
       if (e.k === 'j') { e.cx = e.x + e.w / 2 - Math.cos(e.a) * e.rx; e.cy = e.y + e.h / 2 - Math.sin(e.a) * e.ry - Math.sin(e.ph); e.ox = e.oy = 0; }   // 해파리: 끌려온 자리에서 다시 궤도
       burst(e.x + e.w / 2, e.y + e.h / 2, 10, ['#e8eef0', '#ffd34d'], 1.8); shake = Math.max(shake, 3); sTunk();
@@ -1907,7 +1907,7 @@ function blink() {
   snd(1300, .12, 'sine', .07, 500);
 }
 function pullHit(e, dx) {
-  damage(e, upCoef(4), Math.sign(dx || P.face) * 3, -2.5, true, curUpg() && curUpg().pullCrit);
+  damage(e, upCoef(5), Math.sign(dx || P.face) * 3, -2.5, true, curUpg() && curUpg().pullCrit);
   huntKill(e);
   const pb = curUpg() && curUpg().pullBolt;
   if (pb) {   // 뇌격 도끼: 끌려가 친 자리에서 번개가 터짐 — 반경 40 안 적 모두 감전(맞은 적 포함)
@@ -1935,8 +1935,8 @@ function standingOnPlatform() {
 const KB_LIGHT = {ground: [.5, -.6], air: [.2, -1.5]};
 const WEAPONS = [
   {name: '기본 도끼', desc: '균형형 · 휙휙 2연타 · 우클릭 던지기·끌려가기', col: ['#f7fbfb', '#c8f5f1', '#8fe0dc'], hits: [
-    {anim: 'attack1', a0: 4, a1: 9, end: 10, auto: true, dmg: 2, kb: {ground: [1.2, -1], air: [.5, -1.6]}, reach: 18, up: 22, arc: [-45, 65], lunge: .7},
-    {anim: 'attack2', a0: 4, a1: 9, r3: 15, end: 21, dmg: 2, big: true, kb: {ground: [1.4, -4.0], air: [.9, -2.2]}, reach: 18, up: 22, arc: [80, -70], lunge: 1}]},
+    {anim: 'attack1', a0: 4, a1: 9, end: 10, auto: true, dmg: 2.3, kb: {ground: [1.2, -1], air: [.5, -1.6]}, reach: 18, up: 22, arc: [-45, 65], lunge: .7},
+    {anim: 'attack2', a0: 4, a1: 9, r3: 15, end: 21, dmg: 2.3, big: true, kb: {ground: [1.4, -4.0], air: [.9, -2.2]}, reach: 18, up: 22, arc: [80, -70], lunge: 1}]},
   {name: '손도끼', desc: '빠른 4연타 · 짧은 사거리 · 우클릭 질주 베기', col: ['#fff8e6', '#ffe08a', '#d9a24a'], hits: [
     {anim: 'attack1', a0: 2, a1: 5, end: 6, auto: true, dmg: 1, kb: KB_LIGHT, reach: 14, up: 19, arc: [-40, 60], lunge: .5},
     {anim: 'attack2', a0: 2, a1: 5, r3: 8, end: 11, dmg: 1, kb: KB_LIGHT, reach: 14, up: 19, arc: [70, -60], lunge: .5},
@@ -2088,9 +2088,10 @@ function heavyRelease(a, u) {
       nums.push({x: cx, y: P.y - 14, t: 40, s: '대지 울림!', c: '#ffc07a'});
     }
   }
-  if (u.lava) {
+  if (u.lava) {   // 모을수록 휘두르기 최대 1.8배, 불길 플라즈마 1.2→3.5, 화상 0.4→0.8, 멀리
     const f = Math.min(1, ch / u.hold);
-    runs.push({x: cx + P.face * 10, y: by, dir: P.face, sp: 2.6, left: 50 + 150 * f, coef: {z: 1.2}, burn: .4, el: 'z', hits: new Set()});
+    if (f > .2) a.mul = 1 + .8 * f;
+    runs.push({x: cx + P.face * 10, y: by, dir: P.face, sp: 2.6, left: 50 + 150 * f, coef: {z: 1.2 + 2.3 * f}, burn: .4 + .4 * f, el: 'z', hits: new Set()});
     noise(.12, .14, 400);
   }
 }
