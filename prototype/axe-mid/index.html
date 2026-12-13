@@ -1799,6 +1799,7 @@ const RELICS = [
   {id: 'patch', name: '선체 패치', rare: 'c', tags: ['armor'], desc: '방어 +10 · 최대 체력 +8', st: {armor: 10, hp: 8}},
   {id: 'gel', name: '충격 젤', rare: 'c', tags: ['armor'], desc: '방어 +10 (얻을 때 체력 20 회복)', st: {armor: 10}, now: () => { P.hp = Math.min(stat('hp'), P.hp + 20); }},
   {id: 'helmet', name: '보호 헬멧', rare: 'c', tags: ['armor'], desc: '최대 체력 +20', st: {hp: 20}},
+  {id: 'turtle', name: '거북이 인형', rare: 'r', tags: ['armor'], one: true, desc: '받는 피해 -2 (방어 계산 뒤 · 최소 1)'},
   {id: 'glove', name: '가벼운 장갑', rare: 'c', tags: ['swift'], desc: '공격 속도 +6% · 우클릭 쿨타임 -8%', st: {aspd: 6, cdr: 8}},
   {id: 'drink', name: '에너지 음료', rare: 'c', tags: ['swift'], desc: '공격 속도 +8% · 최대 체력 +6', st: {aspd: 8, hp: 6}},
   {id: 'magnet', name: '회수 자석', rare: 'c', tags: ['swift'], wpn: 0, desc: '던진 도끼가 40% 빨리 돌아옴 (기본 도끼 전용)', st: {ret: 40}},
@@ -2726,6 +2727,7 @@ function hurt(sx, base = mode === 'run' || tch != null ? DIFF[chNow()].dmg : 12)
   if (has('revenge')) P.revT = 180;
   let n = base * 100 / (100 + stat('armor'));
   if (has('glass')) n *= 1.5;
+  if (has('turtle')) n -= 2;   // 거북이 인형
   n = Math.max(1, Math.round(n));
   const blocked = Math.min(P.shield, n); P.shield -= blocked; n -= blocked;
   P.hp -= n; P.inv = 60; shake = 5; hitstop = 4;
