@@ -2313,7 +2313,7 @@ function enterRoom(k) {
   const prev = cur;
   cur = k; visited.add(k); pHist = [];
   if (axe.st !== 'hand') axeHome();
-  axe.st = 'hand'; P.pull = null; ebul = []; pbul = []; parts = []; booms = []; haz = []; flames = []; runs = []; for (const q of sats) { q.st = 'orb'; q.hits.clear(); }
+  axe.st = 'hand'; P.pull = null; ebul = []; pbul = []; parts = []; booms = []; haz = []; runs = []; for (const q of sats) { q.st = 'orb'; q.hits.clear(); }
   P.safe = Math.max(P.safe, 60);
   const r = ROOMS[k], o = roomOrigin(k);
   if (r.spawns.length && !cleared.has(k) && !enemies.some(e => e.room === k)) {
@@ -2458,7 +2458,7 @@ function throwDir() {
 function throwAxe() {
   const a = throwDir(), h = hand(), dx = a.x, dy = a.y, m = 1;
   touchThrow = null;
-  Object.assign(axe, {st: curUpg() && curUpg().boomer ? 'boom' : 'fly', x: h.x, y: h.y, vx: dx / m * AXV, vy: dy / m * AXV, dist: 0, spin: 0, tgt: null, t: 0, turned: false, bounce: 0});
+  Object.assign(axe, {st: 'fly', x: h.x, y: h.y, vx: dx / m * AXV, vy: dy / m * AXV, dist: 0, spin: 0, tgt: null, t: 0});
   axe.hitSet = new Set(); axe.zapSet = new Set(); P.hunt = false;
   P.atk = null; P.thrT = 10;
   sWhoosh(true); snd(500, .1, 'triangle', .05, 900);
@@ -2466,7 +2466,6 @@ function throwAxe() {
 // manual: 플레이어가 직접 불러들임
 function recall(manual) {
   if (axe.st === 'hand' || axe.st === 'ret') return;
-  if (axe.st === 'boom') { if (!axe.turned) { axe.turned = true; axe.hitSet = new Set(); axe.rs = 2.5; } return; }   // 부메랑 도끼: 바로 돌아오기 시작
   const u = curUpg();
   axe.st = 'ret'; axe.tgt = null; axe.hitSet = new Set(); axe.retV = 1.8;
   snd(900, .06, 'square', .04, 1400);
@@ -2509,31 +2508,6 @@ function updateAxe() {
     axe.dist += AXV;
     if (roomAt(axe.x, axe.y) !== cur) recall();
     if (axe.dist > 185) recall();
-  } else if (axe.st === 'boom') {   // 부메랑 도끼: 앞으로 날아가다 손 쪽으로 휘어 돌아옴. 적은 뚫고(가는 길·오는 길 한 번씩), 발판은 통과, 벽·바닥엔 튕김
-    axe.t++;
-    const h = hand(), hx = h.x - axe.x, hy = h.y - axe.y, hd = Math.hypot(hx, hy) || 1;
-    // 나가는 길: 14프레임 뒤부터 손 쪽으로 감속. 돌아서는 판정은 그 뒤에만(앞으로 달리며 던지면 손이 도끼를 앞질러 바로 잡히던 문제)
-    if (!axe.turned && axe.t > 14) { axe.vx += hx / hd * .42; axe.vy += hy / hd * .42; if (axe.vx * hx + axe.vy * hy > 0 || axe.t > 40) { axe.turned = true; axe.hitSet = new Set(); axe.rs = Math.max(2.5, Math.hypot(axe.vx, axe.vy)); } }
-    // 돌아오는 길: 손으로 빨려 들어오듯 — 점점 빨라지며(최대 8) 거의 곧장 손을 향함
-    if (axe.turned) { axe.rs = Math.min(8, (axe.rs || 2.5) + .35); axe.vx += (hx / hd * axe.rs - axe.vx) * .35; axe.vy += (hy / hd * axe.rs - axe.vy) * .35; }
-    const u = curUpg() || {};
-    for (let i = 0; i < 2; i++) {
-      axe.x += axe.vx / 2; axe.y += axe.vy / 2;
-      if (tile(Math.floor(axe.x / T), Math.floor(axe.y / T)) === '=') breakCrate(Math.floor(axe.x / T), Math.floor(axe.y / T));
-      if (solidAt(axe.x, axe.y) && !axe.turned) {   // 벽·바닥: 닿은 면에 거울처럼 튕겨 계속 나아감(세 번째엔 돌아섬)
-        const px = axe.x - axe.vx / 2, py = axe.y - axe.vy / 2, hitX = solidAt(axe.x, py), hitY = solidAt(px, axe.y);
-        axe.x = px; axe.y = py;
-        if (hitX || !hitY) axe.vx *= -.85; if (hitY || !hitX) axe.vy *= -.85;
-        axe.t = Math.max(axe.t, 10); if (++axe.bounce > 2) { axe.turned = true; axe.hitSet = new Set(); axe.rs = 2.5; }
-        sTunk(); burst(axe.x, axe.y, 5, ['#ff6fc0', '#ffd34d'], 1.2); }
-      for (const e of enemies) {
-        if (e.hp <= 0 || e.room !== cur || e.under || e.hid || axe.hitSet.has(e)) continue;
-        if (axe.x > e.x - 3 && axe.x < e.x + e.w + 3 && axe.y > e.y - 3 && axe.y < e.y + e.h + 3) { axe.hitSet.add(e); damage(e, u.axe || 3, Math.sign(axe.vx || 1) * 1.2, -1); addBurn(e, .25); }
-      }
-    }
-    if (axe.t % 2 === 0) flames.push({x: axe.x, y: axe.y, t: 40});
-    // 방 밖(입구 너머)으로 나가도 평소처럼 날아갔다 돌아옴(옆 방 적은 안 맞음)
-    if (axe.turned && hd < Math.max(8, axe.rs || 0) || axe.t > 150) { axe.st = 'hand'; axeHome(); snd(1200, .05, 'square', .04); }
   } else if (axe.st === 'yank') {   // 닻 도끼: 적을 손앞으로 끌어옴
     const e = axe.tgt;
     if (!e || e.hp <= 0 || e.room !== cur) { axe.st = 'hand'; axeHome(); return; }
@@ -3078,7 +3052,7 @@ function arcFrom(src, k) {
   snd(1800, .06, 'square', .04, 2600);
 }
 // 부메랑 도끼가 지나간 자리 불꽃: 0.7초 남음, 닿은 적에게 화상(적마다 0.5초에 한 번)
-let flames = [], runs = [], sats = [];
+let runs = [], sats = [];
 // 위성 도끼: 작은 도끼 셋이 몸 둘레를 돎(닿은 적마다 0.4초에 한 번). 던지면 날아갔다가 제자리로 끌려 돌아옴
 function updateSats() {
   const u = wpn === 3 && curUpg();
@@ -3137,14 +3111,6 @@ function heavyRelease(a, u) {
     runs.push({x: cx + P.face * 10, y: by, dir: P.face, sp: 2.6, left: 50 + 150 * f, coef: {z: 1.2 + 2.3 * f}, burn: .4 + .4 * f, el: 'z', hits: new Set()});
     noise(.12, .14, 400);
   }
-}
-function updateFlames() {
-  for (const f of flames) {
-    f.t--;
-    if (frame % 3 === 0) parts.push({x: f.x + (Math.random() - .5) * 3, y: f.y + (Math.random() - .5) * 3, vx: 0, vy: -.35, life: 10, c: Math.random() < .5 ? '#ff6fc0' : '#ffb13d', g: 0});
-    for (const e of enemies) if (e.hp > 0 && e.room === cur && !e.under && !e.hid && !(e.flT > frame) && f.x > e.x - 2 && f.x < e.x + e.w + 2 && f.y > e.y - 2 && f.y < e.y + e.h + 2) { e.flT = frame + 30; addBurn(e, .25); }
-  }
-  flames = flames.filter(f => f.t > 0);
 }
 function orbBoom(b) {
   b.life = 0;
@@ -3496,7 +3462,7 @@ function update() {
   if (mode === 'run' && !P.dead && !trans) { const o = press.down && nearObj(); if (o) useObj(o); }
   if (mode === 'run') updateDrops();
   updateAxe();
-  updateFlames(); updateRuns(); updateSats();
+  updateRuns(); updateSats();
   updateBolts();
   updateEnemies();
   if (P.shieldT && --P.shieldT === 0) P.shield = 0;
@@ -3699,7 +3665,7 @@ function draw() {
     }
   }
   // 사슬
-  if (axe.st !== 'hand' && axe.st !== 'boom' && !P.dead) {
+  if (axe.st !== 'hand' && !P.dead) {
     const h = hand(), dx = axe.x - h.x, dy = axe.y - h.y, d = Math.hypot(dx, dy), n = Math.floor(d / 1.5);
     const teth = false;
     for (let i = 1; i < n; i++) { ctx.fillStyle = teth ? ((i + (frame >> 1)) % 5 ? '#2f8f7a' : ELC.e) : i % 2 ? '#9aa8ad' : '#56676f'; ctx.fillRect(Math.round((h.x + dx * i / n) * 2) / 2, Math.round((h.y + dy * i / n) * 2) / 2, .5, .5); }
@@ -3770,7 +3736,7 @@ function draw() {
     }
   }
   if (axe.st !== 'hand' && !P.dead) {
-    const fly = axe.st === 'fly' || axe.st === 'ret' || axe.st === 'boom';
+    const fly = axe.st === 'fly' || axe.st === 'ret';
     drawFlyingAxe(axe.x, axe.y, fly ? axe.spin : axe.ang);
   }
   for (const p of parts) { const z = p.life > 18 ? 1 : .5; ctx.fillStyle = p.c; ctx.fillRect(Math.round(p.x * 2) / 2, Math.round(p.y * 2) / 2, z, z); }
