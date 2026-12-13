@@ -1266,7 +1266,7 @@ function uiCards() {
 }
 function uiChoose(i) {
   if (!ui) return;
-  if (ui.k === 'wsel') { if (i < 4) { if (store.get('axe-intro')) startRun(i); else startIntro(i); } return; }   // 처음 한 번은 컷신부터
+  if (ui.k === 'wsel') { if (i < 4) startIntro(i); return; }   // 새 게임은 늘 오프닝부터 (Esc로 넘기기)
   if (ui.k === 'relic') { const id = ui.opts[i]; if (!id) return; ui = null; gainRelic(id); return; }
   if (ui.k === 'anvil') { if (i >= UPG[wpn].length) return; upg[wpn] = i + 1; run.anvil = true; ui = null; const u = curUpg();
     banner = {text: '강화: ' + u.name + ' · ' + (u.short || u.desc), c: ST_COL[u.el], t: 220}; snd(330, .2, 'square', .08, 990); shake = 4; }
