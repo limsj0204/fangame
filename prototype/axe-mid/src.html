@@ -774,7 +774,7 @@ function calcDmg(coef, forceCrit) {
   if (god) n *= 5;
   return {n: Math.max(.1, r1(n)), col: ELC[best], crit};
 }
-const RUN = 1.7, RUN_ACC = .45, RUN_ATK = .45, SPRINT = 3.2;   // SPRINT: 적이 없는 방에서 Shift(터치: 빠르게 단추) 누르면   // 달리기 최고 속도(4프레임 만에 도달), 땅에서 휘두르는 중 최고 속도
+const RUN = 1.55, RUN_ACC = .45, RUN_ATK = .32, SPRINT = 3.2;   // SPRINT: 적이 없는 방에서 Shift(터치: 빠르게 단추) 누르면   // 달리기 최고 속도(4프레임 만에 도달), 땅에서 휘두르는 중 최고 속도
 let speed = 1;
 const mouse = {sx: VW / 2, sy: VH / 2, seen: false, lDown: false, rDown: false, tId: null};
 const lHeld = () => !!(keys.KeyJ || mouse.lDown), rHeld = () => !!(keys.KeyL || mouse.rDown || mouse.tId != null);   // 왼·오른 누르고 있음(모으기·막기)
@@ -2639,15 +2639,15 @@ function standingOnPlatform() {
 const KB_LIGHT = {ground: [.5, -.6], air: [.2, -1.5]};
 const WEAPONS = [
   {name: '기본 도끼', desc: '균형형 · 휙휙 2연타 · 우클릭 던지기·끌려가기', col: ['#f7fbfb', '#c8f5f1', '#8fe0dc'], hits: [
-    {anim: 'attack1', a0: 4, a1: 9, end: 10, auto: true, dmg: 2.3, kb: {ground: [1.2, -1], air: [.5, -1.6]}, reach: 18, up: 22, arc: [-45, 65], lunge: .7},
-    {anim: 'attack2', a0: 4, a1: 9, r3: 15, end: 21, dmg: 2.3, big: true, kb: {ground: [1.4, -4.0], air: [.9, -2.2]}, reach: 18, up: 22, arc: [80, -70], lunge: 1}]},
+    {anim: 'attack1', a0: 4, a1: 9, end: 10, auto: true, dmg: 2.3, kb: {ground: [1.2, -1], air: [.5, -1.6]}, reach: 18, up: 22, arc: [-45, 65], lunge: .35},
+    {anim: 'attack2', a0: 4, a1: 9, r3: 15, end: 21, dmg: 2.3, big: true, kb: {ground: [1.4, -4.0], air: [.9, -2.2]}, reach: 18, up: 22, arc: [80, -70], lunge: .5}]},
   {name: '손도끼', desc: '빠른 4연타 · 짧은 사거리 · 우클릭 질주 베기', col: ['#fff8e6', '#ffe08a', '#d9a24a'], hits: [
-    {anim: 'attack1', a0: 2, a1: 5, end: 6, auto: true, dmg: 1, kb: KB_LIGHT, reach: 14, up: 19, arc: [-40, 60], lunge: .5},
-    {anim: 'attack2', a0: 2, a1: 5, r3: 8, end: 11, dmg: 1, kb: KB_LIGHT, reach: 14, up: 19, arc: [70, -60], lunge: .5},
-    {anim: 'attack1', a0: 2, a1: 5, end: 6, auto: true, dmg: 2, kb: KB_LIGHT, reach: 14, up: 19, arc: [-40, 60], lunge: .6},
-    {anim: 'attack2', a0: 3, a1: 7, r3: 12, end: 17, dmg: 2, big: true, kb: {ground: [1.6, -2.8], air: [1, -2]}, reach: 16, up: 22, arc: [85, -75], lunge: 1.1}]},
+    {anim: 'attack1', a0: 2, a1: 5, end: 6, auto: true, dmg: 1, kb: KB_LIGHT, reach: 14, up: 19, arc: [-40, 60], lunge: .25},
+    {anim: 'attack2', a0: 2, a1: 5, r3: 8, end: 11, dmg: 1, kb: KB_LIGHT, reach: 14, up: 19, arc: [70, -60], lunge: .25},
+    {anim: 'attack1', a0: 2, a1: 5, end: 6, auto: true, dmg: 2, kb: KB_LIGHT, reach: 14, up: 19, arc: [-40, 60], lunge: .3},
+    {anim: 'attack2', a0: 3, a1: 7, r3: 12, end: 17, dmg: 2, big: true, kb: {ground: [1.6, -2.8], air: [1, -2]}, reach: 16, up: 22, arc: [85, -75], lunge: .55}]},
   {name: '대도끼', desc: '모아서 묵직한 1타 · 넓은 범위 · 우클릭 내려찍기', col: ['#fff1e0', '#ffc07a', '#e07a3a'], hits: [
-    {anim: 'attack1', a0: 14, a1: 19, r3: 26, end: 34, dmg: 6, big: true, heavy: true, kb: {ground: [3, -2.4], air: [2.2, -2]}, reach: 26, up: 30, arc: [-85, 75], lunge: 1.4}]},
+    {anim: 'attack1', a0: 14, a1: 19, r3: 26, end: 34, dmg: 6, big: true, heavy: true, kb: {ground: [3, -2.4], air: [2.2, -2]}, reach: 26, up: 30, arc: [-85, 75], lunge: .7}]},
   {name: '마법도끼', desc: '휘두르면 검기 · 적을 뚫고 지나감 · 우클릭 점멸', col: ['#f3e8ff', '#c9a2ff', '#8a5ad8'], hits: [
     {anim: 'attack1', a0: 4, a1: 8, end: 18, dmg: 2, wave: true, reach: 13, up: 18, arc: [-45, 65], speed: 3.4, life: 34},
     {anim: 'attack2', a0: 4, a1: 8, r3: 13, end: 18, dmg: 2, wave: true, reach: 13, up: 18, arc: [80, -70], speed: 3.4, life: 34}]},
