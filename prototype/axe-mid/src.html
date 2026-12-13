@@ -1150,6 +1150,118 @@ function endRun(win, quit) {
 const fmtT = f => { const s = Math.floor((f || 0) / 60); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
 const bestLabel = b => b < 0 ? '-' : b >= 12 ? '탈출 성공' : (Math.floor(b / 4) + 1) + '-' + (b % 4 === 3 ? '보스' : b % 4 + 1);
 const mapLabel = () => (run.ch + 1) + '-' + (run.mi === 3 ? '보스' : run.mi + 1);
+// ---------- 화면 전환: 빛기둥 + 조리개(다음 맵 · 지도 순간이동) ----------
+let iris = null;   // {t, ph: 'out'|'in', out, inn, cb, col, hideP}
+function irisGo(cb, col, out, inn) { iris = {t: 0, ph: 'out', out: out || 44, inn: inn || 40, cb, col: col || '#ffd34d', hideP: false}; snd(440, .35, 'sine', .06, 1320); }
+function irisStep() {
+  iris.t++;
+  const n = iris.ph === 'out' ? iris.out : iris.inn, beamEnd = Math.round(iris.out * .45);
+  if (iris.ph === 'out' && iris.t === beamEnd) { iris.hideP = true; burst(P.x + P.w / 2, P.y + P.h / 2, 16, [iris.col, '#ffffff'], 1.6); snd(1200, .2, 'square', .04, 2400); }
+  if (iris.ph === 'in' && iris.t === Math.round(iris.inn * .5)) { iris.hideP = false; burst(P.x + P.w / 2, P.y + P.h / 2, 16, [iris.col, '#ffffff'], 1.6); snd(900, .2, 'sine', .06, 1800); }
+  if (iris.t < n) return;
+  if (iris.ph === 'out') { const cb = iris.cb; iris.ph = 'in'; iris.t = 0; iris.hideP = true; cb && cb(); if (ui) iris = null; }   // 승리 화면 등 창이 뜨면 바로 끝
+  else iris = null;
+}
+// 빛기둥: 나갈 때는 커졌다가 사라지고, 들어올 때는 나타났다 줄어듦
+function drawBeam() {
+  if (!iris) return;
+  const be = Math.round(iris.out * .45);
+  let a = 0;
+  if (iris.ph === 'out') a = iris.t < be ? iris.t / be : Math.max(0, 1 - (iris.t - be) / 10);
+  else { const h = Math.round(iris.inn * .5); a = iris.t < h ? Math.min(1, iris.t / 8) : Math.max(0, 1 - (iris.t - h) / (iris.inn - h)); }
+  if (a <= 0) return;
+  const cx = Math.round(P.x + P.w / 2), bot = P.y + P.h, w = 3 + a * 9;
+  ctx.globalAlpha = a * .35; ctx.fillStyle = iris.col; ctx.fillRect(cx - w, bot - 200, w * 2, 200);
+  ctx.globalAlpha = a * .8; ctx.fillStyle = '#ffffff'; ctx.fillRect(cx - w / 3, bot - 200, w * 2 / 3, 200);
+  ctx.globalAlpha = 1;
+  if (frame % 2 === 0) burst(cx + (Math.random() - .5) * w * 2, bot - Math.random() * 20, 1, [iris.col, '#ffffff'], .3, -.04);
+}
+// 조리개: 캐릭터를 중심으로 검은 원이 닫히고 열림
+function drawIris() {
+  if (!iris) return;
+  const be = Math.round(iris.out * .45), R = Math.hypot(VW, VH);
+  let q;
+  if (iris.ph === 'out') q = iris.t < be ? 1 : 1 - (iris.t - be) / (iris.out - be);
+  else q = Math.min(1, iris.t / (iris.inn * .55));
+  q = Math.max(0, Math.min(1, q)); const e = q * q * (3 - 2 * q), r = Math.max(0, R * e);
+  if (r >= R) return;
+  const sx = (P.x + P.w / 2 - cam.x) * Z, sy = (P.y + P.h / 2 - cam.y) * Z;
+  ctx.fillStyle = '#05080a'; ctx.beginPath(); ctx.rect(-8, -8, VW + 16, VH + 16); if (r > .5) ctx.arc(sx, sy, r, 0, Math.PI * 2, true); ctx.fill('evenodd');
+  if (r > .5) { ctx.strokeStyle = iris.col; ctx.globalAlpha = .6; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(sx, sy, r, 0, Math.PI * 2); ctx.stroke(); ctx.globalAlpha = 1; }
+}
+function warpNext() { if (iris) return; irisGo(() => nextMap(), '#ffd34d'); }
+// ---------- 큰 지도: 정리한 방으로 순간이동 ----------
+const miniRect = () => { const MW = UX > 6 ? 10 : 14, MH = UX > 6 ? 6 : 9; return {x: VW - 14 - UX * MW, y: 10, w: UX * MW + 4, h: UY * MH + 4}; };
+const mapSeen = k => visited.has(k) || (ROOMS[k].links || []).some(n => visited.has(n));
+const canWarp = k => k !== cur && visited.has(k) && (cleared.has(k) || !ROOMS[k].spawns.length);
+function openMap() { if (iris || trans) return; const list = Object.keys(ROOMS).filter(canWarp); ui = {k: 'map', sel: null, list}; snd(660, .05, 'square', .04); }
+function mapGeo() {
+  const cw = Math.max(16, Math.min(44, Math.floor(400 / UX), Math.floor(170 / UY / .62))), chh = Math.round(cw * .62);
+  return {cw, chh, x0: Math.round(VW / 2 - UX * cw / 2), y0: Math.round(48 + (170 - UY * chh) / 2)};
+}
+function mapRoomAt(x, y) {
+  const g = mapGeo();
+  for (const k in ROOMS) { if (!mapSeen(k)) continue; const r = ROOMS[k], rx = g.x0 + r.gx * g.cw, ry = g.y0 + r.gy * g.chh;
+    if (x >= rx && x < rx + r.w * g.cw - 2 && y >= ry && y < ry + r.h * g.chh - 2) return k; }
+  return null;
+}
+function warpTo(k) {
+  if (!canWarp(k)) return;
+  if (!roomCalm()) { banner = {text: '싸우는 중에는 순간이동할 수 없어요', c: '#ff5a5a', t: 100}; ui = null; return; }
+  ui = null;
+  irisGo(() => {
+    enterRoom(k); trans = null;
+    const sp = warpSpot(k); P.x = sp.x - P.w / 2; P.y = sp.y - P.h - .01; P.vx = P.vy = 0; P.atk = null;
+    Object.assign(cam, camFor(k, P.x + P.w / 2, P.y + P.h / 2));
+  }, '#5ef0c8', 30, 30);
+}
+// 순간이동 자리: 방 한가운데에서 가까운, 바닥 위 빈 칸(함정·컨베이어 옆은 피함)
+function warpSpot(k) {
+  const r = ROOMS[k], o = roomOrigin(k), tx0 = Math.round(o.x / T), ty0 = Math.round(o.y / T), W = r.w * RW, H = r.h * RH;
+  const st = objs.find(q => q.k === 'P' && q.room === k); if (st) return {x: st.x, y: st.y};
+  let best = null, bd = 1e9;
+  for (let j = 2; j < H - 1; j++) for (let i = 2; i < W - 2; i++) {
+    const tx = tx0 + i, ty = ty0 + j, fl = tile(tx, ty + 1);
+    if (!(isSolid(fl) || fl === '-') || '<>'.includes(fl)) continue;
+    let ok = true; for (let dy = -2; dy <= 0 && ok; dy++) for (let dx = -1; dx <= 1; dx++) if (tile(tx + dx, ty + dy) !== '.') { ok = false; break; }
+    if (!ok || traps.some(q => q.room === k && Math.abs(q.x - tx * T) < 24 && Math.abs(q.y - ty * T) < 40)) continue;
+    const d = Math.abs(i - W / 2) + Math.abs(j - H * .7) * .6; if (d < bd) { bd = d; best = {x: tx * T + T / 2, y: (ty + 1) * T}; }
+  }
+  return best || {x: o.x + W * T / 2, y: o.y + T * 4};
+}
+function mapKey(code) {
+  const L = ui.list, i = L.indexOf(ui.sel);
+  if (code === 'Escape' || code === 'KeyV' || code === 'Tab') { ui = null; return; }
+  if (!L.length) return;
+  if (code === 'ArrowRight' || code === 'ArrowDown' || code === 'KeyD' || code === 'KeyS') ui.sel = L[(i + 1) % L.length];
+  else if (code === 'ArrowLeft' || code === 'ArrowUp' || code === 'KeyA' || code === 'KeyW') ui.sel = L[(i + L.length - 1) % L.length];
+  else if ((code === 'Enter' || code === 'Space' || code === 'KeyJ') && ui.sel) warpTo(ui.sel);
+}
+function mapClick(x, y) {
+  const k = mapRoomAt(x, y);
+  if (k && canWarp(k)) { if (isTouch && ui.sel !== k) { ui.sel = k; return; } return warpTo(k); }   // 터치: 한 번 눌러 고르고 한 번 더 눌러 이동
+  if (y > VH - 40 || !k) ui = null;
+}
+function drawMapUI() {
+  const g = mapGeo();
+  if (!isTouch && mouse.seen && (mouse.sx !== ui.mx || mouse.sy !== ui.my)) { ui.mx = mouse.sx; ui.my = mouse.sy; const k = mapRoomAt(mouse.sx, mouse.sy); if (k && canWarp(k)) ui.sel = k; }
+  txt('지도', VW / 2, 18, '#ffd34d', 'center', 'bold 12px Galmuri11, monospace');
+  txt(mapLabel() + ' · 초록 방을 누르면 그 방으로 순간이동', VW / 2, 32, '#9aa8ad', 'center', F7);
+  for (const k in ROOMS) {
+    if (!mapSeen(k)) continue;
+    const r = ROOMS[k], x = g.x0 + r.gx * g.cw, y = g.y0 + r.gy * g.chh, w = r.w * g.cw - 2, h = r.h * g.chh - 2, ok = canWarp(k), sel = k === ui.sel;
+    ctx.fillStyle = '#05080a'; ctx.fillRect(x - 1, y - 1, w + 2, h + 2);
+    ctx.fillStyle = k === cur ? '#ffd34d' : ok ? (sel ? '#5ef0c8' : '#3f8f7a') : visited.has(k) ? '#56676f' : '#1d272d'; ctx.fillRect(x, y, w, h);
+    if (sel) { ctx.strokeStyle = frame % 30 < 20 ? '#ffffff' : '#5ef0c8'; ctx.lineWidth = 1; ctx.strokeRect(x - 1.5, y - 1.5, w + 3, h + 3); }
+    if (r.kind && 'shop anvil exit boss'.includes(r.kind)) { const c = {shop: '#ffd34d', anvil: '#ffc07a', exit: '#5aa9ff', boss: '#ff5233'}[r.kind]; ctx.fillStyle = '#05080a'; ctx.fillRect(x + w / 2 - 3, y + h / 2 - 3, 6, 6); ctx.fillStyle = c; ctx.fillRect(x + w / 2 - 2, y + h / 2 - 2, 4, 4); }
+    if (k === cur) { ctx.fillStyle = '#05080a'; ctx.fillRect(x + 2, y + 2, 4, 4); }
+  }
+  const by = g.y0 + UY * g.chh + 8; let lx = VW / 2 - 150;
+  for (const [c, t] of [['#ffd34d', '지금 방'], ['#3f8f7a', '이동 가능'], ['#56676f', '아직 못 정리'], ['#1d272d', '안 가 본 방']]) { ctx.fillStyle = c; ctx.fillRect(lx, by + 2, 6, 6); txt(t, lx + 9, by, '#9aa8ad', 'left', F7); lx += 76; }
+  const s = ui.sel ? ROOMS[ui.sel] : null;
+  txt(s ? '▶ ' + s.name + (isTouch ? ' · 한 번 더 누르면 이동' : ' · 클릭 또는 Enter로 이동') : (ui.list.length ? '' : '아직 순간이동할 수 있는 방이 없어요'), VW / 2, VH - 34, s ? '#5ef0c8' : '#9aa8ad', 'center', F9);
+  txt(isTouch ? '빈 곳을 누르면 닫기' : '←→ 고르기 · Enter 이동 · Esc/V 닫기', VW / 2, VH - 18, '#56676f', 'center', F7);
+}
 function nextMap() {
   if (run.mi < 3) return loadMap(run.ch, run.mi + 1);
   if (run.ch < 2) return loadMap(run.ch + 1, 0);   // 회복은 보스 처치 때(50%) 이미 받음
@@ -1257,7 +1369,7 @@ function objLabel(o) {
   return (o.t === 'potion' ? '포션' : '리롤권') + ' · ' + priceOf(o) + '셀';
 }
 function useObj(o) {
-  if (o.k === 'H') return nextMap();
+  if (o.k === 'H') return warpNext();
   if (o.k === 'A') { ui = {k: 'anvil'}; return; }
   if (run.cells < priceOf(o)) { banner = {text: '연료 셀이 모자라요 (' + run.cells + ' / ' + priceOf(o) + ')', c: '#ff5a5a', t: 90}; snd(200, .1, 'square', .05, 150); return; }
   if (o.t === 'potion' && run.potions >= stat('pot')) { banner = {text: '포션을 더 들 수 없어요', c: '#ff5a5a', t: 90}; return; }
@@ -1268,10 +1380,15 @@ function useObj(o) {
   snd(880, .08, 'square', .05, 1320);
 }
 // 화면 위 선택 창(시작 화면·유물·모루·끝): 카드 위치
+const ANVIL_CH = 96;
 function uiCards() {
   if (!ui) return [];
   const n = ui.k === 'wsel' ? 4 : ui.k === 'relic' ? ui.opts.length : ui.k === 'anvil' ? UPG[wpn].length : 0;
   if (!n) return [];
+  if (ui.k === 'anvil') {   // 강화 설명이 길어서 넓은 카드 2×2
+    const cw = 216, ch = ANVIL_CH, x0 = Math.round((VW - cw * 2 - 8) / 2), y0 = 42;
+    return Array.from({length: n}, (_, i) => ({x: x0 + (i % 2) * (cw + 8), y: y0 + Math.floor(i / 2) * (ch + 6), w: cw, h: ch, i, wide: true}));
+  }
   const cw = Math.min(104, Math.floor((VW - 40 - (n - 1) * 8) / n)), ch = 118, x0 = Math.round((VW - (cw * n + 8 * (n - 1))) / 2), y0 = 70;
   return Array.from({length: n}, (_, i) => ({x: x0 + i * (cw + 8), y: y0, w: cw, h: ch, i}));
 }
@@ -1289,6 +1406,7 @@ function uiReroll() {
 }
 function uiKey(code) {
   if (ui.k === 'intro') return introKey(code);
+  if (ui.k === 'map') return mapKey(code);
   if (ui.k === 'test') return testKey(code);
   if (ui.k === 'pause') return pauseKey(code);
   if (ui.k === 'set') return setKey(code);
@@ -1306,6 +1424,7 @@ function uiKey(code) {
 }
 function uiClick(x, y) {
   if (ui.k === 'intro') return introNext(x > VW - 130 && y < 24);
+  if (ui.k === 'map') return mapClick(x, y);
   if (ui.k === 'test') return testClick(x, y);
   if (ui.k === 'pause') return pauseClick(x, y);
   if (ui.k === 'set') return setClick(x, y);
@@ -1317,9 +1436,9 @@ function uiClick(x, y) {
   if (ui.k === 'over' || ui.k === 'win') return uiKey('Enter');
   for (const c of uiCards()) if (x >= c.x && x < c.x + c.w && y >= c.y && y < c.y + c.h) return uiChoose(c.i);
   if (ui.k === 'wsel') { if (y >= 222 && y < 236) toggleGod(); else if (y > 244) ui = {k: 'title', cur: 1}; return; }
+  if (ui.k === 'anvil') { const cs = uiCards(), l = cs[cs.length - 1]; if (l && y > l.y + l.h) ui = null; return; }   // 카드 아래: 나중에
   if (y > 196 && y < 214) {   // 카드 아래 단추줄
     if (ui.k === 'relic') uiReroll();
-    else if (ui.k === 'anvil') ui = null;
   }
 }
 // ---------- 일시정지 · 설정 · 기록 ----------
@@ -1475,11 +1594,11 @@ function drawTitle() {
   }
   ctx.globalAlpha = fade;
   // 로고: DDQ + 부제
-  const ly = 30 - (1 - fade) * 6;
-  ctx.globalAlpha = fade * .45; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) txt('DDQ', 32 + dx, ly + dy, '#5ef0c8', 'left', 'bold 44px Galmuri11, monospace');
-  ctx.globalAlpha = fade; txt('DDQ', 32, ly, '#f4fbfb', 'left', 'bold 44px Galmuri11, monospace');
-  ctx.fillStyle = '#ffd34d'; ctx.fillRect(34, ly + 52, 118, 1); ctx.fillStyle = '#5ef0c8'; ctx.fillRect(34, ly + 54, 70, 1);
-  txt('양도끼: 비상 사태', 34, ly + 60, '#ffd34d', 'left', 'bold 12px Galmuri11, monospace');
+  const ly = 12 - (1 - fade) * 6;
+  ctx.globalAlpha = fade * .45; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) txt('DDQ', 32 + dx, ly + dy, '#5ef0c8', 'left', 'bold 62px Galmuri11, monospace');
+  ctx.globalAlpha = fade; txt('DDQ', 32, ly, '#f4fbfb', 'left', 'bold 62px Galmuri11, monospace');
+  ctx.fillStyle = '#ffd34d'; ctx.fillRect(34, ly + 72, 150, 1); ctx.fillStyle = '#5ef0c8'; ctx.fillRect(34, ly + 74, 90, 1);
+  txt('양도끼: 비상 사태', 34, ly + 80, '#ffd34d', 'left', 'bold 12px Galmuri11, monospace');
   // 메뉴
   menuHover(rows);
   for (const r of rows) { const on = r.i === (ui.cur || 0);
@@ -2965,6 +3084,7 @@ function updateEnemies() {
 
 function update() {
   if (ui) { press.jump = press.atk = press.thr = press.down = 0; return; }
+  if (iris) { frame++; press.jump = press.atk = press.thr = press.down = 0; irisStep(); return; }
   frame++;
   if (mode === 'run' && run && !P.dead) run.time = (run.time || 0) + 1;
   if (banner && --banner.t <= 0) banner = null;
@@ -3226,7 +3346,8 @@ function draw() {
   // 플레이어
   // 그림을 벽 밖으로 미는 양은 프레임마다 조금씩만 바뀜(떠 있는 블록 옆을 지날 때 그림이 4px씩 튀지 않게)
   { const c = P.x + P.w / 2, want = wallNudge(c) - c; P.nudge = (P.nudge || 0) + Math.max(-.5, Math.min(.5, want - (P.nudge || 0))); }
-  if (!P.dead && !(P.inv && P.inv < 44 && frame % 4 < 2)) {
+  drawBeam();
+  if (!P.dead && !(iris && iris.hideP) && !(P.inv && P.inv < 44 && frame % 4 < 2)) {
     const [an, fr] = playerAnim(), cx = P.x + P.w / 2 + (P.nudge || 0), by = P.y + P.h, charge = P.atk && curHit().heavy && P.atk.t >= curHit().a0 - 6 && P.atk.t < curHit().a0,
       glow = P.pull || (P.safe && frame % 6 < 3) || (charge && frame % 4 < 2);
     if (P.pull || P.dash) { ctx.globalAlpha = .3; drawChar(an, fr, cx - P.vx * 2, by - P.vy * 2, P.face, true); ctx.globalAlpha = 1; }
@@ -3273,7 +3394,21 @@ function draw() {
   drawDark();
   for (const n of nums) wtxt(n.s, n.x, n.y, n.c || '#ffffff', 'center', n.big ? 'bold 12px Galmuri11, monospace' : n.small ? F7 : F9);
   ctx.restore();
+  drawIris();
   hud();
+  shopPeek();
+}
+// 상점 진열대 앞에 서면 파는 유물 성능을 보여 줌
+function shopPeek() {
+  if (mode !== 'run' || ui || P.dead || trans) return;
+  const o = nearObj(); if (!o || o.k !== 'S' || o.t !== 'relic') return;
+  const R = RELIC[o.relic], w = 230, lines = wrap(R.desc, w - 20, F7), own = R.tags.filter(t => run.cnt[t]).map(t => TAGS[t].name + ' ' + run.cnt[t] + '개');
+  const h = 50 + lines.length * 10 + (own.length ? 12 : 0), x = Math.round(VW / 2 - w / 2), y = 44;   // 위쪽: 진열대를 가리지 않게
+  ctx.fillStyle = 'rgba(5,8,10,.92)'; ctx.fillRect(x, y, w, h); ctx.fillStyle = RARE[R.rare].col; ctx.fillRect(x, y, w, 1); ctx.fillRect(x, y, 2, h);
+  relicInfo(o.relic, x + 10, y + 8, w - 20);
+  if (own.length) txt('가방에 같은 태그: ' + own.join(' · '), x + 10, y + h - 26, '#9aa8ad', 'left', F7);
+  const ok = run.cells >= priceOf(o);
+  txt(priceOf(o) + '셀 · ' + (ok ? (isTouch ? '▼ 버튼으로 사기' : '↓ 눌러서 사기') : '연료 셀이 모자라요'), x + 10, y + h - 14, ok ? '#ffd34d' : '#ff5a5a', 'left', F7);
 }
 // 글자: 실제 화면 픽셀 기준으로 도트 글꼴(갈무리 7·9·11·14)과 정수 배율을 골라 그림.
 // 원래 글꼴·크기 그대로, 글자 한 칸이 화면 픽셀 정수 배가 되게만 맞춤(번지거나 깨지지 않음)
@@ -3361,7 +3496,7 @@ function hud() {
   { const W = WEAPONS[wpn], u = curUpg(), t = (isTouch || mode === 'run' ? '' : '[' + (wpn + 1) + '] ') + W.name;
     txt(t, 12, 42, W.col[1]);
     if (u) { setFont(F9); txt('→ ' + u.name, 12 + Math.ceil(ctx.measureText(t).width) + 5, 42, ST_COL[u.el]); }
-    txt(mode === 'run' ? (isTouch ? '가방 · 포션 · ▼: 쓰기·사기 · 빠르게: 정리한 방에서 빨리' : 'Tab: 가방 · F: 포션 · ↓: 쓰기·사기 · Shift: 정리한 방에서 빠르게') : isTouch ? '도끼 버튼: 바꾸기 · 강화 버튼: 강화 갈래 · 왼쪽 위 단추: 테스트 메뉴' : '1~4 · Q: 도끼 바꾸기 · U: 강화 갈래 바꾸기 · Tab: 테스트 메뉴', 12, 54, '#56676f', 'left', F7); }
+    txt(mode === 'run' ? (isTouch ? '가방 · 포션 · ▼: 쓰기·사기 · 빠르게: 정리한 방에서 빨리' : 'Tab: 가방 · F: 포션 · V: 지도 · ↓: 쓰기·사기 · Shift: 빠르게') : isTouch ? '도끼 버튼: 바꾸기 · 강화 버튼: 강화 갈래 · 왼쪽 위 단추: 테스트 메뉴' : '1~4 · Q: 도끼 바꾸기 · U: 강화 갈래 바꾸기 · Tab: 테스트 메뉴', 12, 54, '#56676f', 'left', F7); }
   if (banner) txt(banner.text, VW / 2, bannerY, banner.c, 'center');
   if (isTouch) { const b = document.querySelector('.pad .upg'), t = mode === 'run' ? '빠르게' : '강화'; if (b && b.textContent !== t) b.textContent = t;
     const w = document.querySelector('.pad .wpn'), tw = mode === 'run' ? '가방' : '도끼'; if (w && w.textContent !== tw) w.textContent = tw; }
@@ -3520,8 +3655,10 @@ function drawCard(c, title, tc, body, sub, hot, bar) {
   ctx.fillStyle = over ? '#1f2b31' : '#141c20'; ctx.fillRect(c.x, c.y, c.w, c.h);
   ctx.fillStyle = bar || tc; ctx.fillRect(c.x, c.y, c.w, 2);
   if (hot) txt(hot, c.x + 5, c.y + 6, '#56676f', 'left', F7);
-  wrap(title, c.w - 10, F9).forEach((l, i) => txt(l, c.x + c.w / 2, c.y + 18 + i * 12, tc, 'center'));
-  wrap(body, c.w - 10, F7).forEach((l, i) => txt(l, c.x + 6, c.y + 46 + i * 10, '#c8d2d6', 'left', F7));
+  const tl = wrap(title, c.w - 10, F9); tl.forEach((l, i) => txt(l, c.x + c.w / 2, c.y + (c.wide ? 10 : 18) + i * 12, tc, 'center'));
+  const by = c.wide ? c.y + 10 + tl.length * 12 + 6 : c.y + 46;
+  if (c.wide) { ctx.fillStyle = '#2a3a42'; ctx.fillRect(c.x + 6, by - 4, c.w - 12, 1); }
+  wrap(body, c.w - 12, F7).forEach((l, i) => txt(l, c.x + 6, by + i * 10, '#c8d2d6', 'left', F7));
   if (sub) txt(sub, c.x + c.w / 2, c.y + c.h - 14, '#9aa8ad', 'center', F7);
 }
 function drawUI() {
@@ -3529,6 +3666,7 @@ function drawUI() {
   if (ui.k === 'title') return drawTitle();
   if (ui.k === 'wsel' || (ui.k === 'set' || ui.k === 'rec') && mode === 'train' && !run) drawTitleBg();
   ctx.fillStyle = 'rgba(5,8,10,.86)'; ctx.fillRect(0, 0, VW, VH);
+  if (ui.k === 'map') return drawMapUI();
   const cs = uiCards(), K = i => isTouch ? '' : '[' + (i + 1) + ']';
   if (ui.k === 'test') drawTest();
   else if (ui.k === 'pause') drawPause();
@@ -3554,10 +3692,10 @@ function drawUI() {
   } else if (ui.k === 'rlab') { drawRelicLab();
   } else if (ui.k === 'bag') { drawBag();
   } else if (ui.k === 'anvil') {
-    txt('모루 · ' + WEAPONS[wpn].name + ' 강화', VW / 2, 30, '#ffc07a', 'center', 'bold 12px Galmuri11, monospace');
-    txt('강화는 한 판에 한 번뿐이에요', VW / 2, 50, '#9aa8ad', 'center', F7);
+    txt('모루 · ' + WEAPONS[wpn].name + ' 강화', VW / 2, 12, '#ffc07a', 'center', 'bold 12px Galmuri11, monospace');
+    txt('강화는 한 판에 한 번뿐이에요', VW / 2, 28, '#9aa8ad', 'center', F7);
     cs.forEach(c => { const u = UPG[wpn][c.i]; drawCard(c, u.name, ST_COL[u.el], u.desc, '', K(c.i)); });
-    txt(isTouch ? '여기를 탭해서 나중에' : '[Esc] 나중에', VW / 2, 200, '#9aa8ad', 'center', F7);
+    txt(isTouch ? '여기를 탭해서 나중에' : '[Esc] 나중에', VW / 2, cs.length ? cs[cs.length - 1].y + cs[cs.length - 1].h + 6 : 200, '#9aa8ad', 'center', F7);
   } else {
     const win = ui.k === 'win';
     txt(win ? '탈출 성공!' : '함장 일지, 마지막 기록…', VW / 2, 80, win ? '#ffd34d' : '#ff5233', 'center', 'bold 16px Galmuri11, monospace');
@@ -3585,6 +3723,7 @@ addEventListener('keydown', e => {
     if (e.code === 'Space' || e.code === 'KeyK' || e.code === 'KeyW' || e.code === 'ArrowUp') press.jump = 1;
     if (e.code === 'KeyS' || e.code === 'ArrowDown') press.down = 1;
     if (e.code === 'KeyF') drinkPotion();
+    if (e.code === 'KeyV' && mode === 'run' && !P.dead) { openMap(); return; }
     if (mode === 'run' && !P.dead && (e.code === 'Tab' || e.code === 'KeyI' || e.code === 'KeyQ')) { openBag(false); keys[e.code] = false; return; }
     if (e.code === 'KeyJ') press.atk = 1;
     if (e.code === 'KeyL') press.thr = 1;
@@ -3615,6 +3754,7 @@ cv.addEventListener('pointerdown', e => {
   if (ui) { uiClick(mouse.sx, mouse.sy); return; }
   if (testBtnHit(mouse.sx, mouse.sy)) { openTest(); return; }
   if (mode === 'run' && inR({x: 0, y: 0, w: TEST_BTN.x + TEST_BTN.w + 8, h: TEST_BTN.y + TEST_BTN.h + 3}, mouse.sx, mouse.sy) && !P.dead) { openPause(); return; }   // 왼쪽 위 단추 · 맨 위 방 이름: 테스트 메뉴
+  if (mode === 'run' && !P.dead && inR(miniRect(), mouse.sx, mouse.sy)) { openMap(); return; }   // 작은 지도를 누르면 큰 지도
   if (e.pointerType === 'touch') { touchThrow = 'tap'; press.thr = 1; mouse.tId = e.pointerId; return; }   // 탭한 곳으로 던지기 / 박혔으면 끌려가기
   if (e.button === 2) { press.thr = 1; mouse.rDown = true; } else { press.atk = 1; mouse.lDown = true; }
 });
@@ -3701,7 +3841,7 @@ function start() {
   requestAnimationFrame(loop);
 }
 // 자동 플레이 녹화용 읽기 창구 (게임 동작에는 영향 없음)
-window.__G = {breakCrate, SET, REC, saveRun, loadSave, continueRun, endRun, openPause, get mode() { return mode; }, relicOffer, onRoomClear, drinkPotion, uiReroll, arcFrom, priceOf, get frags() { return frags; }, get trails() { return trails; }, get echoes() { return echoes; }, get drops() { return drops; }, get frame() { return frame; }, get mouse() { return mouse; }, keys, press, get upg() { return upg; }, get wpn() { return wpn; }, get pbul() { return pbul; }, get sats() { return sats; }, loadTest, damage, hurt, openBag, bagClose, bagClick, bagDrop, bagRecalc, RELIC, RELICS, TAGS, LINES, has, stat, curUpg, startRun, nextMap, loadMapFor: (ch, mi) => loadMap(ch, mi), openRelic: (h, l) => openRelicChoice(h, l), setTxtStroke: v => { TXT_STROKE = v; pxfCache.clear(); }, get run() { return run; }, get ui() { return ui; }, set ui(v) { ui = v; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, get grid() { return grid; }, spawn: (k, x, y) => spawn(k, x, y, cur), setWeapon, get booms() { return booms; }, uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }, get haz() { return haz; }, get traps() { return traps; }, get ebul() { return ebul; }, enterRoom, roomOrigin, tick: n => { for (let i = 0; i < n; i++) update(); }, draw: () => draw(), get ROOM() { return ROOMS[cur]; }};
+window.__G = {get iris() { return iris; }, warpTo, warpNext, openMap, canWarp, get cleared() { return cleared; }, get visited() { return visited; }, breakCrate, SET, REC, saveRun, loadSave, continueRun, endRun, openPause, get mode() { return mode; }, relicOffer, onRoomClear, drinkPotion, uiReroll, arcFrom, priceOf, get frags() { return frags; }, get trails() { return trails; }, get echoes() { return echoes; }, get drops() { return drops; }, get frame() { return frame; }, get mouse() { return mouse; }, keys, press, get upg() { return upg; }, get wpn() { return wpn; }, get pbul() { return pbul; }, get sats() { return sats; }, loadTest, damage, hurt, openBag, bagClose, bagClick, bagDrop, bagRecalc, RELIC, RELICS, TAGS, LINES, has, stat, curUpg, startRun, nextMap, loadMapFor: (ch, mi) => loadMap(ch, mi), openRelic: (h, l) => openRelicChoice(h, l), setTxtStroke: v => { TXT_STROKE = v; pxfCache.clear(); }, get run() { return run; }, get ui() { return ui; }, set ui(v) { ui = v; }, get objs() { return objs; }, get ROOMS() { return ROOMS; }, get grid() { return grid; }, spawn: (k, x, y) => spawn(k, x, y, cur), setWeapon, get booms() { return booms; }, uiChoose, get bonus() { return bonus; }, get P() { return P; }, get enemies() { return enemies; }, get axe() { return axe; }, get cur() { return cur; }, get trans() { return trans; }, cam, Z, get VW() { return VW; }, get VH() { return VH; }, get T() { return T; }, get RH() { return RH; }, get haz() { return haz; }, get traps() { return traps; }, get ebul() { return ebul; }, enterRoom, roomOrigin, tick: n => { for (let i = 0; i < n; i++) update(); }, draw: () => draw(), get ROOM() { return ROOMS[cur]; }};
 const fontsReady = document.fonts?.load ? Promise.all([document.fonts.load(F9), document.fonts.load(F7)]).catch(() => {}) : Promise.resolve();
 fontsReady.then(start, start);
 }
