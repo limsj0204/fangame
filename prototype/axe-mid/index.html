@@ -2813,7 +2813,8 @@ function updatePlayer() {
   const dropping = down && P.jbuf && P.ground && standingOnPlatform();
   if (dropping) { P.jbuf = 0; P.y += 2; }
   const wasGround = P.ground, vyIn = P.vy, vxIn = P.vx, yIn = P.y;
-  const r = move(P, dropping);
+  const slamThru = P.slam && P.slamTy != null && P.y + P.h + Math.max(0, P.vy) < P.slamTy - 6;   // 뇌신: 마우스 높이까지는 통과 발판 무시
+  const r = move(P, dropping || slamThru);
   // 머리 모서리 보정: 올라가다 머리가 단단한 턱 모서리에 살짝 걸리면(5 이하) 옆으로 비켜서 계속 올라감
   if (r.hy && vyIn < 0) for (const s of [1, -1, 2, -2, 3, -3, 4, -4, 5, -5]) if (!overlapSolid({x: P.x + s, y: yIn + vyIn, w: P.w, h: P.h})) { P.x += s; P.y = yIn + vyIn; r.hy = false; break; }
   // 턱 올라서기: 옆으로 가다 벽에 막혔는데 발이 턱 꼭대기보다 7 이하로 낮으면 올려 줌
@@ -2858,9 +2859,10 @@ function aimDir(ox, oy) {
 }
 function startSlam() {
   P.atk = null; P.again = false; P.slam = true; P.slamId = (P.slamId || 0) + 1; P.vx = 0; P.vy = -1.2; sWhoosh();
-  P.slamY0 = P.y; P.slamVx = 0; P.slamMax = 5.2;
+  P.slamY0 = P.y; P.slamVx = 0; P.slamMax = 5.2; P.slamTy = null;
   if (curUpg() && curUpg().thunder) {   // 뇌신: 마우스 쪽(아래 방향)으로 번개처럼 꽂힘
     const a = aimDir(P.x + P.w / 2, P.y + P.h / 2); P.slamVx = Math.max(-1, Math.min(1, a.ux * 1.6)) * 3.2; P.slamMax = 7.5; P.vy = 1;
+    if (mouse.seen && !isTouch) P.slamTy = mouseWorld().y;   // 마우스보다 위에 있는 통과 발판은 뚫고 내려감
     if (Math.abs(a.ux) > .2) P.face = Math.sign(a.ux);
     snd(1800, .12, 'sawtooth', .05, 400);
   }
