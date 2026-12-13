@@ -1594,11 +1594,11 @@ function drawTitle() {
   }
   ctx.globalAlpha = fade;
   // 로고: DDQ + 부제
-  const ly = 12 - (1 - fade) * 6;
+  const ly = 24 - (1 - fade) * 6;
   ctx.globalAlpha = fade * .45; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) txt('DDQ', 32 + dx, ly + dy, '#5ef0c8', 'left', 'bold 62px Galmuri11, monospace');
   ctx.globalAlpha = fade; txt('DDQ', 32, ly, '#f4fbfb', 'left', 'bold 62px Galmuri11, monospace');
-  ctx.fillStyle = '#ffd34d'; ctx.fillRect(34, ly + 72, 150, 1); ctx.fillStyle = '#5ef0c8'; ctx.fillRect(34, ly + 74, 90, 1);
-  txt('양도끼: 비상 사태', 34, ly + 80, '#ffd34d', 'left', 'bold 12px Galmuri11, monospace');
+  ctx.fillStyle = '#ffd34d'; ctx.fillRect(34, ly + 60, 150, 1); ctx.fillStyle = '#5ef0c8'; ctx.fillRect(34, ly + 62, 90, 1);
+  txt('양도끼: 비상 사태', 34, ly + 67, '#ffd34d', 'left', 'bold 12px Galmuri11, monospace');
   // 메뉴
   menuHover(rows);
   for (const r of rows) { const on = r.i === (ui.cur || 0);
