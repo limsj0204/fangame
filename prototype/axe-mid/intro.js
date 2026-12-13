@@ -23,6 +23,7 @@ function introNext(skip) {
   if (ui.i === 4) { snd(1800, .12, 'square', .05, 2600); noise(.08, .12, 3000); }   // 도끼를 벽에서 뗌
 }
 function introEnd() { store.set('axe-intro', '1'); const w = ui.w; ui = null; if (w === -2) return;   // 훈련실 테스트 메뉴에서 본 거면 훈련실로
+  if (w === -3) { ui = {k: 'wsel'}; return; }   // 새 게임이면 오프닝 다음에 도끼 고르기
   if (w === undefined || w < 0) { ui = {k: 'title'}; return; } startRun(w); }
 function introKey(code) {
   if (code === 'Escape') introNext(true);

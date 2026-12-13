@@ -1266,7 +1266,7 @@ function uiCards() {
 }
 function uiChoose(i) {
   if (!ui) return;
-  if (ui.k === 'wsel') { if (i < 4) startIntro(i); return; }   // 새 게임은 늘 오프닝부터 (Esc로 넘기기)
+  if (ui.k === 'wsel') { if (i < 4) startRun(i); return; }
   if (ui.k === 'relic') { const id = ui.opts[i]; if (!id) return; ui = null; gainRelic(id); return; }
   if (ui.k === 'anvil') { if (i >= UPG[wpn].length) return; upg[wpn] = i + 1; run.anvil = true; ui = null; const u = curUpg();
     banner = {text: '강화: ' + u.name + ' · ' + (u.short || u.desc), c: ST_COL[u.el], t: 220}; snd(330, .2, 'square', .08, 990); shake = 4; }
@@ -1427,7 +1427,7 @@ function titleDo(i) {
   const it = titleItems()[i]; if (!it) return;
   snd(660, .06, 'square', .05, 990);
   if (it.k === 'cont') continueRun();
-  else if (it.k === 'new') ui = {k: 'wsel'};
+  else if (it.k === 'new') startIntro(-3);   // 새 게임: 오프닝 → 도끼 고르기
   else if (it.k === 'train') goTrain();
   else if (it.k === 'set') openSet({k: 'title', cur: i});
   else if (it.k === 'rec') ui = {k: 'rec'};
