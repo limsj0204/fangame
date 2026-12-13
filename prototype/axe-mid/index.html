@@ -4485,9 +4485,9 @@ function drawBag() {
   for (const o of s) { const v = slotGet(o.i); if (v) relicIcon(v, o.x, o.y, BAG_R - 2.5); }
   // 커서
   { const c = s[ui.cur]; hexPath(c.x, c.y, BAG_R + .5); ctx.lineWidth = 1.5; ctx.strokeStyle = frame % 30 < 20 ? '#ffd34d' : '#8a6d1f'; ctx.stroke(); }
-  // 손에 든 유물: 마우스를 따라다님(키보드·터치는 커서 칸 옆)
+  // 손에 든 유물: 마우스 커서 한가운데를 따라다님(키보드·터치는 커서 칸 옆)
   if (run.held) {
-    const c = s[ui.cur], hx = mouse.seen && !isTouch ? mouse.sx + 10 : c.x + 12, hy = mouse.seen && !isTouch ? mouse.sy + 10 : c.y - 12;
+    const c = s[ui.cur], hx = mouse.seen && !isTouch ? mouse.sx : c.x + 12, hy = mouse.seen && !isTouch ? mouse.sy : c.y - 12;
     relicIcon(run.held, hx, hy, BAG_R - 2);
     txt('손에 든 유물', 14, 30, '#ffd34d', 'left', F7); relicInfo(run.held, 14, 42, 170);
   }
